@@ -10,5 +10,6 @@ export 'logging.dart';
 export 'notifications.dart';
 export 'pin.dart';
 export 'provider.dart';
+export 'search.dart';
 export 'shell.dart';
 export 'window.dart';

@@ -1,3 +1,4 @@
+import 'package:e1547/pool/pool.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -16,6 +17,7 @@ abstract class Pool with _$Pool {
     required List<int> postIds,
     required int postCount,
     required bool active,
+    @Default(PoolCategory.series) PoolCategory category,
   }) = _Pool;
 
   const Pool._();

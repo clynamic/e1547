@@ -31,6 +31,9 @@ class PoolGhost extends Pool with Ghost {
   bool get active => true;
 
   @override
+  PoolCategory get category => PoolCategory.series;
+
+  @override
   $PoolCopyWith<Pool> get copyWith =>
       throw GhostsAreIntangibleError(this, 'Cannot copy a ghost.');
 
