@@ -3,5 +3,6 @@ export 'dock.dart';
 export 'hidden.dart';
 export 'selection.dart';
 export 'sheet.dart';
+export 'suggestions.dart';
 export 'tasks.dart';
 export 'tile.dart';
