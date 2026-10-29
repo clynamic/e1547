@@ -34,9 +34,7 @@ class FavPage extends StatelessWidget {
                     items: state.data?.pages.expand((p) => p).toList(),
                     keyOf: (post) => post.id,
                     child: AdaptiveScaffold(
-                      appBar: const PostSelectionAppBar(
-                        child: PostPageAppBar(),
-                      ),
+                      appBar: const PostPageAppBar(),
                       endDrawer: ContextDrawer(
                         title: const Text('Posts'),
                         children: [
