@@ -25,6 +25,7 @@ class PullToRefresh extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final NavBarReselectController? reselect = NavBarReselect.maybeOf(context);
     return SubValue<ValueNotifier<Widget?>>(
       create: () => ValueNotifier(null),
       dispose: (value) => value.dispose(),
@@ -32,39 +33,52 @@ class PullToRefresh extends StatelessWidget {
         create: () => RefreshController(),
         builder: (context, refreshController) => SubEffect(
           effect: () {
-            bool handler(KeyEvent event) {
-              if (event is KeyDownEvent &&
-                  event.logicalKey == LogicalKeyboardKey.f5 &&
-                  (ModalRoute.isCurrentOf(context) ?? true)) {
-                refreshController.requestRefresh(
-                  duration: const Duration(milliseconds: 100),
-                );
-                return true;
-              }
-              return false;
-            }
-
-            HardwareKeyboard.instance.addHandler(handler);
-            return () => HardwareKeyboard.instance.removeHandler(handler);
+            if (reselect == null) return null;
+            Future<void> handler() async => refreshController.requestRefresh(
+              duration: const Duration(milliseconds: 100),
+            );
+            reselect.handler = handler;
+            return () {
+              if (reselect.handler == handler) reselect.handler = null;
+            };
           },
-          keys: const [],
-          child: SmartRefresher(
-            controller: refreshController,
-            onRefresh: () async {
-              try {
-                await onRefresh?.call();
-                note.value = await onNotedRefresh?.call();
-                if (note.value != null) {
-                  await WidgetsBinding.instance.endOfFrame;
+          keys: [reselect, refreshController],
+          child: SubEffect(
+            effect: () {
+              bool handler(KeyEvent event) {
+                if (event is KeyDownEvent &&
+                    event.logicalKey == LogicalKeyboardKey.f5 &&
+                    (ModalRoute.isCurrentOf(context) ?? true)) {
+                  refreshController.requestRefresh(
+                    duration: const Duration(milliseconds: 100),
+                  );
+                  return true;
                 }
-                refreshController.refreshCompleted();
-              } on Object {
-                note.value = null;
-                refreshController.refreshFailed();
+                return false;
               }
+
+              HardwareKeyboard.instance.addHandler(handler);
+              return () => HardwareKeyboard.instance.removeHandler(handler);
             },
-            header: HexagonRefreshHeader(note: note),
-            child: child,
+            keys: const [],
+            child: SmartRefresher(
+              controller: refreshController,
+              onRefresh: () async {
+                try {
+                  await onRefresh?.call();
+                  note.value = await onNotedRefresh?.call();
+                  if (note.value != null) {
+                    await WidgetsBinding.instance.endOfFrame;
+                  }
+                  refreshController.refreshCompleted();
+                } on Object {
+                  note.value = null;
+                  refreshController.refreshFailed();
+                }
+              },
+              header: HexagonRefreshHeader(note: note),
+              child: child,
+            ),
           ),
         ),
       ),

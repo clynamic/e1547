@@ -32,7 +32,6 @@ class UserPage extends StatelessWidget {
         create: (_) => PostFilter(client),
         keys: (_) => [client],
         child: Scaffold(
-          drawer: const RouterDrawer(),
           body: LimitedWidthLayout(
             child: Builder(
               builder: (context) => CustomScrollView(

@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:e1547/app/app.dart';
 import 'package:e1547/client/client.dart';
+import 'package:e1547/follow/follow.dart';
 import 'package:e1547/identity/identity.dart';
+import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,24 +37,30 @@ void main() {
   });
 
   Future<void> show(WidgetTester tester) async {
-    final GlobalKey<NavigatorState> navigatorKey = GlobalKey();
     await tester.pumpWidget(
-      ChangeNotifierProvider<IdentityClient>.value(
-        value: identities,
-        child: ValueListenableBuilder<Client>(
-          valueListenable: client,
-          builder: (context, value, _) => Provider<Client>.value(
-            value: value,
-            child: MaterialApp(
-              navigatorKey: navigatorKey,
-              routes: {
-                '/': (context) => const Text('home'),
-                '/subscriptions': (context) => const Text('subscriptions'),
-              },
-              builder: (context, child) => NotificationHandler(
-                child: NotificationOpener(
-                  navigatorKey: navigatorKey,
-                  child: child!,
+      ShellProvider(
+        child: ChangeNotifierProvider<IdentityClient>.value(
+          value: identities,
+          child: ValueListenableBuilder<Client>(
+            valueListenable: client,
+            builder: (context, value, _) => MultiProvider(
+              providers: [
+                Provider<Client>.value(value: value),
+                Provider<Settings>.value(value: env.settings),
+              ],
+              child: MaterialApp(
+                home: Builder(
+                  builder: (context) => Navigator(
+                    key: context.read<ShellController>().navigatorOf(
+                      ShellTab.library,
+                    ),
+                    onGenerateRoute: (settings) => MaterialPageRoute(
+                      builder: (context) => const Text('home'),
+                    ),
+                  ),
+                ),
+                builder: (context, child) => NotificationHandler(
+                  child: NotificationOpener(child: child!),
                 ),
               ),
             ),
@@ -76,10 +84,10 @@ void main() {
             ),
           ),
     );
-    await tester.pumpAndSettle();
+    await env.settle(tester, animating: true);
   }
 
-  testWidgets('opens the subscriptions of the account a notification is for', (
+  displayTest('opens the subscriptions of the account a notification is for', (
     tester,
   ) async {
     await show(tester);
@@ -87,10 +95,10 @@ void main() {
     await tap(tester, env.client.identity.id);
 
     expect(identities.identity.id, env.client.identity.id);
-    expect(find.text('subscriptions'), findsOneWidget);
+    expect(find.byType(FollowsSubscriptionsPage), findsOneWidget);
   });
 
-  testWidgets(
+  displayTest(
     'keeps the active account for a notification of a removed account',
     (tester) async {
       await show(tester);
@@ -102,7 +110,7 @@ void main() {
     },
   );
 
-  testWidgets('schedules no frames while a notification account loads', (
+  displayTest('schedules no frames while a notification account loads', (
     tester,
   ) async {
     client.value = Client(
@@ -118,8 +126,8 @@ void main() {
     expect(find.text('home'), findsOneWidget);
 
     client.value = env.client;
-    await tester.pumpAndSettle();
+    await env.settle(tester, animating: true);
 
-    expect(find.text('subscriptions'), findsOneWidget);
+    expect(find.byType(FollowsSubscriptionsPage), findsOneWidget);
   });
 }

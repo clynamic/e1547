@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:e1547/app/app.dart';
 import 'package:e1547/client/client.dart';
+import 'package:e1547/follow/follow.dart';
 import 'package:e1547/identity/identity.dart';
 import 'package:e1547/logs/logs.dart';
 import 'package:e1547/pool/pool.dart';
@@ -75,10 +76,19 @@ class NotificationHandlerState extends State<NotificationHandler> {
     pending.value = notification;
   }
 
-  void open(NavigatorState navigator, NotificationPayload notification) {
+  Future<void> open(
+    ShellController shell,
+    NotificationPayload notification,
+  ) async {
     switch (notification.type) {
       case 'follow':
-        navigator.pushNamedAndRemoveUntil('/subscriptions', (_) => false);
+        final NavigatorState? navigator = await shell.reset(ShellTab.library);
+        if (navigator == null || !navigator.mounted) return;
+        navigator.push(
+          MaterialPageRoute(
+            builder: (context) => const FollowsSubscriptionsPage(),
+          ),
+        );
         if (notification.query != null) {
           final String? tags = notification.query!['tags'];
           final poolId = tags != null
@@ -113,26 +123,21 @@ class NotificationHandlerState extends State<NotificationHandler> {
 }
 
 class NotificationOpener extends StatelessWidget {
-  const NotificationOpener({
-    super.key,
-    required this.child,
-    required this.navigatorKey,
-  });
+  const NotificationOpener({super.key, required this.child});
 
   final Widget child;
-  final GlobalKey<NavigatorState> navigatorKey;
 
   @override
   Widget build(BuildContext context) {
     final NotificationHandlerState handler = NotificationHandler.of(context);
     final Client client = context.watch<Client>();
+    final ShellController shell = context.read<ShellController>();
     void take() => WidgetsBinding.instance.addPostFrameCallback((_) {
       final NotificationPayload? notification = handler.pending.value;
-      final NavigatorState? navigator = navigatorKey.currentState;
-      if (notification == null || navigator == null) return;
+      if (notification == null) return;
       if (notification.identity != client.identity.id) return;
       handler.pending.value = null;
-      handler.open(navigator, notification);
+      handler.open(shell, notification);
     });
     return SubListener(
       listenable: handler.pending,
