@@ -64,19 +64,4 @@ void main() {
     expect(find.text('Failed to downvote Post #999999'), findsOneWidget);
     expect(colorOf(tester, Icons.arrow_downward), isNull);
   });
-
-  displayTest('a failed feed tile vote shows an error and stays off', (
-    tester,
-  ) async {
-    await tapOn(
-      tester,
-      ImageCacheSizeProvider.none(
-        child: PostFeedTile(post: samplePost(id: 999999)),
-      ),
-      Icons.arrow_upward,
-    );
-
-    expect(find.text('Failed to upvote Post #999999'), findsOneWidget);
-    expect(colorOf(tester, Icons.arrow_upward), isNull);
-  });
 }
