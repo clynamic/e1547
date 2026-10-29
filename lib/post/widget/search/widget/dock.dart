@@ -265,7 +265,7 @@ class QueryToken extends StatelessWidget {
                 ? Colors.grey
                 : tagCategoryOf(
                         preview?.category,
-                      )?.colorFor(Theme.of(context).brightness) ??
+                      )?.colorFor(theme.brightness) ??
                       theme.colorScheme.onSurface.withValues(alpha: 0.38),
             borderRadius: BorderRadius.circular(1),
           ),
