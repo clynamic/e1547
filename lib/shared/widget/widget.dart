@@ -20,6 +20,7 @@ export 'grouped.dart';
 export 'header.dart';
 export 'height_limit.dart';
 export 'hero.dart';
+export 'hexagon_refresh.dart';
 export 'hexagonal_loading.dart';
 export 'image_load.dart';
 export 'indexed_stack.dart';
