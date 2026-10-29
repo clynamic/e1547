@@ -21,6 +21,7 @@ class PagedChildBuilderRetryButton extends StatelessWidget {
 PagedChildBuilderDelegate<T> defaultPagedChildBuilderDelegate<T>({
   required ItemWidgetBuilder<T> itemBuilder,
   VoidCallback? onRetry,
+  Widget? onLoading,
   Widget? onEmpty,
   Widget? onError,
   Widget? onEnd,
@@ -31,12 +32,13 @@ PagedChildBuilderDelegate<T> defaultPagedChildBuilderDelegate<T>({
     itemBuilder: itemBuilder,
     firstPageProgressIndicatorBuilder: (context) => pageBuilder!(
       context,
-      const Material(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [HexagonalLoadingIndicator()],
-        ),
-      ),
+      onLoading ??
+          const Material(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [HexagonalLoadingIndicator()],
+            ),
+          ),
     ),
     newPageProgressIndicatorBuilder: (context) => pageBuilder!(
       context,
