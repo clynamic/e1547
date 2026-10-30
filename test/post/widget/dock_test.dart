@@ -406,31 +406,6 @@ void main() {
       expect(stripe.color, TagCategory.species.colorFor(Brightness.light));
     });
 
-    displayTest('recent searches read their tags as text with a mark', (
-      tester,
-    ) async {
-      await tester.runAsync(() => search('riolu rating:s', DateTime(2026, 10)));
-      await openSheet(tester);
-
-      final Finder entry = find.byType(SheetEntry);
-      expect(
-        find.descendant(of: entry, matching: find.byType(QueryChip)),
-        findsNothing,
-      );
-      Color? mark(String token) {
-        final Container box = tester.widget<Container>(
-          find.descendant(
-            of: find.widgetWithText(QueryToken, token),
-            matching: find.byType(Container),
-          ),
-        );
-        return (box.decoration! as BoxDecoration).color;
-      }
-
-      expect(mark('riolu'), TagCategory.species.colorFor(Brightness.light));
-      expect(mark('rating:s'), Colors.grey);
-    });
-
     Future<PostParamsController> openFromPage(WidgetTester tester) async {
       final PostParamsController params = PostParamsController(
         initial: const PostParams(tags: 'riolu'),
@@ -492,6 +467,43 @@ void main() {
         poolJson(40, 'river_story', posts: [1, 2, 3]),
         poolJson(41, 'river_sketches', posts: [1, 2, 3]),
       ]);
+
+    displayTest(
+      'recent searches read their tags and pools as text with a mark',
+      (tester) async {
+        addPools();
+        await tester.runAsync(
+          () => search('riolu rating:s pool:41', DateTime(2026, 10)),
+        );
+        await openSheet(tester);
+
+        final Finder entry = find.byType(SheetEntry);
+        expect(
+          find.descendant(of: entry, matching: find.byType(QueryChip)),
+          findsNothing,
+        );
+        Color? mark(String token) {
+          final Container box = tester.widget<Container>(
+            find.descendant(
+              of: find.ancestor(
+                of: find.textContaining(token),
+                matching: find.byType(QueryToken),
+              ),
+              matching: find.byType(Container),
+            ),
+          );
+          return (box.decoration! as BoxDecoration).color;
+        }
+
+        expect(mark('riolu'), TagCategory.species.colorFor(Brightness.light));
+        expect(mark('rating:s'), Colors.grey);
+        expect(mark('#41'), TagCategory.general.colorFor(Brightness.light));
+        expect(
+          env.fake.requests.where((e) => e.path.startsWith('/pools')),
+          isEmpty,
+        );
+      },
+    );
 
     displayTest('a pool chip names its pool', (tester) async {
       addPools();

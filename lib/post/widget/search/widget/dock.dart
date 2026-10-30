@@ -259,7 +259,34 @@ class QueryToken extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final String prefix = termPrefix(token);
-    final String name = token.substring(prefix.length).replaceAll('_', ' ');
+    final String term = token.substring(prefix.length);
+    final int? pool = poolIdOf(term);
+    Widget label(String name) => Text.rich(
+      TextSpan(
+        children: [
+          if (prefix.isNotEmpty)
+            TextSpan(
+              text: prefix,
+              style: TextStyle(color: termPrefixColor(prefix)),
+            ),
+          if (pool != null)
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Icon(
+                  Icons.photo_library,
+                  size: 14,
+                  color: dimTextColor(context),
+                ),
+              ),
+            ),
+          TextSpan(text: name),
+        ],
+      ),
+      maxLines: 1,
+      style: const TextStyle(fontSize: 14),
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -274,20 +301,7 @@ class QueryToken extends StatelessWidget {
             ),
           ),
         ),
-        Text.rich(
-          TextSpan(
-            children: [
-              if (prefix.isNotEmpty)
-                TextSpan(
-                  text: prefix,
-                  style: TextStyle(color: termPrefixColor(prefix)),
-                ),
-              TextSpan(text: name),
-            ],
-          ),
-          maxLines: 1,
-          style: const TextStyle(fontSize: 14),
-        ),
+        if (pool == null) label(term.replaceAll('_', ' ')) else label('#$pool'),
       ],
     );
   }

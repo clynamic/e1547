@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
-    'a tag mark takes the category hue, and grey for metatags and unknown tags',
+    'a tag mark takes the category hue, general for pools, and grey for other '
+    'metatags and unknown tags',
     () {
       final ThemeData theme = ThemeData.dark();
       final Color species = TagCategory.species.colorFor(Brightness.dark);
@@ -18,6 +19,10 @@ void main() {
       expect(
         tagMarkColor(theme, 'riolu', category: TagCategory.species),
         species,
+      );
+      expect(
+        tagMarkColor(theme, '-pool:41'),
+        TagCategory.general.colorFor(Brightness.dark),
       );
       expect(tagMarkColor(theme, 'rating:s'), Colors.grey);
       expect(

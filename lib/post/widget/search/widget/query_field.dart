@@ -1,8 +1,6 @@
 import 'dart:math';
 
-import 'package:e1547/client/client.dart';
 import 'package:e1547/pool/pool.dart';
-import 'package:e1547/query/query.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:e1547/tag/tag.dart';
 import 'package:e1547/wiki/wiki.dart';
@@ -172,9 +170,11 @@ class QueryChip extends StatelessWidget {
     final bool unknown = !meta && preview?.postCount == 0;
     final String? words = metaWords(name);
     final int? pool = poolIdOf(name);
-    final MetaKind? kind = words == null && pool == null
-        ? null
-        : metaKindOf(name);
+    final IconData? icon = pool != null
+        ? Icons.photo_library
+        : words != null
+        ? metaKindOf(name)?.icon
+        : null;
     Widget label(String text) => Text.rich(
       TextSpan(
         children: [
@@ -223,10 +223,14 @@ class QueryChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(width: 3, color: stripe),
-              if (kind != null)
+              if (icon != null)
                 Padding(
                   padding: const EdgeInsets.only(left: 5),
-                  child: Icon(kind.icon, size: dense ? 13 : 14),
+                  child: Icon(
+                    icon,
+                    size: dense ? 13 : 14,
+                    color: dimTextColor(context),
+                  ),
                 ),
               Padding(
                 padding: dense
@@ -234,13 +238,9 @@ class QueryChip extends StatelessWidget {
                     : const EdgeInsets.symmetric(horizontal: 6),
                 child: pool == null
                     ? label(words ?? name.replaceAll('_', ' '))
-                    : QueryBuilder(
-                        query: context.watch<Client>().pools.useGet(id: pool),
-                        builder: (context, state) => label(
-                          state.data == null
-                              ? 'pool #$pool'
-                              : tagToName(state.data!.name),
-                        ),
+                    : PoolName(
+                        id: pool,
+                        builder: (context, name) => label(name),
                       ),
               ),
             ],

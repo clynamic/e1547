@@ -1,6 +1,7 @@
 export 'connector.dart';
 export 'info.dart';
 export 'loading.dart';
+export 'name.dart';
 export 'pool.dart';
 export 'pools.dart';
 export 'prompt.dart';

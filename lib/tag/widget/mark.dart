@@ -17,7 +17,11 @@ Color tagMarkColor(
   TagPreview? preview,
   TagCategory? category,
 }) {
-  if (tagWithoutPrefix(term).contains(':') || preview?.postCount == 0) {
+  final String name = tagWithoutPrefix(term);
+  if (poolIdOf(name) != null) {
+    return TagCategory.general.colorFor(theme.brightness);
+  }
+  if (name.contains(':') || preview?.postCount == 0) {
     return Colors.grey;
   }
   return (TagCategory.byId(preview?.category) ?? category)?.colorFor(
