@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:e1547/post/post.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
@@ -16,56 +14,43 @@ class PostDetail extends StatelessWidget {
   final PostSummary? summary;
   final VoidCallback? onTapImage;
 
-  Widget image(BuildContext context, Size size) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: ConstrainedBox(
-      constraints: BoxConstraints(
-        minHeight: (size.height / 2),
-        maxHeight: size.width > size.height
-            ? max(400, size.height * 0.8)
-            : double.infinity,
+  Widget image(BuildContext context) => switch (summary) {
+    final PostSummary summary => Skeleton.keep(
+      child: AspectRatio(
+        aspectRatio: summary.aspectRatio,
+        child: ContentHero(
+          tag: PostLinking.getPostLink(summary.id),
+          content: FittedContent(
+            fit: BoxFit.cover,
+            aspectRatio: summary.aspectRatio,
+          ),
+          child: PostImageWidget(
+            post: summary,
+            size: PostImageSize.sample,
+            fit: BoxFit.cover,
+          ),
+        ),
       ),
-      child: AnimatedSize(
-        duration: defaultAnimationDuration,
-        child: switch (summary) {
-          final PostSummary summary => Skeleton.keep(
-            child: Center(
-              child: ContentHero(
-                tag: PostLinking.getPostLink(summary.id),
-                content: FittedContent(
-                  fit: BoxFit.contain,
-                  aspectRatio: summary.aspectRatio,
-                ),
-                child: PostImageWidget(
-                  post: summary,
-                  size: PostImageSize.sample,
-                  fit: BoxFit.cover,
-                ),
+    ),
+    null => Skeleton.keep(
+      keep: post is! Ghost,
+      child: PostImageArea(
+        post: post,
+        onOpen: () {
+          PostVideoRoute.of(context).keepPlaying();
+          if (onTapImage != null) {
+            onTapImage!();
+          } else {
+            Navigator.of(context).push(
+              DismissRoute<void>(
+                builder: (context) => PostFullscreen(post: post),
               ),
-            ),
-          ),
-          null => Skeleton.keep(
-            keep: post is! Ghost,
-            child: PostDetailImageDisplay(
-              post: post,
-              onTap: () {
-                PostVideoRoute.of(context).keepPlaying();
-                if (onTapImage != null) {
-                  onTapImage!();
-                } else {
-                  Navigator.of(context).push(
-                    DismissRoute<void>(
-                      builder: (context) => PostFullscreen(post: post),
-                    ),
-                  );
-                }
-              },
-            ),
-          ),
+            );
+          }
         },
       ),
     ),
-  );
+  };
 
   Widget grip(BuildContext context) => IgnorePointer(
     child: Center(
@@ -83,7 +68,7 @@ class PostDetail extends StatelessWidget {
   );
 
   Widget body(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -96,10 +81,6 @@ class PostDetail extends StatelessWidget {
               PostDetailHeader(post: post),
               if (post.description.trim().isNotEmpty)
                 PostDescription(post: post),
-              if (post.isDeleted) DeletionDisplay(post: post),
-              if (context.watch<PostFilter?>()?.entriesFor(post).isNotEmpty ??
-                  false)
-                DenylistTagDisplay(post: post),
             ],
           ),
         ),
@@ -151,12 +132,7 @@ class PostDetail extends StatelessWidget {
                               children: [
                                 Stack(
                                   children: [
-                                    SkeletonIgnore(
-                                      child: image(
-                                        context,
-                                        MediaQuery.sizeOf(context),
-                                      ),
-                                    ),
+                                    SkeletonIgnore(child: image(context)),
                                     Positioned(
                                       top: 0,
                                       left: 0,

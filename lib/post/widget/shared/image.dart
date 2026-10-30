@@ -245,9 +245,13 @@ class _RawPostImageWidgetState extends State<RawPostImageWidget> {
         if (!widget.stacked) return const SizedBox.shrink();
         return defaultErrorBuilder(context, url, error);
       },
-      progressIndicatorBuilder: widget.showProgress || widget.stacked
+      progressIndicatorBuilder:
+          widget.showProgress || widget.stacked || load != null
           ? (context, url, progress) {
               load?.report(url, ImageLoading(progress.progress));
+              if (!widget.showProgress && !widget.stacked) {
+                return const SizedBox.shrink();
+              }
               return (widget.progressIndicatorBuilder ?? progressIndicator)(
                 context,
                 url,

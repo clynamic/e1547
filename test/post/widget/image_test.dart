@@ -3,11 +3,13 @@ import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:e1547/post/post.dart';
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:provider/provider.dart';
 
+import '../../_support/environment.dart';
+import '../../_support/harness.dart';
 import '../../_support/images.dart';
 import '../../_support/posts.dart';
 
@@ -184,5 +186,201 @@ void main() {
     }
 
     expect(images.requested, visible);
+  });
+
+  group('PostImageArea', () {
+    late TestEnvironment env;
+
+    setUpAll(initializeTestApp);
+
+    tearDown(() {
+      imageCache
+        ..clear()
+        ..clearLiveImages();
+      return env.dispose();
+    });
+
+    Future<void> start(
+      WidgetTester tester, {
+      bool signedIn = true,
+      List<String> denylist = const [],
+    }) => tester.runAsync(
+      () async => env = await TestEnvironment.start(
+        signedIn: signedIn,
+        denylist: denylist,
+      ),
+    );
+
+    Future<void> show(
+      WidgetTester tester,
+      List<Post> posts, {
+      BaseCacheManager images = const NoImageCacheManager(),
+      PostFilter? filter,
+    }) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          env.app(
+            ChangeNotifierProvider<PostFilter>.value(
+              value: filter ?? PostFilter(env.client),
+              child: Scaffold(
+                body: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final Post post in posts) PostImageArea(post: post),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            providers: [Provider<BaseCacheManager>.value(value: images)],
+          ),
+        );
+        await Future<void>.delayed(imageLoadPatience * 2);
+      });
+      await env.settle(tester, animating: true);
+    }
+
+    Post imagePost({int id = 1, int width = 100, int height = 100}) =>
+        samplePost(
+          id: id,
+          width: width,
+          height: height,
+          file: 'http://example.invalid/$id.jpg',
+        );
+
+    displayTest(
+      'the image area takes the image height, at least 40% of the screen',
+      (tester) async {
+        await start(tester);
+        await show(tester, [
+          imagePost(width: 390, height: 552),
+          imagePost(id: 2, width: 390, height: 195),
+          imagePost(id: 3, height: 400),
+        ]);
+
+        expect(
+          tester
+              .widgetList(find.byType(PostImageArea))
+              .map((e) => tester.getSize(find.byWidget(e)).height),
+          [552, closeTo(844 * 0.4, 0.01), 1560],
+        );
+      },
+    );
+
+    displayTest('a loading image draws its progress along its top', (
+      tester,
+    ) async {
+      await start(tester);
+      await show(tester, [
+        imagePost(),
+      ], images: const PendingImageCacheManager(downloaded: 40));
+
+      final Finder line = find.descendant(
+        of: find.byType(PostImageArea),
+        matching: find.byType(LinearProgressIndicator),
+      );
+      expect(tester.widget<LinearProgressIndicator>(line).value, 0.4);
+      expect(
+        tester.getTopLeft(line).dy,
+        tester.getTopLeft(find.byType(PostImageArea)).dy,
+      );
+    });
+
+    displayTest('an image that does not load says so and offers a retry', (
+      tester,
+    ) async {
+      await start(tester);
+      await show(tester, [
+        imagePost(),
+      ], images: const FailingImageCacheManager());
+
+      expect(find.text('The image did not load'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+    });
+
+    displayTest('a blacklisted post names the entries that hide it', (
+      tester,
+    ) async {
+      await start(tester, denylist: ['tag_2', 'tag_9']);
+      final PostFilter filter = PostFilter(env.client);
+      addTearDown(filter.dispose);
+      await show(tester, [
+        samplePost(
+          file: 'http://example.invalid/1.jpg',
+          tags: const {
+            'general': ['tag_1', 'tag_2'],
+          },
+        ),
+      ], filter: filter);
+
+      expect(find.text('Hidden by your blacklist'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<PostBlacklistEntry>(find.byType(PostBlacklistEntry))
+            .map((e) => e.entry),
+        ['tag_2'],
+      );
+    });
+
+    displayTest('a deleted post gives its reason and opens where it went', (
+      tester,
+    ) async {
+      await start(tester);
+      await show(tester, [
+        samplePost(
+          id: 3072,
+          isDeleted: true,
+          relationships: const Relationships(
+            parentId: 1000,
+            hasChildren: false,
+            hasActiveChildren: null,
+            children: [],
+          ),
+        ),
+      ]);
+
+      expect(find.text('This post was deleted'), findsOneWidget);
+      expect(
+        find.textContaining('Recorded text with', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('Open #1000'), findsOneWidget);
+    });
+
+    displayTest('a file withheld from guests asks them to sign in', (
+      tester,
+    ) async {
+      await start(tester, signedIn: false);
+      await show(tester, [samplePost()]);
+
+      expect(find.text('Sign in to see this post'), findsOneWidget);
+
+      await tester.runAsync(() => env.signIn(credentials: true));
+      await show(tester, [samplePost()]);
+
+      expect(find.text('Sign in to see this post'), findsNothing);
+      expect(find.text('This file is not available'), findsOneWidget);
+    });
+
+    displayTest('a file the app cannot show names its kind and opens outside', (
+      tester,
+    ) async {
+      await start(tester);
+      await show(tester, [
+        samplePost(
+          ext: 'swf',
+          size: 2516582,
+          file: 'http://example.invalid/1.swf',
+        ),
+      ]);
+
+      expect(find.text('SWF files do not play here'), findsOneWidget);
+      expect(find.text('Flash, 2.4 MB'), findsOneWidget);
+      expect(find.text('Open in browser'), findsOneWidget);
+    });
   });
 }

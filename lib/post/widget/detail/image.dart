@@ -1,213 +1,23 @@
-import 'package:e1547/app/app.dart';
+import 'dart:math';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
-class PostDetailImage extends StatelessWidget {
-  const PostDetailImage({super.key, required this.post});
+const double postImageLeast = 0.4;
+const double postImageNoticeShare = 0.5;
+
+Color imageGroundColor(ThemeData theme) => Color.alphaBlend(
+  Colors.black.withValues(alpha: 0.3),
+  theme.scaffoldBackgroundColor,
+);
+
+class PostImageArea extends StatelessWidget {
+  const PostImageArea({super.key, required this.post, this.onOpen});
 
   final Post post;
-
-  @override
-  Widget build(BuildContext context) {
-    return PostImageWidget(
-      post: post,
-      size: PostImageSize.sample,
-      fit: BoxFit.cover,
-      lowResCacheSize: context.watch<ImageCacheSize?>()?.size,
-    );
-  }
-}
-
-class PostDetailVideo extends StatelessWidget {
-  const PostDetailVideo({super.key, required this.post});
-
-  final Post post;
-
-  @override
-  Widget build(BuildContext context) {
-    VideoPlayer? player = post.getVideo(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: player != null
-          ? () => player.state.playing ? player.pause() : player.play()
-          : null,
-      child: Stack(
-        alignment: Alignment.center,
-        fit: StackFit.passthrough,
-        children: [
-          PostVideoWidget(post: post),
-          if (player != null)
-            Positioned.fill(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 16,
-                    horizontal: 8,
-                  ),
-                  child: VideoButton(player: player),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class PostDetailImageActions extends StatelessWidget {
-  const PostDetailImageActions({
-    super.key,
-    required this.post,
-    required this.child,
-    this.onOpen,
-  });
-
-  final Post post;
-  final Widget child;
   final VoidCallback? onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final filter = context.watch<PostFilter?>();
-    final denied = filter?.denies(post) ?? false;
-
-    VoidCallback? onTap;
-
-    bool visible = post.file != null && (!denied || post.isFavorited);
-
-    if (visible) {
-      onTap = post.type == PostType.unsupported
-          ? () => launch(post.file!)
-          : onOpen;
-    }
-
-    Widget playOverlay() {
-      VideoPlayer? player = post.getVideo(context);
-      return InkWell(
-        hoverColor: Colors.transparent,
-        onTap: player != null
-            ? () => player.state.playing ? player.pause() : player.play()
-            : onTap,
-        child: child,
-      );
-    }
-
-    Widget muteButton() {
-      return CrossFade.builder(
-        showChild: post.type == PostType.video && post.file != null,
-        builder: (context) => const Card(
-          elevation: 0,
-          color: Colors.black12,
-          child: VideoServiceVolumeControl(),
-        ),
-      );
-    }
-
-    Widget? openButton() {
-      if (post.type != PostType.unsupported) return null;
-      return Card(
-        elevation: 0,
-        color: Colors.black12,
-        child: InkWell(
-          onTap: onTap,
-          child: const Row(
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 2),
-                child: Icon(Icons.open_in_new, size: 16),
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 5),
-                child: Text('Open'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    Widget? fullscreenButton() {
-      if (post.type != PostType.video || onTap == null) {
-        return null;
-      }
-      return CrossFade.builder(
-        showChild: visible,
-        builder: (context) => Card(
-          elevation: 0,
-          color: Colors.black12,
-          child: InkWell(
-            onTap: onTap,
-            child: const Padding(
-              padding: EdgeInsets.all(4),
-              child: Icon(Icons.fullscreen, size: 24, color: Colors.white),
-            ),
-          ),
-        ),
-      );
-    }
-
-    Widget? showButton() {
-      if (filter == null || !filter.blocks(post)) return null;
-      return Card(
-        color: denied ? Colors.transparent : Colors.black12,
-        elevation: 0,
-        child: InkWell(
-          onTap: () =>
-              denied ? filter.allow(post.id) : filter.disallow(post.id),
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Row(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 2),
-                  child: Icon(
-                    denied ? Icons.visibility : Icons.visibility_off,
-                    size: 16,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  child: Text(denied ? 'show' : 'hide'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        playOverlay(),
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              children: [
-                muteButton(),
-                const Spacer(),
-                ?openButton(),
-                ?fullscreenButton(),
-                ?showButton(),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class PostDetailImageDisplay extends StatelessWidget {
-  const PostDetailImageDisplay({super.key, required this.post, this.onTap});
-
-  final Post post;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -221,28 +31,212 @@ class PostDetailImageDisplay extends StatelessWidget {
         ),
       );
     }
-    return PostDetailImageActions(
-      onOpen: onTap,
-      post: post,
-      child: PostImageOverlay(
+    final double screen = MediaQuery.sizeOf(context).height;
+    if (postImageNotice(context, post) case final notice?) {
+      return SizedBox(height: screen * postImageNoticeShare, child: notice);
+    }
+    return LayoutBuilder(
+      builder: (context, box) {
+        final double width = box.maxWidth;
+        final double natural = post.width > 0 && post.height > 0
+            ? width * post.height / post.width
+            : screen * postImageLeast;
+        final double height = max(natural, screen * postImageLeast);
+        final Color ground = imageGroundColor(Theme.of(context));
+        return SizedBox(
+          height: height,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              DismissFade(child: ColoredBox(color: ground)),
+              Center(
+                child: SizedBox(
+                  width: width,
+                  height: natural,
+                  child: ContentHero(
+                    tag: post.link,
+                    content: FittedContent(
+                      fit: BoxFit.cover,
+                      aspectRatio: post.aspectRatio,
+                    ),
+                    child: ImageCacheSizeProvider(
+                      size: context.watch<ImageCacheSize?>()?.size,
+                      child: switch (post.type) {
+                        PostType.video => PostDetailVideo(post: post),
+                        _ => PostDetailImage(post: post),
+                      },
+                    ),
+                  ),
+                ),
+              ),
+              if (onOpen case final onOpen?)
+                Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    hoverColor: Colors.transparent,
+                    onTap: switch (post.type) {
+                      PostType.video => () {
+                        final VideoPlayer? player = post.getVideo(context);
+                        if (player == null) return onOpen();
+                        player.state.playing ? player.pause() : player.play();
+                      },
+                      _ => onOpen,
+                    },
+                  ),
+                ),
+              Positioned(
+                top: 26,
+                right: 10,
+                child: DismissFade(child: PostHideAgain(post: post)),
+              ),
+              if (post.type == PostType.video)
+                Positioned(
+                  left: 4,
+                  right: 4,
+                  bottom: 0,
+                  child: DismissFade(
+                    child: Row(
+                      children: [
+                        const Card(
+                          elevation: 0,
+                          color: Colors.black12,
+                          child: VideoServiceVolumeControl(),
+                        ),
+                        const Spacer(),
+                        if (onOpen != null)
+                          Card(
+                            elevation: 0,
+                            color: Colors.black12,
+                            child: InkWell(
+                              onTap: onOpen,
+                              child: const Padding(
+                                padding: EdgeInsets.all(4),
+                                child: Icon(
+                                  Icons.fullscreen,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class PostDetailImage extends StatefulWidget {
+  const PostDetailImage({super.key, required this.post});
+
+  final Post post;
+
+  @override
+  State<PostDetailImage> createState() => _PostDetailImageState();
+}
+
+class _PostDetailImageState extends State<PostDetailImage> {
+  ImageLoadController load = ImageLoadController();
+  int attempt = 0;
+
+  @override
+  void dispose() {
+    load.dispose();
+    super.dispose();
+  }
+
+  Future<void> retry() async {
+    final String? url = widget.post.sample ?? widget.post.file;
+    if (url != null) await CachedNetworkImage.evictFromCache(url);
+    if (!mounted) return;
+    setState(() {
+      load.dispose();
+      load = ImageLoadController();
+      attempt++;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Post post = widget.post;
+    final int? lowRes = context.watch<ImageCacheSize?>()?.size;
+    return ListenableBuilder(
+      listenable: load,
+      builder: (context, child) {
+        final ImageLoad state = load.value;
+        if (state is ImageFailed) return PostImageFailure(onRetry: retry);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            child!,
+            ImageLoadOverlay(load: load, locate: (size) => Offset.zero & size),
+          ],
+        );
+      },
+      child: PostImageWidget(
+        key: ValueKey(attempt),
         post: post,
-        builder: (context) => Center(
-          child: ContentHero(
-            tag: post.link,
-            content: FittedContent(
-              fit: BoxFit.contain,
-              aspectRatio: post.aspectRatio,
-            ),
-            child: ImageCacheSizeProvider(
-              size: context.watch<ImageCacheSize?>()?.size,
-              child: switch (post.type) {
-                PostType.video => PostDetailVideo(post: post),
-                _ => PostDetailImage(post: post),
-              },
+        size: PostImageSize.sample,
+        fit: BoxFit.cover,
+        showProgress: false,
+        lowResCacheSize: lowRes,
+        load: load,
+      ),
+    );
+  }
+}
+
+class PostImageFailure extends StatelessWidget {
+  const PostImageFailure({super.key, required this.onRetry});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 12,
+        children: [
+          const HexagonalLoadingIndicator(state: HexagonState.failed, size: 44),
+          const Text(
+            'The image did not load',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+          ),
+          PostImageAction(label: 'Retry', onPressed: onRetry),
+        ],
+      ),
+    ),
+  );
+}
+
+class PostDetailVideo extends StatelessWidget {
+  const PostDetailVideo({super.key, required this.post});
+
+  final Post post;
+
+  @override
+  Widget build(BuildContext context) {
+    final VideoPlayer? player = post.getVideo(context);
+    return Stack(
+      alignment: Alignment.center,
+      fit: StackFit.expand,
+      children: [
+        PostVideoWidget(post: post),
+        if (player != null)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+              child: VideoButton(player: player),
             ),
           ),
-        ),
-      ),
+      ],
     );
   }
 }

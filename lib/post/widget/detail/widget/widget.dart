@@ -1,7 +1,5 @@
 export 'artist.dart';
-export 'blacklist.dart';
 export 'comments.dart';
-export 'deletion.dart';
 export 'description.dart';
 export 'details.dart';
 export 'likes.dart';

@@ -46,27 +46,32 @@ void main() {
   displayTest('the post page marks a post it cannot show with the icon its '
       'tile has', (tester) async {
     final Post shown = samplePost(file: 'https://e621.example/full.jpg');
-    Future<void> page(Post post) => tester.pumpWidget(
-      env.app(
-        Scaffold(
-          body: PostImageOverlay(
-            post: post,
-            builder: (context) => const Text('image'),
+    Future<void> page(Post post) async {
+      await tester.runAsync(
+        () => tester.pumpWidget(
+          env.app(
+            Scaffold(
+              body: PostImageOverlay(
+                post: post,
+                builder: (context) => const Text('image'),
+              ),
+            ),
           ),
         ),
-      ),
-    );
+      );
+      await env.settle(tester);
+    }
 
     await page(shown.copyWith(file: null, isDeleted: true));
     expect(find.byIcon(Icons.delete), findsOneWidget);
-    expect(find.text('Post was deleted'), findsOneWidget);
+    expect(find.text('This post was deleted'), findsOneWidget);
 
     await page(shown.copyWith(file: null));
     expect(find.byIcon(Icons.lock), findsOneWidget);
-    expect(find.text('Post is unavailable'), findsOneWidget);
+    expect(find.text('Sign in to see this post'), findsOneWidget);
 
     await page(shown.copyWith(ext: 'swf'));
-    expect(find.byIcon(Icons.open_in_new), findsOneWidget);
-    expect(find.text('Open'), findsOneWidget);
+    expect(find.byIcon(Icons.open_in_new), findsWidgets);
+    expect(find.text('Open in browser'), findsOneWidget);
   });
 }

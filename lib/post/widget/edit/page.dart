@@ -164,9 +164,9 @@ class _PostEditPageState extends State<PostEditPage> {
       padding: const EdgeInsets.only(bottom: 10),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 400),
-        child: PostDetailImageDisplay(
+        child: PostImageArea(
           post: widget.post,
-          onTap: () {
+          onOpen: () {
             PostVideoRoute.of(context).keepPlaying();
             Navigator.of(context).push(
               MaterialPageRoute(

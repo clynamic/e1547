@@ -76,7 +76,7 @@ void main() {
   Future<void> openFullscreen(WidgetTester tester) async {
     await tester.pump(const Duration(seconds: 1));
     await tester.runAsync(() async {
-      await tester.tap(find.byType(PostDetailImageDisplay));
+      await tester.tap(find.byType(PostImageArea));
       await tester.pump();
       await Future<void>.delayed(imageLoadPatience * 2);
     });
@@ -158,10 +158,10 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.byType(PostDetail), findsOneWidget);
-    expect(find.text('Post is blacklisted'), findsOneWidget);
+    expect(find.text('Hidden by your blacklist'), findsOneWidget);
   });
 
-  displayTest('a blacklisted post has a show button', (tester) async {
+  displayTest('a blacklisted post shows once and hides again', (tester) async {
     seedDeniedChild();
     final filter = PostFilter(env.client);
     addTearDown(filter.dispose);
@@ -169,18 +169,22 @@ void main() {
     await pushDetail(tester, filter, post: samplePost(id: 1042));
     await tester.pump(const Duration(seconds: 1));
     await openFirstRelation(tester);
-    expect(find.text('Post is blacklisted'), findsOneWidget);
-    expect(find.text('show'), findsOneWidget);
+    expect(find.text('Hidden by your blacklist'), findsOneWidget);
 
-    await tester.tap(find.text('show'));
+    await tester.tap(find.text('Show this post'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.text('Post is blacklisted'), findsNothing);
-    expect(find.text('hide'), findsOneWidget);
+    expect(find.text('Hidden by your blacklist'), findsNothing);
+
+    await tester.tap(find.text('Hide again'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Hidden by your blacklist'), findsOneWidget);
   });
 
-  displayTest('the hide button is gone with the blacklist off', (tester) async {
+  displayTest('hide again is gone with the blacklist off', (tester) async {
     env.traits.value = env.traits.value.copyWith(denylist: ['tag_2']);
     final filter = PostFilter(env.client)..denying = false;
     addTearDown(filter.dispose);
@@ -188,9 +192,9 @@ void main() {
     await pushDetail(tester, filter, post: samplePost(id: 1000));
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.byType(PostDetailImageDisplay), findsOneWidget);
-    expect(find.text('Post is blacklisted'), findsNothing);
-    expect(find.text('hide'), findsNothing);
+    expect(find.byType(PostImageArea), findsOneWidget);
+    expect(find.text('Hidden by your blacklist'), findsNothing);
+    expect(find.text('Hide again'), findsNothing);
   });
 
   displayTest('opens a denied child unblocked while the blacklist is off', (
@@ -207,11 +211,11 @@ void main() {
     expect(
       find.descendant(
         of: find.byType(PostLoadingPage),
-        matching: find.byType(PostDetailImageDisplay),
+        matching: find.byType(PostImageArea),
       ),
       findsOneWidget,
     );
-    expect(find.text('Post is blacklisted'), findsNothing);
+    expect(find.text('Hidden by your blacklist'), findsNothing);
   });
 
   displayTest('pulling a post detail down from its top closes it', (
@@ -245,7 +249,7 @@ void main() {
     await pushDetail(tester, filter, post: samplePost(id: 1000));
     await tester.pump(const Duration(seconds: 1));
     await tester.runAsync(() async {
-      await tester.tap(find.byType(PostDetailImageDisplay));
+      await tester.tap(find.byType(PostImageArea));
       await tester.pump();
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
@@ -273,7 +277,7 @@ void main() {
     await pushDetail(tester, filter, post: samplePost(id: 1000));
     await tester.pump(const Duration(seconds: 1));
     await tester.runAsync(() async {
-      await tester.tap(find.byType(PostDetailImageDisplay));
+      await tester.tap(find.byType(PostImageArea));
       await tester.pump();
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
@@ -311,7 +315,7 @@ void main() {
     await pushDetail(tester, filter, post: samplePost(id: 1000));
     await tester.pump(const Duration(seconds: 1));
     await tester.runAsync(() async {
-      await tester.tap(find.byType(PostDetailImageDisplay));
+      await tester.tap(find.byType(PostImageArea));
       await tester.pump();
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
@@ -519,7 +523,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await pushLoadingDetail(tester);
-    expect(skeletons(find.byType(PostDetailImageDisplay)), findsOneWidget);
+    expect(skeletons(find.byType(PostImageArea)), findsOneWidget);
   }
 
   Future<void> dragDown(WidgetTester tester) async {
@@ -546,7 +550,7 @@ void main() {
   ) async {
     await pushLoadingDetail(tester);
 
-    await tester.tap(find.byType(PostDetailImageDisplay), warnIfMissed: false);
+    await tester.tap(find.byType(PostImageArea), warnIfMissed: false);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
