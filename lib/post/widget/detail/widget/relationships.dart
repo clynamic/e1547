@@ -21,7 +21,7 @@ class PostFamilySection extends StatelessWidget {
     final Color dim = dimTextColor(context);
     return PostDetailSection(
       section: PostSection.family,
-      label: 'Parent & children',
+      label: 'Relations',
       summary: [
         if (parentId != null) 'Parent',
         if (children.isNotEmpty)
