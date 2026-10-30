@@ -49,6 +49,7 @@ export 'share.dart';
 export 'skeletons.dart';
 export 'snackbar.dart';
 export 'style.dart';
+export 'text_dialog.dart';
 export 'text_editor.dart';
 export 'tiles.dart';
 export 'video.dart';
