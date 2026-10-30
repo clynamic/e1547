@@ -328,23 +328,34 @@ void main() {
     expect(find.byIcon(Icons.expand_more), findsOneWidget);
   });
 
-  displayTest('a long description shows its start and opens on Show more', (
+  Post describedIn(int lines) => samplePost().copyWith(
+    description: List.filled(lines, 'A line of the description.').join('\n'),
+  );
+
+  double descriptionHeight(WidgetTester tester) =>
+      tester.getSize(find.byType(HeightLimit)).height;
+
+  displayTest('a long description shows 15 lines and opens on Show more', (
     tester,
   ) async {
-    final Post post = samplePost().copyWith(
-      description: List.filled(30, 'A line of the description.').join('\n'),
-    );
-    await show(tester, PostDescription(post: post));
-    final double preview = tester.getSize(find.byType(PostDescription)).height;
+    await show(tester, PostDescription(post: describedIn(30)));
+
+    expect(descriptionHeight(tester), 22.0 * 15);
 
     await tester.tap(find.text('Show more'));
     await tester.pump();
 
-    expect(
-      tester.getSize(find.byType(PostDescription)).height,
-      greaterThan(preview + 22 * 6),
-    );
+    expect(descriptionHeight(tester), 22.0 * 30);
     expect(find.text('Show less'), findsOneWidget);
+  });
+
+  displayTest('a description a fold would hide four lines of shows in full', (
+    tester,
+  ) async {
+    await show(tester, PostDescription(post: describedIn(19)));
+
+    expect(descriptionHeight(tester), 22.0 * 19);
+    expect(find.text('Show more'), findsNothing);
   });
 
   testWidgets('a long description is at its preview height from the start', (
