@@ -1,0 +1,149 @@
+import 'package:e1547/client/client.dart';
+import 'package:e1547/query/query.dart';
+import 'package:e1547/set/set.dart';
+import 'package:e1547/shared/shared.dart';
+import 'package:flutter/material.dart';
+
+class SearchSets extends StatelessWidget {
+  const SearchSets({super.key, required this.top, required this.dimmed});
+
+  final SliverTop top;
+  final bool dimmed;
+
+  @override
+  Widget build(BuildContext context) {
+    final Client client = context.watch<Client>();
+    final PostSetParamsController params = context
+        .watch<PostSetParamsController>();
+    final String? me = client.identity.username;
+    final InfiniteQuery<List<int>, int> everyone = client.sets.usePage(
+      query: params.value.toQuery(),
+    );
+    final Query<List<PostSet>>? own = me == null
+        ? null
+        : client.sets.useSearch(
+            query: params.value.copyWith(creator: me).toQuery(),
+          );
+    Future<void> refresh() async {
+      await Future.wait([everyone.invalidate(), ?own?.invalidate()]);
+    }
+
+    return FilterControllerProvider<PublicPostSetFilter, PostSet>(
+      create: (_) => PublicPostSetFilter(userId: client.traits.value.userId),
+      keys: (_) => [client],
+      child: PagedQueryBuilder(
+        query: everyone,
+        getItem: (id) => client.sets.useGet(id: id, vendored: true),
+        builder: (context, state) => QueryFilter<PostSet, int>(
+          state: state,
+          builder: (context, state) {
+            return NavBarDock(
+              builder: (_) => PostSetDock(
+                params: params,
+                onOpen: (transition) =>
+                    showPostSetSearchSheet(context, transition: transition),
+              ),
+              child: LimitedWidthLayout(
+                child: TileLayout(
+                  child: RefreshShortcuts(
+                    onRefresh: refresh,
+                    child: CustomScrollView(
+                      primary: true,
+                      physics: refreshPhysics,
+                      slivers: [
+                        ...top(refresh),
+                        SliverDim(
+                          dimmed: dimmed,
+                          sliver: SliverMainAxisGroup(
+                            slivers: [
+                              if (own != null)
+                                SliverToBoxAdapter(
+                                  child: OwnPostSets(query: own),
+                                ),
+                              SliverToBoxAdapter(
+                                child: SearchSection(
+                                  'Public · '
+                                  '${postSetParamsWords(params.value)}',
+                                ),
+                              ),
+                              SliverPadding(
+                                padding: EdgeInsets.fromLTRB(
+                                  8,
+                                  0,
+                                  8,
+                                  MediaQuery.paddingOf(context).bottom +
+                                      defaultListPadding.bottom,
+                                ),
+                                sliver: SliverPostSetGrid(
+                                  state: state,
+                                  query: everyone,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class OwnPostSets extends StatelessWidget {
+  const OwnPostSets({super.key, required this.query});
+
+  final Query<List<PostSet>> query;
+
+  @override
+  Widget build(BuildContext context) => QueryBuilder(
+    query: query,
+    builder: (context, state) {
+      final List<PostSet> sets = state.data ?? const [];
+      if (sets.isEmpty) return const SizedBox(height: 8);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SearchSection('Yours', first: true),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                for (final PostSet set in sets)
+                  PostSetRow(set: set, onTap: () => openPostSet(context, set)),
+              ],
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class SearchSection extends StatelessWidget {
+  const SearchSection(this.label, {super.key, this.first = false});
+
+  final String label;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: first
+        ? const EdgeInsets.fromLTRB(16, 8, 16, 6)
+        : const EdgeInsets.fromLTRB(16, 16, 16, 8),
+    child: Text(
+      label.toUpperCase(),
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.4,
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+      ),
+    ),
+  );
+}
