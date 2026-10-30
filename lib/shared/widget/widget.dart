@@ -50,6 +50,7 @@ export 'selection.dart';
 export 'share.dart';
 export 'sheet_controls.dart';
 export 'sheet_panel.dart';
+export 'sheet_scroll.dart';
 export 'size_reporter.dart';
 export 'skeleton_line.dart';
 export 'skeletons.dart';

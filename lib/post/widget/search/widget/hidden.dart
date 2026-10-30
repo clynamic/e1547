@@ -83,21 +83,23 @@ class HiddenPostsSheet extends StatelessWidget {
                 Flexible(
                   child: Opacity(
                     opacity: filter.denying ? 1 : 0.4,
-                    child: ListView(
-                      primary: false,
-                      shrinkWrap: true,
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      children: [
-                        for (final String entry in entries)
-                          HiddenPostsLine(
-                            entry: entry,
-                            count: matches[entry]!,
-                            hiding:
-                                filter.denying &&
-                                !filter.allowedEntries.contains(entry),
-                            onChanged: (_) => filter.toggle(entry),
-                          ),
-                      ],
+                    child: SheetScroll(
+                      child: ListView(
+                        primary: false,
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        children: [
+                          for (final String entry in entries)
+                            HiddenPostsLine(
+                              entry: entry,
+                              count: matches[entry]!,
+                              hiding:
+                                  filter.denying &&
+                                  !filter.allowedEntries.contains(entry),
+                              onChanged: (_) => filter.toggle(entry),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
