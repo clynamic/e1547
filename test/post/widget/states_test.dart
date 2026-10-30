@@ -17,7 +17,7 @@ void main() {
   setUpAll(initializeTestApp);
 
   setUp(
-    () async => env = await TestEnvironment.start(denylist: ['spider', 'gore']),
+    () async => env = await TestEnvironment.start(denylist: ['gore', 'spider']),
   );
 
   tearDown(() => env.dispose());

@@ -16,7 +16,7 @@ void main() {
   setUpAll(initializeTestApp);
 
   setUp(() async {
-    env = await TestEnvironment.start(denylist: ['spider', 'gore']);
+    env = await TestEnvironment.start(denylist: ['gore', 'spider']);
     filter = PostFilter(env.client)
       ..track('page', [
         samplePost(
