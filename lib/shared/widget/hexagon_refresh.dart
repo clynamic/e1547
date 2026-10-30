@@ -62,6 +62,7 @@ class _SliverHexagonRefreshState extends State<SliverHexagonRefresh>
   RefreshNoteBuilder? note;
   Timer? noteTimer;
   ScrollPosition? position;
+  RefreshDisplay? display;
 
   @override
   void initState() {
@@ -72,6 +73,11 @@ class _SliverHexagonRefreshState extends State<SliverHexagonRefresh>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final RefreshDisplay? shown = RefreshShortcuts.displayOf(context);
+    if (shown != display) {
+      _release();
+      display = shown?..handler = _refresh;
+    }
     final ScrollPosition? next = Scrollable.maybeOf(context)?.position;
     if (next == position) return;
     position?.removeListener(_onScroll);
@@ -81,10 +87,15 @@ class _SliverHexagonRefreshState extends State<SliverHexagonRefresh>
   @override
   void dispose() {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    _release();
     position?.removeListener(_onScroll);
     noteTimer?.cancel();
     hold.dispose();
     super.dispose();
+  }
+
+  void _release() {
+    if (display?.handler == _refresh) display?.handler = null;
   }
 
   void _onPointer(PointerEvent event) {

@@ -120,6 +120,10 @@ class RefreshNote extends StatelessWidget {
       Text(text, style: TextStyle(fontSize: 14, color: dimTextColor(context)));
 }
 
+class RefreshDisplay {
+  Future<void> Function()? handler;
+}
+
 class RefreshShortcuts extends StatefulWidget {
   const RefreshShortcuts({
     super.key,
@@ -130,12 +134,17 @@ class RefreshShortcuts extends StatefulWidget {
   final Future<void> Function() onRefresh;
   final Widget child;
 
+  static RefreshDisplay? displayOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_RefreshDisplayScope>()?.display;
+
   @override
   State<RefreshShortcuts> createState() => _RefreshShortcutsState();
 }
 
 class _RefreshShortcutsState extends State<RefreshShortcuts> {
-  Future<void> refresh() => widget.onRefresh();
+  final RefreshDisplay display = RefreshDisplay();
+
+  Future<void> refresh() => display.handler?.call() ?? widget.onRefresh();
 
   bool onKey(KeyEvent event) {
     if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.f5) {
@@ -167,8 +176,18 @@ class _RefreshShortcutsState extends State<RefreshShortcuts> {
           return () => HardwareKeyboard.instance.removeHandler(onKey);
         },
         keys: [shown],
-        child: widget.child,
+        child: _RefreshDisplayScope(display: display, child: widget.child),
       ),
     );
   }
+}
+
+class _RefreshDisplayScope extends InheritedWidget {
+  const _RefreshDisplayScope({required this.display, required super.child});
+
+  final RefreshDisplay display;
+
+  @override
+  bool updateShouldNotify(_RefreshDisplayScope oldWidget) =>
+      oldWidget.display != display;
 }

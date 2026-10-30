@@ -10,26 +10,33 @@ void main() {
     WidgetTester tester,
     Future<void> Function() onRefresh, {
     RefreshNoteController? note,
+    NavBarReselectController? reselect,
   }) => tester.pumpWidget(
     MaterialApp(
       home: ListenableProvider<RefreshNoteController?>.value(
         value: note,
         child: Scaffold(
-          body: CustomScrollView(
-            physics: refreshPhysics,
-            slivers: [
-              SliverHexagonRefresh(
-                onRefresh: onRefresh,
-                headerExtent: 72,
-                header: const Text('header'),
-              ),
-              SliverList.list(
-                children: [
-                  const SizedBox(key: ValueKey('first'), height: 100),
-                  for (int i = 0; i < 19; i++) const SizedBox(height: 100),
+          body: NavBarReselect(
+            controller: reselect ?? NavBarReselectController(),
+            child: RefreshShortcuts(
+              onRefresh: onRefresh,
+              child: CustomScrollView(
+                physics: refreshPhysics,
+                slivers: [
+                  SliverHexagonRefresh(
+                    onRefresh: onRefresh,
+                    headerExtent: 72,
+                    header: const Text('header'),
+                  ),
+                  SliverList.list(
+                    children: [
+                      const SizedBox(key: ValueKey('first'), height: 100),
+                      for (int i = 0; i < 19; i++) const SizedBox(height: 100),
+                    ],
+                  ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ),
@@ -233,6 +240,36 @@ void main() {
     await reselect.reselect();
 
     expect(refreshes, 1);
+  });
+
+  testWidgets('the tab and F5 refresh under the hexagon, held while loading', (
+    tester,
+  ) async {
+    final NavBarReselectController reselect = NavBarReselectController();
+    Completer<void> loading = Completer();
+    int refreshes = 0;
+    await pumpList(tester, () {
+      refreshes++;
+      return loading.future;
+    }, reselect: reselect);
+
+    for (final Future<void> Function() trigger in [
+      () async => unawaited(reselect.reselect()),
+      () => tester.sendKeyEvent(LogicalKeyboardKey.f5),
+    ]) {
+      await trigger();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(painter(tester)?.state, HexagonState.loading);
+
+      loading.complete();
+      await tester.pumpAndSettle();
+      loading = Completer();
+
+      expect(find.byType(HexagonalLoadingIndicator), findsNothing);
+    }
+    expect(refreshes, 2);
   });
 
   testWidgets('F5 refreshes only the page in view', (tester) async {
