@@ -1,26 +1,17 @@
-import 'package:drift/native.dart';
-import 'package:e1547/app/app.dart';
-import 'package:e1547/client/client.dart';
 import 'package:e1547/follow/follow.dart';
 import 'package:e1547/history/history.dart';
-import 'package:e1547/identity/identity.dart';
 import 'package:e1547/pool/pool.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
-import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:e1547/tag/tag.dart';
-import 'package:e1547/traits/traits.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:notified_preferences/notified_preferences.dart';
 import 'package:provider/provider.dart';
 
-import '../../_support/fake_e621.dart';
+import '../../_support/environment.dart';
 import '../../_support/harness.dart';
-import '../../_support/images.dart';
 import '../../_support/posts.dart';
 
 void main() {
@@ -51,23 +42,18 @@ void main() {
   });
 
   group('PostSearchSheet', () {
-    late FakeE621 fake;
-    late Client client;
-    late ValueNotifier<Traits> traits;
-    late AppDatabase sqlite;
+    late TestEnvironment env;
 
     setUpAll(initializeTestApp);
 
     setUp(() async {
+      env = await TestEnvironment.start();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
             const MethodChannel('flutter_keyboard_visibility'),
             (call) async => null,
           );
-      SharedPreferences.setMockInitialValues({});
-      sqlite = AppDatabase(NativeDatabase.memory());
-      fake = await FakeE621.start();
-      fake.state.tags.addAll([
+      env.fake.state.tags.addAll([
         for (final (int index, String name) in [
           'riolu',
           'solo',
@@ -80,51 +66,9 @@ void main() {
             'post_count': 9800,
           },
       ]);
-      traits = ValueNotifier(
-        const Traits(
-          id: 1,
-          userId: null,
-          denylist: [],
-          homeTags: '',
-          avatar: null,
-          perPage: null,
-        ),
-      );
-      final Identity identity = await IdentityRepository(
-        sqlite,
-      ).add(IdentityRequest(host: fake.url));
-      client = Client(
-        identity: identity,
-        traits: traits,
-        storage: AppStorage(
-          preferences: await SharedPreferences.getInstance(),
-          temporaryFiles: '.',
-          queryCache: CachedQuery.asNewInstance()
-            ..config(
-              config: const GlobalQueryConfig(
-                cacheDuration: Duration(milliseconds: 1),
-              ),
-            ),
-          sqlite: sqlite,
-        ),
-      );
     });
 
-    tearDown(() async {
-      traits.dispose();
-      await fake.stop();
-      await sqlite.close();
-    });
-
-    Future<void> settle(WidgetTester tester) async {
-      await tester.runAsync(() async {
-        for (int i = 0; i < 6; i++) {
-          await tester.pump(const Duration(milliseconds: 50));
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-        }
-      });
-      await tester.pumpAndSettle();
-    }
+    tearDown(() => env.dispose());
 
     Future<List<String>> openSheet(
       WidgetTester tester, {
@@ -133,42 +77,33 @@ void main() {
     }) async {
       final List<String> submitted = [];
       await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            Provider<Client>.value(value: client),
-            Provider<BaseCacheManager>.value(
-              value: const NoImageCacheManager(),
-            ),
-          ],
-          child: MaterialApp(
-            localizationsDelegates: testLocalizations,
-            home: Scaffold(
-              body: Builder(
-                builder: (context) => TextButton(
-                  onPressed: () => showModalBottomSheet<void>(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (context) => PostSearchSheet(
-                      query: 'riolu',
-                      posts: posts,
-                      onSubmit: submitted.add,
-                      onAllRecent: () {},
-                      onOpenPool: onOpenPool,
-                    ),
+        env.app(
+          Scaffold(
+            body: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (context) => PostSearchSheet(
+                    query: 'riolu',
+                    posts: posts,
+                    onSubmit: submitted.add,
+                    onAllRecent: () {},
+                    onOpenPool: onOpenPool,
                   ),
-                  child: const Text('open'),
                 ),
+                child: const Text('open'),
               ),
             ),
           ),
         ),
       );
       await tester.tap(find.text('open'));
-      await settle(tester);
+      await env.settle(tester);
       return submitted;
     }
 
-    Future<void> search(String tags, DateTime at) => client.histories.add(
+    Future<void> search(String tags, DateTime at) => env.client.histories.add(
       HistoryRequest(
         visitedAt: at,
         link: Uri(path: '/posts', queryParameters: {'tags': tags}).toString(),
@@ -183,7 +118,7 @@ void main() {
       final List<String> submitted = await openSheet(tester);
 
       await tester.tap(find.byIcon(Icons.search));
-      await settle(tester);
+      await env.settle(tester);
 
       expect(submitted, ['riolu']);
       expect(find.byType(PostSearchSheet), findsNothing);
@@ -196,7 +131,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'solo');
       await tester.testTextInput.receiveAction(TextInputAction.search);
-      await settle(tester);
+      await env.settle(tester);
 
       expect(submitted, ['riolu solo']);
     });
@@ -251,7 +186,7 @@ void main() {
       final List<String> submitted = await openSheet(tester);
 
       await tester.tap(find.text('lucario', findRichText: true));
-      await settle(tester);
+      await env.settle(tester);
 
       expect(submitted, ['lucario']);
     });
@@ -260,7 +195,7 @@ void main() {
       tester,
     ) async {
       await tester.runAsync(
-        () => client.follows.create(
+        () => env.client.follows.create(
           tags: 'pool:21837',
           type: FollowType.bookmark,
           title: 'Duncan and Eddie',
@@ -269,9 +204,9 @@ void main() {
       final List<String> submitted = await openSheet(tester);
 
       await tester.tap(find.text('Saved'));
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.text('Duncan and Eddie'));
-      await settle(tester);
+      await env.settle(tester);
 
       expect(submitted, ['pool:21837']);
     });
@@ -297,13 +232,13 @@ void main() {
       );
 
       await tester.tap(find.text('In results'));
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.text('solo'));
-      await settle(tester);
+      await env.settle(tester);
       await tester.longPress(find.text('aura'));
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.byIcon(Icons.search));
-      await settle(tester);
+      await env.settle(tester);
 
       expect(submitted, ['riolu solo -aura']);
     });
@@ -314,7 +249,7 @@ void main() {
       await openSheet(tester);
 
       await tester.enterText(find.byType(TextField), 'tag_3');
-      await settle(tester);
+      await env.settle(tester);
 
       expect(find.text('tag 37', findRichText: true), findsOneWidget);
       expect(find.text('Recent'), findsNothing);
@@ -324,11 +259,11 @@ void main() {
       final List<String> submitted = await openSheet(tester);
 
       await tester.enterText(find.byType(TextField), '-tag_3');
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.text('-tag 37', findRichText: true));
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.byIcon(Icons.search));
-      await settle(tester);
+      await env.settle(tester);
 
       expect(submitted, ['riolu -tag_37']);
     });
@@ -337,7 +272,7 @@ void main() {
       await openSheet(tester);
 
       await tester.enterText(find.byType(TextField), 'rating:');
-      await settle(tester);
+      await env.settle(tester);
 
       expect(find.text('Safe'), findsOneWidget);
       expect(find.text('Questionable'), findsOneWidget);
@@ -350,14 +285,14 @@ void main() {
       final List<String> submitted = await openSheet(tester);
 
       await tester.tap(find.widgetWithText(QueryChip, 'riolu'));
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.text('Exclude'));
-      await settle(tester);
+      await env.settle(tester);
 
       expect(find.text('Include'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.search));
-      await settle(tester);
+      await env.settle(tester);
 
       expect(submitted, ['-riolu']);
     });
@@ -366,11 +301,11 @@ void main() {
       final List<String> submitted = await openSheet(tester);
 
       await tester.tap(find.widgetWithText(QueryChip, 'riolu'));
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.text('Remove'));
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.byIcon(Icons.search));
-      await settle(tester);
+      await env.settle(tester);
 
       expect(submitted, ['']);
     });
@@ -381,7 +316,7 @@ void main() {
       final List<String> submitted = await openSheet(tester);
 
       await tester.enterText(find.byType(TextField), 'tag_3 ');
-      await settle(tester);
+      await env.settle(tester);
 
       expect(
         find.text('tag 3 has no posts. Did you mean one of these?'),
@@ -389,9 +324,9 @@ void main() {
       );
 
       await tester.tap(find.text('tag 37', findRichText: true));
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.byIcon(Icons.search));
-      await settle(tester);
+      await env.settle(tester);
 
       expect(submitted, ['riolu tag_37']);
     });
@@ -404,7 +339,7 @@ void main() {
       expect(find.text('lucario', findRichText: true), findsOneWidget);
 
       await tester.tap(find.text('Filters'));
-      await settle(tester);
+      await env.settle(tester);
 
       expect(find.byType(MetaCatalog), findsOneWidget);
       expect(find.text('lucario', findRichText: true), findsNothing);
@@ -425,10 +360,10 @@ void main() {
     displayTest('a metatag chip opens its builder', (tester) async {
       await openSheet(tester);
       await tester.enterText(find.byType(TextField), 'order:score ');
-      await settle(tester);
+      await env.settle(tester);
 
       await tester.tap(find.widgetWithText(QueryChip, 'by score'));
-      await settle(tester);
+      await env.settle(tester);
 
       expect(find.byType(OrderBuilder), findsOneWidget);
       expect(find.byType(QueryChipActions), findsNothing);
@@ -437,10 +372,10 @@ void main() {
     displayTest('focusing the field closes the filters', (tester) async {
       await openSheet(tester);
       await tester.tap(find.text('Filters'));
-      await settle(tester);
+      await env.settle(tester);
 
       await tester.tap(find.byType(TextField));
-      await settle(tester);
+      await env.settle(tester);
 
       expect(find.byType(MetaPanel), findsNothing);
       expect(tester.testTextInput.isVisible, isTrue);
@@ -449,10 +384,10 @@ void main() {
     displayTest('a chip takes the colour of its tag category', (tester) async {
       await openSheet(tester);
       await tester.tap(find.text('In results'));
-      await settle(tester);
+      await env.settle(tester);
 
       await tester.enterText(find.byType(TextField), 'tag_37 ');
-      await settle(tester);
+      await env.settle(tester);
 
       final Container stripe = tester.widget<Container>(
         find.descendant(
@@ -494,28 +429,16 @@ void main() {
       );
       addTearDown(params.dispose);
       await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            Provider<Client>.value(value: client),
-            Provider<BaseCacheManager>.value(
-              value: const NoImageCacheManager(),
-            ),
-            Provider<Settings>.value(
-              value: Settings(await SharedPreferences.getInstance()),
-            ),
-          ],
-          child: MaterialApp(
-            localizationsDelegates: testLocalizations,
-            home: FilterControllerProvider(
-              create: (_) => PostFilter(client),
-              child: ChangeNotifierProvider.value(
-                value: params,
-                child: Builder(
-                  builder: (context) => Scaffold(
-                    body: TextButton(
-                      onPressed: () => showPostSearchSheet(context),
-                      child: const Text('open'),
-                    ),
+        env.app(
+          FilterControllerProvider(
+            create: (_) => PostFilter(env.client),
+            child: ChangeNotifierProvider.value(
+              value: params,
+              child: Builder(
+                builder: (context) => Scaffold(
+                  body: TextButton(
+                    onPressed: () => showPostSearchSheet(context),
+                    child: const Text('open'),
                   ),
                 ),
               ),
@@ -524,7 +447,7 @@ void main() {
         ),
       );
       await tester.tap(find.text('open'));
-      await settle(tester);
+      await env.settle(tester);
       return params;
     }
 
@@ -534,9 +457,9 @@ void main() {
       final PostParamsController params = await openFromPage(tester);
 
       await tester.enterText(find.byType(TextField), 'solo ');
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.byIcon(Icons.search).last);
-      await settle(tester);
+      await env.settle(tester);
 
       expect(
         tester.widget<PostsPage>(find.byType(PostsPage).last).params?.tags,
@@ -549,13 +472,13 @@ void main() {
       await openFromPage(tester);
 
       await tester.tap(find.byIcon(Icons.search).last);
-      await settle(tester);
+      await env.settle(tester);
 
       expect(find.byType(PostsPage), findsNothing);
       expect(find.text('open'), findsOneWidget);
     });
 
-    void addPools() => fake.state.pools
+    void addPools() => env.fake.state.pools
       ..clear()
       ..addAll([
         for (final (int index, String name) in [
@@ -581,7 +504,7 @@ void main() {
       await openSheet(tester);
 
       await tester.enterText(find.byType(TextField), 'pool:41 ');
-      await settle(tester);
+      await env.settle(tester);
 
       expect(find.widgetWithText(QueryChip, 'river sketches'), findsOneWidget);
     });
@@ -593,12 +516,12 @@ void main() {
       final List<String> submitted = await openSheet(tester);
 
       await tester.enterText(find.byType(TextField), 'pool:sketch');
-      await settle(tester);
+      await env.settle(tester);
       expect(find.text('river story'), findsNothing);
       await tester.tap(find.text('river sketches'));
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.byIcon(Icons.search).last);
-      await settle(tester);
+      await env.settle(tester);
 
       expect(submitted, ['riolu pool:41']);
     });
@@ -610,12 +533,12 @@ void main() {
       final List<Pool> opened = [];
       await openSheet(tester, onOpenPool: opened.add);
       await tester.tap(find.text('Filters'));
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.text('Pools & sets'));
-      await settle(tester);
+      await env.settle(tester);
 
       await tester.tap(find.text('river story'));
-      await settle(tester);
+      await env.settle(tester);
 
       expect(find.widgetWithText(QueryChip, 'river story'), findsOneWidget);
       await tester.tap(find.text('Open the pool as pages'));
@@ -625,7 +548,7 @@ void main() {
     displayTest('the Filters button counts the filters in use', (tester) async {
       await openSheet(tester);
       await tester.enterText(find.byType(TextField), 'order:score rating:s ');
-      await settle(tester);
+      await env.settle(tester);
 
       expect(
         find.descendant(
@@ -639,7 +562,7 @@ void main() {
     displayTest('signed in, the sets builder picks one of your sets', (
       tester,
     ) async {
-      fake.state.sets.add({
+      env.fake.state.sets.add({
         'id': 5,
         'name': 'wallpapers',
         'shortname': 'wallpapers',
@@ -651,37 +574,19 @@ void main() {
         'created_at': '2026-09-01T12:00:00.000-04:00',
         'updated_at': '2026-10-23T12:00:00.000-04:00',
       });
-      await tester.runAsync(() async {
-        client = Client(
-          identity: await IdentityRepository(
-            sqlite,
-          ).add(IdentityRequest(host: fake.url, username: 'user_34')),
-          traits: traits,
-          storage: AppStorage(
-            preferences: await SharedPreferences.getInstance(),
-            temporaryFiles: '.',
-            queryCache: CachedQuery.asNewInstance()
-              ..config(
-                config: const GlobalQueryConfig(
-                  cacheDuration: Duration(milliseconds: 1),
-                ),
-              ),
-            sqlite: sqlite,
-          ),
-        );
-      });
+      await tester.runAsync(() => env.signIn(username: 'user_34'));
       final List<String> submitted = await openSheet(tester);
       await tester.tap(find.text('Filters'));
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.text('Pools & sets'));
-      await settle(tester);
+      await env.settle(tester);
 
       await tester.tap(find.text('Sets'));
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.text('wallpapers'));
-      await settle(tester);
+      await env.settle(tester);
       await tester.tap(find.byIcon(Icons.search).last);
-      await settle(tester);
+      await env.settle(tester);
 
       expect(submitted, ['riolu set:wallpapers']);
     });

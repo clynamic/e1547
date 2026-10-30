@@ -1,4 +1,3 @@
-import 'package:e1547/client/client.dart';
 import 'package:e1547/comment/comment.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,11 +10,7 @@ void main() {
 
   late TestEnvironment env;
 
-  setUp(
-    () async => env = await TestEnvironment.start(
-      credentials: const Credentials(username: 'tester', password: 'key'),
-    ),
-  );
+  setUp(() async => env = await TestEnvironment.start(signedIn: true));
 
   tearDown(() => env.dispose());
 

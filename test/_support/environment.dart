@@ -41,11 +41,13 @@ class TestEnvironment {
 
   static Future<TestEnvironment> start({
     List<String> denylist = const [],
-    Credentials? credentials,
+    String? username,
+    bool signedIn = false,
+    FakeE621State? state,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final AppDatabase sqlite = AppDatabase(NativeDatabase.memory());
-    final FakeE621 fake = await FakeE621.start();
+    final FakeE621 fake = await FakeE621.start(state: state);
     final ValueNotifier<Traits> traits = ValueNotifier(
       Traits(
         id: 1,
@@ -62,19 +64,25 @@ class TestEnvironment {
       traits: traits,
       settings: Settings(await SharedPreferences.getInstance()),
     );
-    await env._connect(credentials: credentials);
+    await env.signIn(username: username, credentials: signedIn);
     return env;
   }
 
-  Future<void> _connect({Credentials? credentials}) async {
+  Future<void> signIn({String? username, bool credentials = false}) async {
+    final String? name = username ?? (credentials ? 'tester' : null);
     client = Client(
       identity: await IdentityRepository(sqlite).add(
         IdentityRequest(
           host: fake.url,
-          username: credentials?.username,
-          headers: credentials == null
-              ? null
-              : {HttpHeaders.authorizationHeader: credentials.basicAuth},
+          username: name,
+          headers: credentials
+              ? {
+                  HttpHeaders.authorizationHeader: Credentials(
+                    username: name!,
+                    password: 'key',
+                  ).basicAuth,
+                }
+              : null,
         ),
       ),
       traits: traits,
