@@ -123,11 +123,20 @@ void main() {
         BrowseFeed.timeline,
       ]);
       expect(
-        find.descendant(
-          of: find.widgetWithText(BrowseFeedCard, 'Popular'),
-          matching: find.byIcon(Icons.check),
-        ),
-        findsOneWidget,
+        [
+          for (final BrowseFeedCard card in tester.widgetList<BrowseFeedCard>(
+            cards,
+          ))
+            if (find
+                .descendant(
+                  of: find.byWidget(card),
+                  matching: find.byIcon(Icons.check),
+                )
+                .evaluate()
+                .isNotEmpty)
+              card.feed,
+        ],
+        [BrowseFeed.popular],
       );
     });
 

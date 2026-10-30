@@ -13,6 +13,7 @@ import 'package:provider/provider.dart';
 import '../../_support/environment.dart';
 import '../../_support/fake_e621.dart';
 import '../../_support/harness.dart';
+import '../../_support/pools.dart';
 import '../../_support/posts.dart';
 
 void main() {
@@ -77,30 +78,16 @@ void main() {
       ValueChanged<Pool>? onOpenPool,
     }) async {
       final List<String> submitted = [];
-      await tester.pumpWidget(
-        env.app(
-          Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (context) => PostSearchSheet(
-                    query: 'riolu',
-                    posts: posts,
-                    onSubmit: submitted.add,
-                    onAllRecent: () {},
-                    onOpenPool: onOpenPool,
-                  ),
-                ),
-                child: const Text('open'),
-              ),
-            ),
-          ),
+      await env.showSheet(
+        tester,
+        (context) => PostSearchSheet(
+          query: 'riolu',
+          posts: posts,
+          onSubmit: submitted.add,
+          onAllRecent: () {},
+          onOpenPool: onOpenPool,
         ),
       );
-      await tester.tap(find.text('open'));
-      await env.settle(tester);
       return submitted;
     }
 
@@ -503,22 +490,8 @@ void main() {
     void addPools() => env.fake.state.pools
       ..clear()
       ..addAll([
-        for (final (int index, String name) in [
-          'river_story',
-          'river_sketches',
-        ].indexed)
-          {
-            'id': 40 + index,
-            'name': name,
-            'created_at': '2026-09-01T12:00:00.000-04:00',
-            'updated_at': '2026-10-23T12:00:00.000-04:00',
-            'creator_id': 1,
-            'description': '',
-            'is_active': true,
-            'category': 'series',
-            'post_ids': [1, 2, 3],
-            'post_count': 3,
-          },
+        poolJson(40, 'river_story', posts: [1, 2, 3]),
+        poolJson(41, 'river_sketches', posts: [1, 2, 3]),
       ]);
 
     displayTest('a pool chip names its pool', (tester) async {
@@ -548,9 +521,7 @@ void main() {
       expect(submitted, ['riolu pool:41']);
     });
 
-    displayTest('the pools builder picks a recently updated pool', (
-      tester,
-    ) async {
+    displayTest('the pools builder picks a pool from its list', (tester) async {
       addPools();
       final List<Pool> opened = [];
       await openSheet(tester, onOpenPool: opened.add);
@@ -584,18 +555,9 @@ void main() {
     displayTest('signed in, the sets builder picks one of your sets', (
       tester,
     ) async {
-      env.fake.state.sets.add({
-        'id': 5,
-        'name': 'wallpapers',
-        'shortname': 'wallpapers',
-        'description': '',
-        'is_public': false,
-        'creator_id': 3044,
-        'post_ids': [1],
-        'post_count': 1,
-        'created_at': '2026-09-01T12:00:00.000-04:00',
-        'updated_at': '2026-10-23T12:00:00.000-04:00',
-      });
+      env.fake.state.sets.add(
+        setJson(5, 'wallpapers', creator: 3044, public: false, count: 1),
+      );
       await tester.runAsync(() => env.signIn(username: 'user_34'));
       final List<String> submitted = await openSheet(tester);
       await tester.tap(find.text('Filters'));

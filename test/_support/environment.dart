@@ -153,6 +153,27 @@ class TestEnvironment {
     ),
   );
 
+  Future<void> showSheet(WidgetTester tester, WidgetBuilder sheet) async {
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: sheet,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await settle(tester);
+  }
+
   Future<void> dispose() async {
     videos.dispose();
     traits.dispose();

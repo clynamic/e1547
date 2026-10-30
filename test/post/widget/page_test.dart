@@ -1,6 +1,5 @@
 import 'package:e1547/follow/follow.dart';
 import 'package:e1547/post/post.dart';
-import 'package:e1547/shared/shared.dart';
 import 'package:e1547/tag/tag.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,7 +113,12 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(tester.widget<SliverDim>(find.byType(SliverDim)).dimmed, isTrue);
+
+      await tester.tap(find.byType(PostTile).first, warnIfMissed: false);
+      await env.settle(tester);
+
+      expect(find.byType(PostTagPanel), findsNothing);
+      expect(find.byType(PostDetailGallery), findsNothing);
     },
   );
 

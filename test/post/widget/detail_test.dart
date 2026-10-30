@@ -9,22 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../_support/environment.dart';
 import '../../_support/fixtures.dart';
 import '../../_support/harness.dart';
+import '../../_support/pools.dart';
 import '../../_support/posts.dart';
-
-Pool samplePool({
-  required int id,
-  String name = 'a_pool',
-  List<int> postIds = const [],
-}) => Pool(
-  id: id,
-  name: name,
-  createdAt: DateTime.utc(2020),
-  updatedAt: DateTime.utc(2020),
-  description: '',
-  postIds: postIds,
-  postCount: postIds.length,
-  active: true,
-);
 
 void main() {
   late TestEnvironment env;
@@ -284,7 +270,7 @@ void main() {
     }
   });
 
-  displayTest('tags group by category in the order of the site', (
+  displayTest('tags group by category with artists first and general last', (
     tester,
   ) async {
     await show(
@@ -383,9 +369,8 @@ void main() {
   displayTest('the comments line reads the newest comment its filter allows', (
     tester,
   ) async {
-    final List<Map<String, Object?>> comments = loadFixtureList(
-      'comments.json',
-    );
+    final List<Map<String, Object?>> comments = loadFixtureList('comments.json')
+      ..sort((a, b) => (b['id']! as int).compareTo(a['id']! as int));
     env.traits.value = env.traits.value.copyWith(
       denylist: ['user:${comments.first['creator_id']}'],
     );
