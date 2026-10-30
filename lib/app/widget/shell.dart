@@ -73,7 +73,13 @@ class _AppShellState extends State<AppShell> {
   final Map<ShellTab, NavBarReselectController> reselects = {};
   final Map<ShellTab, NavBarDocks> docks = {};
 
-  NavBarDocks docksOf(ShellTab tab) => docks.putIfAbsent(tab, NavBarDocks.new);
+  NavBarDocks docksOf(ShellTab tab) => docks.putIfAbsent(
+    tab,
+    () => NavBarDocks(
+      dockSpace: navBarDockHeight + 1,
+      fullSpace: navBarFullHeight - navBarHeight,
+    ),
+  );
 
   ScrollController scrollOf(ShellTab tab) =>
       scrolls.putIfAbsent(tab, ScrollController.new);
@@ -154,9 +160,7 @@ class _AppShellState extends State<AppShell> {
               (_) => visibility.pinned = full,
             );
           }
-          final double space = full
-              ? navBarFullHeight + navBarBottomMargin
-              : navBarSpace(docked: dock != null);
+          const double space = navBarHeight + navBarBottomMargin;
           return Stack(
             children: [
               Positioned.fill(

@@ -1,7 +1,13 @@
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 class NavBarDocks extends ChangeNotifier {
+  NavBarDocks({this.dockSpace = 0, this.fullSpace = 0});
+
+  final double dockSpace;
+  final double fullSpace;
+
   final Map<Object, ({double share, WidgetBuilder builder, bool full})> _docks =
       {};
 
@@ -155,5 +161,22 @@ class _NavBarDockState extends State<NavBarDock> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+    final NavBarDocks? docks = _docks;
+    if (docks == null || widget.builder == null) return widget.child;
+    final double space = widget.full ? docks.fullSpace : docks.dockSpace;
+    final MediaQueryData media = MediaQuery.of(context);
+    return NavBarInset(
+      space: NavBarInset.of(context) + space,
+      child: MediaQuery(
+        data: media.copyWith(
+          padding: media.padding.copyWith(bottom: media.padding.bottom + space),
+          viewPadding: media.viewPadding.copyWith(
+            bottom: media.viewPadding.bottom + space,
+          ),
+        ),
+        child: widget.child,
+      ),
+    );
+  }
 }

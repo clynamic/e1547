@@ -6,85 +6,93 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final Map<ShellTab, EdgeInsets> paddings = {};
+  final List<EdgeInsets> detailPaddings = [];
 
   Widget root(BuildContext context, ShellTab tab) {
-    paddings[tab] = MediaQuery.paddingOf(context);
-    final Widget page = Scaffold(
-      body: ListView(
-        primary: true,
-        children: [
-          Text('${tab.label} root'),
-          TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) =>
-                    Scaffold(body: Text('${tab.label} detail')),
+    final Widget page = Builder(
+      builder: (context) {
+        paddings[tab] = MediaQuery.paddingOf(context);
+        return Scaffold(
+          body: ListView(
+            primary: true,
+            children: [
+              Text('${tab.label} root'),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) {
+                      detailPaddings.add(MediaQuery.paddingOf(context));
+                      return Scaffold(body: Text('${tab.label} detail'));
+                    },
+                  ),
+                ),
+                child: Text('open ${tab.label}'),
               ),
-            ),
-            child: Text('open ${tab.label}'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => NavBarCovered(
-                  child: Scaffold(
-                    body: TextButton(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => const NavBarCovered(
-                            child: Scaffold(body: Text('deeper')),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => NavBarCovered(
+                      child: Scaffold(
+                        body: TextButton(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => const NavBarCovered(
+                                child: Scaffold(body: Text('deeper')),
+                              ),
+                            ),
                           ),
+                          child: const Text('covering'),
                         ),
                       ),
-                      child: const Text('covering'),
                     ),
                   ),
                 ),
+                child: Text('cover ${tab.label}'),
               ),
-            ),
-            child: Text('cover ${tab.label}'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => NavBarDock(
-                  full: true,
-                  builder: (context) => const Text('selection bar'),
-                  child: Scaffold(
-                    body: ListView(
-                      primary: true,
-                      children: [
-                        for (int i = 0; i < 40; i++)
-                          const SizedBox(height: 100),
-                      ],
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => NavBarDock(
+                      full: true,
+                      builder: (context) => const Text('selection bar'),
+                      child: Scaffold(
+                        body: ListView(
+                          primary: true,
+                          children: [
+                            for (int i = 0; i < 40; i++)
+                              const SizedBox(height: 100),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
+                child: Text('full ${tab.label}'),
               ),
-            ),
-            child: Text('full ${tab.label}'),
-          ),
-          TextButton(
-            onPressed: () => showDialog<void>(
-              context: context,
-              useRootNavigator: false,
-              builder: (context) => const AlertDialog(content: Text('dialog')),
-            ),
-            child: Text('dialog ${tab.label}'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).push(
-              PageRouteBuilder<void>(
-                opaque: false,
-                pageBuilder: (context, animation, secondary) =>
-                    const Text('overlay'),
+              TextButton(
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  useRootNavigator: false,
+                  builder: (context) =>
+                      const AlertDialog(content: Text('dialog')),
+                ),
+                child: Text('dialog ${tab.label}'),
               ),
-            ),
-            child: Text('overlay ${tab.label}'),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  PageRouteBuilder<void>(
+                    opaque: false,
+                    pageBuilder: (context, animation, secondary) =>
+                        const Text('overlay'),
+                  ),
+                ),
+                child: Text('overlay ${tab.label}'),
+              ),
+              for (int i = 0; i < 40; i++) const SizedBox(height: 100),
+            ],
           ),
-          for (int i = 0; i < 40; i++) const SizedBox(height: 100),
-        ],
-      ),
+        );
+      },
     );
     if (tab == ShellTab.library) {
       return AdaptiveScaffold(
@@ -449,6 +457,22 @@ void main() {
       docked - paddings[ShellTab.browse]!.bottom,
       dockedCard - tester.getSize(card()).height,
     );
+  });
+
+  testWidgets('a page pushed over a docked page gets no room for the dock', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    final double bare = paddings[ShellTab.browse]!.bottom;
+    await tester.tap(tab(ShellTab.search));
+    await tester.pumpAndSettle();
+    detailPaddings.clear();
+
+    await tester.tap(find.text('open Search'));
+    await tester.pumpAndSettle();
+
+    expect(detailPaddings, isNotEmpty);
+    expect(detailPaddings.map((e) => e.bottom).toSet(), {bare});
   });
 
   testWidgets('a dialog inside a tab hides the bar until it closes', (

@@ -14,9 +14,6 @@ const double navBarFadeHeight = 64;
 
 const double navBarFullHeight = 64;
 
-double navBarSpace({required bool docked}) =>
-    navBarHeight + navBarBottomMargin + (docked ? navBarDockHeight + 1 : 0);
-
 class NavBar extends StatelessWidget {
   const NavBar({
     super.key,
