@@ -26,16 +26,30 @@ class PostCover extends StatelessWidget {
     Widget shape(Widget child, double ratio) => adaptive
         ? AspectRatio(aspectRatio: ratio, child: child)
         : SizedBox.expand(child: child);
+    Widget marked(IconData icon) => shape(
+      Stack(
+        fit: StackFit.expand,
+        children: [
+          empty,
+          Center(child: Icon(icon, color: dimTextColor(context))),
+        ],
+      ),
+      emptyRatio,
+    );
     final int? id = this.id;
     if (id == null) return shape(empty, emptyRatio);
     return QueryBuilder(
       query: context.watch<Client>().posts.useGet(id: id),
       builder: (context, state) {
+        if (state.error is QueryMissingException) {
+          return marked(postUnavailableIcon(context));
+        }
         final Post? post = state.data;
         final FilterController<Post>? filter = context
             .watch<FilterController<Post>?>();
-        if (post == null || (filter != null && !filter.filter(post))) {
-          return shape(empty, emptyRatio);
+        if (post == null) return shape(empty, emptyRatio);
+        if (filter != null && !filter.filter(post)) {
+          return marked(Icons.block);
         }
         return shape(
           Stack(

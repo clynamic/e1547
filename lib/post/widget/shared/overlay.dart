@@ -10,7 +10,7 @@ import 'package:e1547/tag/tag.dart';
 import 'package:filesize/filesize.dart';
 import 'package:flutter/material.dart';
 
-IconData _postUnavailableIcon(BuildContext context) =>
+IconData postUnavailableIcon(BuildContext context) =>
     context.watch<Client>().hasLogin ? Icons.hide_image_outlined : Icons.lock;
 
 const IconData _postDeletedIcon = Icons.delete;
@@ -19,7 +19,7 @@ const IconData _postUnsupportedIcon = Icons.open_in_new;
 
 IconData? postFileIcon(BuildContext context, PostSummary post) {
   if (post.isDeleted) return _postDeletedIcon;
-  if (post.file == null) return _postUnavailableIcon(context);
+  if (post.file == null) return postUnavailableIcon(context);
   if (post.type == PostType.unsupported) return _postUnsupportedIcon;
   return null;
 }
@@ -35,7 +35,7 @@ Widget? postImageNotice(BuildContext context, Post post) {
     if (post.isDeleted) return PostDeletedNotice(post: post);
     if (!context.watch<Client>().hasLogin) {
       return PostImageMessage(
-        icon: _postUnavailableIcon(context),
+        icon: postUnavailableIcon(context),
         title: 'Sign in to see this post',
         detail: const Text('Guests do not get this file.'),
         action: PostImageAction(
@@ -47,7 +47,7 @@ Widget? postImageNotice(BuildContext context, Post post) {
       );
     }
     return PostImageMessage(
-      icon: _postUnavailableIcon(context),
+      icon: postUnavailableIcon(context),
       title: 'This file is not available',
     );
   }

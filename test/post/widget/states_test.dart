@@ -45,12 +45,20 @@ void main() {
     await env.settle(tester, animating: animating);
   }
 
-  displayTest('a cover shows the image of its post and says when it has none', (
+  displayTest('a cover shows the image of its post, or why it has none', (
     tester,
   ) async {
     env.client.posts.postCache.savePage([
       samplePost(id: 8, file: 'http://example.invalid/8.jpg'),
       samplePost(id: 9),
+      samplePost(id: 10, isDeleted: true),
+      samplePost(
+        id: 11,
+        file: 'http://example.invalid/11.jpg',
+        tags: const {
+          'general': ['spider'],
+        },
+      ),
     ]);
     await show(
       tester,
@@ -58,6 +66,9 @@ void main() {
         children: [
           SizedBox.square(dimension: 64, child: PostCover(id: 8)),
           SizedBox.square(dimension: 64, child: PostCover(id: 9)),
+          SizedBox.square(dimension: 64, child: PostCover(id: 10)),
+          SizedBox.square(dimension: 64, child: PostCover(id: 11)),
+          SizedBox.square(dimension: 64, child: PostCover(id: 12)),
         ],
       ),
     );
@@ -75,15 +86,23 @@ void main() {
       [8],
     );
     expect(
-      tester
-          .widgetList<PostCover>(
-            find.ancestor(
-              of: find.text('unavailable'),
-              matching: find.byType(PostCover),
-            ),
-          )
-          .map((e) => e.id),
-      [9],
+      {
+        for (final IconData icon in [Icons.lock, Icons.delete, Icons.block])
+          icon: tester
+              .widgetList<PostCover>(
+                find.ancestor(
+                  of: find.byIcon(icon),
+                  matching: find.byType(PostCover),
+                ),
+              )
+              .map((e) => e.id)
+              .toList(),
+      },
+      {
+        Icons.lock: [9, 12],
+        Icons.delete: [10],
+        Icons.block: [11],
+      },
     );
   });
 
