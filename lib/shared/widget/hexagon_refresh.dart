@@ -1,11 +1,9 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:ui';
 
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 const ScrollPhysics refreshPhysics = AlwaysScrollableScrollPhysics(
@@ -24,7 +22,9 @@ class RefreshNoteController extends ValueNotifier<RefreshNoteBuilder?> {
 const Duration refreshNoteDuration = Duration(milliseconds: 1500);
 
 const double hexagonRefreshTrigger = 64;
+
 const double hexagonRefreshExtent = 64;
+
 const double hexagonRefreshSize = 40;
 
 class SliverHexagonRefresh extends StatefulWidget {
@@ -219,12 +219,12 @@ class _HexagonHeaderDelegate extends SliverPersistentHeaderDelegate {
               right: 0,
               bottom: max(0, (space - hexagonRefreshSize) / 2),
               child: Center(
-                child: HexagonRefreshIndicator(
-                  mode: refreshing
-                      ? RefreshIndicatorMode.refresh
+                child: HexagonalLoadingIndicator(
+                  state: refreshing
+                      ? HexagonState.loading
                       : pull >= hexagonRefreshTrigger
-                      ? RefreshIndicatorMode.armed
-                      : RefreshIndicatorMode.drag,
+                      ? HexagonState.armed
+                      : HexagonState.tracing,
                   progress: (pull / hexagonRefreshTrigger).clamp(0, 1),
                 ),
               ),
@@ -247,159 +247,4 @@ class _HexagonHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(covariant _HexagonHeaderDelegate oldDelegate) => true;
-}
-
-class HexagonRefreshIndicator extends StatefulWidget {
-  const HexagonRefreshIndicator({
-    super.key,
-    required this.mode,
-    required this.progress,
-    this.size = hexagonRefreshSize,
-  });
-
-  final RefreshIndicatorMode mode;
-  final double progress;
-  final double size;
-
-  @override
-  State<HexagonRefreshIndicator> createState() =>
-      _HexagonRefreshIndicatorState();
-}
-
-class _HexagonRefreshIndicatorState extends State<HexagonRefreshIndicator>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController travel = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
-
-  void _sync() {
-    if (widget.mode == RefreshIndicatorMode.refresh) {
-      if (!travel.isAnimating) travel.repeat();
-    } else {
-      travel.stop();
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(covariant HexagonRefreshIndicator oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _sync();
-  }
-
-  @override
-  void dispose() {
-    travel.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    if (widget.mode == RefreshIndicatorMode.inactive) {
-      return const SizedBox.shrink();
-    }
-    return AnimatedBuilder(
-      animation: travel,
-      builder: (context, child) => CustomPaint(
-        size: Size.square(widget.size),
-        painter: HexagonRefreshPainter(
-          mode: widget.mode,
-          progress: widget.progress,
-          phase: travel.value,
-          accent: theme.colorScheme.primary,
-          ink: theme.colorScheme.onSurface,
-        ),
-      ),
-    );
-  }
-}
-
-class HexagonRefreshPainter extends CustomPainter {
-  const HexagonRefreshPainter({
-    required this.mode,
-    required this.progress,
-    required this.phase,
-    required this.accent,
-    required this.ink,
-  });
-
-  final RefreshIndicatorMode mode;
-  final double progress;
-  final double phase;
-  final Color accent;
-  final Color ink;
-
-  static Path hexagon(Size size) {
-    final double s = size.width / 48;
-    return Path()
-      ..moveTo(24 * s, 3 * s)
-      ..lineTo(42 * s, 13.5 * s)
-      ..lineTo(42 * s, 34.5 * s)
-      ..lineTo(24 * s, 45 * s)
-      ..lineTo(6 * s, 34.5 * s)
-      ..lineTo(6 * s, 13.5 * s)
-      ..close();
-  }
-
-  Paint _stroke(Color color, double width) => Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = width
-    ..strokeJoin = StrokeJoin.round
-    ..strokeCap = StrokeCap.round
-    ..color = color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Path shape = hexagon(size);
-    final double width = 3 * size.width / 48;
-    final PathMetric edge = shape.computeMetrics().first;
-    switch (mode) {
-      case RefreshIndicatorMode.inactive:
-        return;
-      case RefreshIndicatorMode.drag:
-        canvas.drawPath(shape, _stroke(ink.withValues(alpha: 0.15), width));
-        final double traced = edge.length * progress;
-        if (traced > width) {
-          canvas.drawPath(
-            edge.extractPath(width / 2, traced - width / 2),
-            _stroke(
-              ink.withValues(
-                alpha: 0.75 * ((traced - width) / width).clamp(0, 1),
-              ),
-              width,
-            ),
-          );
-        }
-      case RefreshIndicatorMode.armed:
-      case RefreshIndicatorMode.done:
-        canvas.drawPath(shape, Paint()..color = accent.withValues(alpha: 0.9));
-        canvas.drawPath(shape, _stroke(accent, width));
-      case RefreshIndicatorMode.refresh:
-        canvas.drawPath(shape, Paint()..color = accent.withValues(alpha: 0.14));
-        canvas.drawPath(shape, _stroke(accent.withValues(alpha: 0.35), width));
-        final double length = edge.length * 32 / 126;
-        final double start = edge.length * phase;
-        final double end = start + length;
-        final Paint segment = _stroke(accent, width);
-        canvas.drawPath(edge.extractPath(start, end), segment);
-        if (end > edge.length) {
-          canvas.drawPath(edge.extractPath(0, end - edge.length), segment);
-        }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant HexagonRefreshPainter oldDelegate) =>
-      oldDelegate.mode != mode ||
-      oldDelegate.progress != progress ||
-      oldDelegate.phase != phase ||
-      oldDelegate.accent != accent ||
-      oldDelegate.ink != ink;
 }

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:e1547/shared/shared.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,10 +36,10 @@ void main() {
     ),
   );
 
-  HexagonRefreshPainter? painter(WidgetTester tester) => tester
+  HexagonalLoadingPainter? painter(WidgetTester tester) => tester
       .widgetList<CustomPaint>(find.byType(CustomPaint))
       .map((e) => e.painter)
-      .whereType<HexagonRefreshPainter>()
+      .whereType<HexagonalLoadingPainter>()
       .firstOrNull;
 
   testWidgets('a long pull refreshes and holds the hexagon while loading', (
@@ -59,16 +58,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
 
     expect(refreshes, 1);
-    expect(painter(tester)?.mode, RefreshIndicatorMode.refresh);
+    expect(painter(tester)?.state, HexagonState.loading);
     expect(
-      tester.getTopLeft(find.byType(HexagonRefreshIndicator)).dy,
+      tester.getTopLeft(find.byType(HexagonalLoadingIndicator)).dy,
       greaterThanOrEqualTo(tester.getBottomLeft(find.text('header')).dy),
     );
 
     loading.complete();
     await tester.pumpAndSettle();
 
-    expect(find.byType(HexagonRefreshIndicator), findsNothing);
+    expect(find.byType(HexagonalLoadingIndicator), findsNothing);
   });
 
   testWidgets('a note left by the refresh shows where the pull opened', (
@@ -97,7 +96,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('nothing new'), findsNothing);
-    expect(find.byType(HexagonRefreshIndicator), findsNothing);
+    expect(find.byType(HexagonalLoadingIndicator), findsNothing);
   });
 
   testWidgets('a touch closes the note left by the refresh', (tester) async {
@@ -136,7 +135,7 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(painter(tester)?.mode, RefreshIndicatorMode.armed);
+    expect(painter(tester)?.state, HexagonState.armed);
     expect(refreshes, 0);
 
     await gesture.up();
@@ -186,7 +185,7 @@ void main() {
         .getTopLeft(find.byKey(const ValueKey('first')))
         .dy;
     expect(edge, inExclusiveRange(72, 72 + hexagonRefreshSize));
-    final Rect hexagon = tester.getRect(find.byType(HexagonRefreshIndicator));
+    final Rect hexagon = tester.getRect(find.byType(HexagonalLoadingIndicator));
     expect(hexagon.bottom, closeTo(edge, 0.5));
     expect(hexagon.height, hexagonRefreshSize);
 
@@ -207,7 +206,7 @@ void main() {
     await gesture.moveBy(const Offset(0, 40));
     await tester.pump();
 
-    expect(painter(tester)?.mode, RefreshIndicatorMode.drag);
+    expect(painter(tester)?.state, HexagonState.tracing);
     expect(painter(tester)?.progress, inExclusiveRange(0, 1));
     expect(tester.getTopLeft(find.text('header')).dy, 0);
 
