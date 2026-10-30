@@ -162,7 +162,7 @@ class _ImageLoadOverlayState extends State<ImageLoadOverlay> {
                   child: LinearProgressIndicator(
                     value: fraction,
                     minHeight: imageLoadBar,
-                    backgroundColor: Colors.white24,
+                    backgroundColor: Colors.transparent,
                   ),
                 ),
               ),

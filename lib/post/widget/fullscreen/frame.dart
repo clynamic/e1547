@@ -69,11 +69,9 @@ class PostFullscreenFrame extends StatelessWidget {
                       fit: StackFit.passthrough,
                       alignment: Alignment.center,
                       children: [
-                        Positioned.fill(
+                        const Positioned.fill(
                           child: DismissFade(
-                            child: ColoredBox(
-                              color: Theme.of(context).scaffoldBackgroundColor,
-                            ),
+                            child: ColoredBox(color: Colors.black),
                           ),
                         ),
                         if (player != null)
