@@ -5,6 +5,8 @@ export 'hidden.dart';
 export 'name.dart';
 export 'pools.dart';
 export 'query_field.dart';
+export 'result_tags.dart';
+export 'searches.dart';
 export 'selection.dart';
 export 'sheet.dart';
 export 'states.dart';
