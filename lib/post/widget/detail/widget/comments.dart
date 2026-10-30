@@ -38,16 +38,17 @@ class PostCommentsSection extends StatelessWidget {
       child: Builder(
         builder: (context) {
           final CommentFilter filter = context.watch<CommentFilter>();
+          final InfiniteQuery<List<int>, int> query = client.comments.usePage(
+            query: {
+              ...CommentParams(
+                postId: post.id,
+                groupBy: CommentGroupBy.comment,
+              ).toQuery(),
+              'limit': '$commentPreviewCount',
+            },
+          );
           return QueryBuilder(
-            query: client.comments.usePage(
-              query: {
-                ...CommentParams(
-                  postId: post.id,
-                  groupBy: CommentGroupBy.comment,
-                ).toQuery(),
-                'limit': '$commentPreviewCount',
-              },
-            ),
+            query: query,
             builder: (context, state) {
               final List<Comment> newest = [
                 for (final int id in state.data?.pages.firstOrNull ?? const [])
@@ -76,7 +77,22 @@ class PostCommentsSection extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         spacing: 14,
                         children: [
-                          if (state.data == null)
+                          if (state.data == null && state.isError)
+                            Row(
+                              spacing: 12,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Comments did not load.',
+                                    style: TextStyle(
+                                      color: dimTextColor(context),
+                                    ),
+                                  ),
+                                ),
+                                RetryButton(onPressed: query.refetch),
+                              ],
+                            )
+                          else if (state.data == null)
                             for (
                               int i = 0;
                               i < min(post.commentCount, commentPreviewCount);

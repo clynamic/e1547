@@ -2,7 +2,6 @@ import 'package:e1547/app/app.dart';
 import 'package:e1547/follow/follow.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/settings/settings.dart';
-import 'package:e1547/tag/tag.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -219,42 +218,24 @@ void main() {
       await env.settle(tester);
     });
 
-    displayTest(
-      'a timeline post shows its artist in the artist hue, comments and description',
-      (tester) async {
-        await env.client.follows.create(
-          tags: 'tag_32',
-          type: FollowType.update,
-        );
+    displayTest('a timeline post shows its artist, comments and description', (
+      tester,
+    ) async {
+      await env.client.follows.create(tags: 'tag_32', type: FollowType.update);
 
-        await showPage(tester, feed: BrowseFeed.timeline);
+      await showPage(tester, feed: BrowseFeed.timeline);
 
-        final Finder first = find.byType(PostFeedTile).first;
-        expect(tester.widget<PostFeedTile>(first).post.id, 1000);
-        Finder inFirst(Finder finder) =>
-            find.descendant(of: first, matching: finder);
-        expect(inFirst(find.text('tag 32')), findsOneWidget);
-        expect(inFirst(find.text('450')), findsOneWidget);
-        expect(
-          inFirst(
-            find.textContaining('Recorded text with', findRichText: true),
-          ),
-          findsOneWidget,
-        );
-        final Container mark = tester.widget<Container>(
-          find
-              .ancestor(
-                of: inFirst(find.text('tag 32')),
-                matching: find.byType(Container),
-              )
-              .first,
-        );
-        expect(
-          ((mark.decoration! as BoxDecoration).border! as Border).left.color,
-          TagCategory.artist.colorFor(Brightness.dark),
-        );
-      },
-    );
+      final Finder first = find.byType(PostFeedTile).first;
+      expect(tester.widget<PostFeedTile>(first).post.id, 1000);
+      Finder inFirst(Finder finder) =>
+          find.descendant(of: first, matching: finder);
+      expect(inFirst(find.text('tag 32')), findsOneWidget);
+      expect(inFirst(find.text('450')), findsOneWidget);
+      expect(
+        inFirst(find.textContaining('Recorded text with', findRichText: true)),
+        findsOneWidget,
+      );
+    });
 
     displayTest('a timeline post opens on its own', (tester) async {
       await env.client.follows.create(tags: 'tag_32', type: FollowType.update);

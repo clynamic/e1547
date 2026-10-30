@@ -24,9 +24,9 @@ class PostDetailHeader extends StatelessWidget {
               PostArtistNames(
                 post: post,
                 style: const TextStyle(
-                  fontSize: 17,
+                  fontSize: 18,
                   fontWeight: FontWeight.w500,
-                  height: 19 / 17,
+                  height: 24 / 18,
                 ),
               ),
               Text(
@@ -60,29 +60,29 @@ class PostArtistNames extends StatelessWidget {
         ),
       );
     }
-    return Container(
-      padding: const EdgeInsets.only(left: 6),
-      decoration: BoxDecoration(
-        border: Border(
-          left: BorderSide(
-            color: TagCategory.artist.colorFor(Theme.of(context).brightness),
-            width: 2,
-          ),
-        ),
-      ),
-      child: Wrap(
-        children: [
-          for (final (int index, String artist) in artists.indexed)
-            TagGesture(
-              tag: artist,
-              child: Text(
-                '${tagToName(artist)}'
-                '${index < artists.length - 1 ? ', ' : ''}',
-                style: style,
+    return Wrap(
+      children: [
+        for (final (int index, String artist) in artists.indexed)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: TagGesture(
+                  tag: artist,
+                  child: Text(tagToName(artist), style: style),
+                ),
               ),
-            ),
-        ],
-      ),
+              if (index < artists.length - 1)
+                Text(
+                  ', ',
+                  style: style.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: dimTextColor(context),
+                  ),
+                ),
+            ],
+          ),
+      ],
     );
   }
 }

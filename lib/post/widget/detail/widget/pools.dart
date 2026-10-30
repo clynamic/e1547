@@ -8,16 +8,14 @@ import 'package:e1547/shared/shared.dart';
 import 'package:e1547/tag/tag.dart';
 import 'package:flutter/material.dart';
 
-String poolPlaceWords(Pool pool, int postId) {
+String poolPositionWords(Pool pool, int postId) {
   final int index = pool.postIds.indexOf(postId);
-  return [
-    poolKindWords(pool.category),
-    if (index >= 0)
-      'page ${index + 1} of ${pool.postIds.length}'
-    else
-      poolCountWords(pool),
-  ].join(' · ');
+  if (index < 0) return poolCountWords(pool);
+  return 'page ${index + 1} of ${pool.postIds.length}';
 }
+
+String poolPlaceWords(Pool pool, int postId) =>
+    '${poolKindWords(pool.category)} · ${poolPositionWords(pool, postId)}';
 
 class PostPoolsSection extends StatelessWidget {
   const PostPoolsSection({super.key, required this.post});
@@ -37,11 +35,21 @@ class PostPoolsSection extends StatelessWidget {
         summary: state.data == null
             ? '#${pools.first}'
             : '${tagToName(state.data!.name)} · '
-                  '${poolPlaceWords(state.data!, post.id)}',
+                  '${poolPositionWords(state.data!, post.id)}',
         child: Column(
-          spacing: 8,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
           children: [
-            for (final int id in pools) PostPoolEntry(post: post, id: id),
+            for (final (int index, int id) in pools.indexed)
+              if (index == 0)
+                PostPoolEntry(post: post, id: id)
+              else
+                PostSectionBorder(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: PostPoolEntry(post: post, id: id),
+                  ),
+                ),
           ],
         ),
       ),
@@ -97,7 +105,9 @@ class PostPoolEntry extends StatelessWidget {
                             Text(
                               poolPlaceWords(pool, post.id),
                               style: TextStyle(fontSize: 12, color: dim),
-                            ),
+                            )
+                          else
+                            const SkeletonLine(fontSize: 12, widthFactor: 0.4),
                         ],
                       ),
                     ),
@@ -106,13 +116,15 @@ class PostPoolEntry extends StatelessWidget {
                 ),
               ),
             ),
-            if (shown.isNotEmpty)
+            if (pool == null || shown.isNotEmpty)
               Row(
                 spacing: 4,
                 children: [
                   for (int slot = 0; slot < strip; slot++)
                     Expanded(
-                      child: slot < shown.length
+                      child: pool == null
+                          ? const ThumbnailSkeleton(height: 72)
+                          : slot < shown.length
                           ? PostThumbnail(
                               id: shown[slot],
                               height: 72,

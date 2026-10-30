@@ -183,6 +183,48 @@ void main() {
     expect(find.text('Collection · page 1 of 2'), findsOneWidget);
   });
 
+  displayTest('a collapsed pool section reads the pool and the page alone', (
+    tester,
+  ) async {
+    env.client.pools.poolCache.set(
+      samplePool(id: 30, name: 'sample_pool', postIds: const [21, 10, 23]),
+    );
+    env.settings.collapsedPostSections.value = [PostSection.pools.name];
+
+    await show(
+      tester,
+      PostPoolsSection(post: samplePost(id: 10, pools: const [30])),
+    );
+
+    expect(find.text('sample pool · page 2 of 3'), findsOneWidget);
+  });
+
+  displayTest('pools wait as tiles while they load', (tester) async {
+    env.fake.state.pools
+      ..clear()
+      ..add(poolJson(30, 'sample_pool', posts: [1000, 1021]));
+    final Post post = samplePost(
+      id: 1000,
+      pools: const [30],
+      tags: const {
+        'artist': ['tag_32'],
+      },
+    );
+    await tester.runAsync(
+      () => tester.pumpWidget(
+        env.app(
+          Scaffold(
+            body: Column(children: [PostPoolsSection(post: post)]),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(ThumbnailSkeleton), findsNWidgets(PostPoolEntry.strip));
+    await env.settle(tester);
+    expect(find.byType(ThumbnailSkeleton), findsNothing);
+  });
+
   displayTest('each artist name opens its own search', (tester) async {
     await show(
       tester,
@@ -201,6 +243,26 @@ void main() {
     expect(
       tester.widget<PostsPage>(find.byType(PostsPage)).params?.tags,
       'second_artist',
+    );
+  });
+
+  displayTest('a long artist name ends before the votes', (tester) async {
+    await show(
+      tester,
+      PostDetailHeader(
+        post: samplePost(
+          tags: const {
+            'artist': [
+              'an_artist_whose_name_runs_far_past_the_width_of_the_screen',
+            ],
+          },
+        ),
+      ),
+    );
+
+    expect(
+      tester.getRect(find.textContaining('an artist')).right,
+      lessThanOrEqualTo(tester.getRect(find.byType(VoteDisplay)).left),
     );
   });
 
@@ -452,6 +514,38 @@ void main() {
     expect(find.byType(PostCommentPreview), findsNWidgets(3));
   });
 
+  displayTest('comments that did not load offer a retry that loads them', (
+    tester,
+  ) async {
+    final Post post = commentedPost(2);
+    env.fake.failing.add('/comments.json');
+
+    await show(tester, PostCommentsSection(post: post));
+
+    expect(find.text('Comments did not load.'), findsOneWidget);
+
+    env.fake.failing.clear();
+    await tester.tap(find.byType(RetryButton));
+    await env.settle(tester);
+
+    expect(commenters(tester), ['commenter_1', 'commenter_2']);
+  });
+
+  displayTest('a post opened from a link waits as the page it will be', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => tester.pumpWidget(env.app(const PostLoadingPage(1000))),
+    );
+
+    expect(skeletons(find.byType(PostDetail)), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    await env.settle(tester, animating: true);
+
+    expect(find.byType(PostDetail), findsOneWidget);
+  });
+
   displayTest('details read the file as type, size and weight', (tester) async {
     await show(
       tester,
@@ -486,6 +580,28 @@ void main() {
       find.byType(Navigator).first,
     );
     expect(Navigator.of(tester.element(find.text('Edit'))), same(root));
+  });
+
+  displayTest('the comments action carries the comment count', (tester) async {
+    await show(
+      tester,
+      PostToolbar(post: samplePost().copyWith(commentCount: 148)),
+    );
+
+    expect(
+      find.descendant(
+        of: find.byType(PostToolbarCount),
+        matching: find.text('148'),
+      ),
+      findsOneWidget,
+    );
+
+    await show(
+      tester,
+      PostToolbar(post: samplePost().copyWith(commentCount: 0)),
+    );
+
+    expect(find.byType(PostToolbarCount), findsNothing);
   });
 
   displayTest('More offers edit, report, flag and browse', (tester) async {

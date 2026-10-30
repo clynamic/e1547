@@ -46,7 +46,7 @@ void main() {
     );
 
     expect(find.text('Failed to upvote Post #999999'), findsOneWidget);
-    expect(colorOf(tester, Icons.arrow_upward), isNull);
+    expect(colorOf(tester, Icons.arrow_upward), isNot(Colors.deepOrange));
   });
 
   displayTest('a failed downvote shows an error and stays off', (tester) async {
@@ -57,6 +57,6 @@ void main() {
     );
 
     expect(find.text('Failed to downvote Post #999999'), findsOneWidget);
-    expect(colorOf(tester, Icons.arrow_downward), isNull);
+    expect(colorOf(tester, Icons.arrow_downward), isNot(Colors.blue));
   });
 }

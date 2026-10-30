@@ -17,6 +17,8 @@ class FakeE621 {
 
   final List<FakeRequest> requests = [];
 
+  final Set<String> failing = {};
+
   String get url => 'http://${_server.address.host}:${_server.port}';
 
   static Future<FakeE621> start({FakeE621State? state}) async {
@@ -281,6 +283,9 @@ class FakeE621 {
         body: params,
       ),
     );
+    if (failing.contains('/${request.url.path}')) {
+      return _json({'message': 'Unavailable'}, status: 503);
+    }
     try {
       return await _router.call(request.change(context: {'params': params}));
     } on FakeE621Error catch (e) {

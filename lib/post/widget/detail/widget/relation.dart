@@ -67,6 +67,21 @@ Widget dtextPostThumbnail(BuildContext context, int id) {
   );
 }
 
+class ThumbnailSkeleton extends StatelessWidget {
+  const ThumbnailSkeleton({super.key, required this.height});
+
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: height,
+    decoration: BoxDecoration(
+      color: AppStyle.of(context).skeleton,
+      borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
+    ),
+  );
+}
+
 class PostThumbnail extends StatelessWidget {
   const PostThumbnail({
     super.key,
@@ -89,11 +104,7 @@ class PostThumbnail extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurface.withValues(alpha: 0.05),
-          ),
+          ColoredBox(color: AppStyle.of(context).skeleton),
           PostCover(id: id),
           if (current)
             DecoratedBox(

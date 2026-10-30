@@ -1,3 +1,4 @@
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:like_button/like_button.dart';
@@ -34,6 +35,10 @@ abstract class VoteResult with _$VoteResult {
       _$VoteResultFromJson(json);
 }
 
+const double voteTargetSize = 40;
+
+const double voteIconSize = 20;
+
 class VoteDisplay extends StatelessWidget {
   const VoteDisplay({
     super.key,
@@ -54,12 +59,14 @@ class VoteDisplay extends StatelessWidget {
   Widget build(BuildContext context) {
     final isUpvoted = vote == 1;
     final isDownvoted = vote == -1;
+    final Color idle = dimTextColor(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         InkResponse(
           onTap: onUpvote != null ? () {} : null,
           child: LikeButton(
+            size: voteTargetSize,
             isLiked: isUpvoted,
             circleColor: const CircleColor(
               start: Colors.orange,
@@ -73,27 +80,34 @@ class VoteDisplay extends StatelessWidget {
             ),
             likeBuilder: (bool isLiked) => Icon(
               Icons.arrow_upward,
-              color: isLiked ? Colors.deepOrange : null,
+              size: voteIconSize,
+              color: isLiked ? Colors.deepOrange : idle,
             ),
             onTap: onUpvote ?? (_) async => isUpvoted,
           ),
         ),
         Padding(
-          padding: padding ?? const EdgeInsets.symmetric(horizontal: 8),
-          child: Text(
-            score.toString(),
-            style: TextStyle(
-              color: isUpvoted
-                  ? Colors.deepOrange
-                  : isDownvoted
-                  ? Colors.blue
-                  : null,
+          padding: padding ?? EdgeInsets.zero,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 28),
+            child: Text(
+              score.toString(),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontWeight: FontWeight.w500,
+                color: isUpvoted
+                    ? Colors.deepOrange
+                    : isDownvoted
+                    ? Colors.blue
+                    : null,
+              ),
             ),
           ),
         ),
         InkResponse(
           onTap: onDownvote != null ? () {} : null,
           child: LikeButton(
+            size: voteTargetSize,
             isLiked: isDownvoted,
             circleColor: const CircleColor(
               start: Colors.blue,
@@ -105,8 +119,11 @@ class VoteDisplay extends StatelessWidget {
               dotThirdColor: Colors.indigoAccent,
               dotLastColor: Colors.indigo,
             ),
-            likeBuilder: (bool isLiked) =>
-                Icon(Icons.arrow_downward, color: isLiked ? Colors.blue : null),
+            likeBuilder: (bool isLiked) => Icon(
+              Icons.arrow_downward,
+              size: voteIconSize,
+              color: isLiked ? Colors.blue : idle,
+            ),
             onTap: onDownvote ?? (_) async => isDownvoted,
           ),
         ),
