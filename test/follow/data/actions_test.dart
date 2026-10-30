@@ -45,4 +45,27 @@ void main() {
       expect(updated.thumbnail, '/preview/1');
     });
   });
+
+  test('a subscription is a tracked follow of one plain tag', () {
+    final tracked = bookmark.copyWith(type: FollowType.update);
+    expect(
+      {
+        for (final follow in [
+          tracked,
+          bookmark.copyWith(type: FollowType.notify),
+          bookmark,
+          tracked.copyWith(tags: 'canine solo'),
+          tracked.copyWith(tags: 'pool:12'),
+        ])
+          '${follow.type.name} ${follow.tags}': follow.isSubscription,
+      },
+      {
+        'update canine': true,
+        'notify canine': true,
+        'bookmark canine': false,
+        'update canine solo': false,
+        'update pool:12': false,
+      },
+    );
+  });
 }

@@ -9,6 +9,10 @@ extension Updating on Follow {
 
   bool get isSingle => !(tags.contains(' ') || tags.contains(':'));
 
+  bool get isTracked => type != FollowType.bookmark;
+
+  bool get isSubscription => isTracked && isSingle;
+
   Follow withTitle(String title) {
     Follow updated = this;
     if (this.title != title) {

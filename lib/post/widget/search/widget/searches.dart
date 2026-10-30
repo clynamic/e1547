@@ -74,7 +74,7 @@ class SavedPostSearches extends StatelessWidget {
           children: [
             for (final Follow follow in follows)
               SheetEntry(
-                icon: follow.type.icon,
+                icon: follow.icon,
                 onTap: () => onPick(follow.tags),
                 trailing: (follow.unseen ?? 0) > 0
                     ? Container(

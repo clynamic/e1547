@@ -140,27 +140,9 @@ class CoverCardSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = PostGridSkeleton.color(Theme.of(context));
+    final Color color = AppStyle.of(context).skeleton;
     final int columns = coverCardColumns(context);
     final double screen = MediaQuery.sizeOf(context).height;
-    Widget line(double fontSize, double widthFactor) => Stack(
-      alignment: Alignment.centerLeft,
-      children: [
-        Text(' ', style: TextStyle(fontSize: fontSize)),
-        FractionallySizedBox(
-          widthFactor: widthFactor,
-          child: Container(
-            height: fontSize * 0.75,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(
-                AppStyle.of(context).markRadius,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
     Widget card(double cover) => Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
@@ -176,9 +158,12 @@ class CoverCardSkeleton extends StatelessWidget {
               ),
             ),
           ),
-          Column(
+          const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [line(14, 0.8), line(12, 0.5)],
+            children: [
+              SkeletonLine(fontSize: 14, widthFactor: 0.8),
+              SkeletonLine(fontSize: 12, widthFactor: 0.5),
+            ],
           ),
         ],
       ),

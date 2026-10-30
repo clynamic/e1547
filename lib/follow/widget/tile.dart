@@ -8,6 +8,20 @@ import 'package:e1547/tag/tag.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
+void openFollow(BuildContext context, Follow follow) {
+  final String? pool = poolRegex().firstMatch(follow.tags)?.namedGroup('id');
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (context) => pool != null
+          ? PoolLoadingPage(
+              int.parse(pool),
+              orderByOldest: (follow.unseen ?? 0) == 0,
+            )
+          : PostsPage(params: PostParams(tags: follow.tags)),
+    ),
+  );
+}
+
 class FollowTile extends StatelessWidget {
   const FollowTile({super.key, required this.follow});
 
@@ -170,25 +184,7 @@ class FollowTile extends StatelessWidget {
                   type: MaterialType.transparency,
                   child: SelectionItemOverlay<Follow>(
                     item: follow,
-                    child: InkWell(
-                      onTap: () {
-                        final poolId = poolRegex()
-                            .firstMatch(follow.tags)
-                            ?.namedGroup('id');
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => poolId != null
-                                ? PoolLoadingPage(
-                                    int.parse(poolId),
-                                    orderByOldest: (follow.unseen ?? 0) == 0,
-                                  )
-                                : PostsPage(
-                                    params: PostParams(tags: follow.tags),
-                                  ),
-                          ),
-                        );
-                      },
-                    ),
+                    child: InkWell(onTap: () => openFollow(context, follow)),
                   ),
                 ),
               ),
@@ -242,7 +238,7 @@ class FollowTile extends StatelessWidget {
                               showChild: follow.type == FollowType.notify,
                               child: Padding(
                                 padding: const EdgeInsets.only(right: 4),
-                                child: Icon(follow.type.icon),
+                                child: Icon(follow.icon),
                               ),
                             ),
                             Expanded(

@@ -13,3 +13,10 @@ extension FollowIcon on FollowType {
     }
   }
 }
+
+extension FollowKindIcon on Follow {
+  IconData get icon => switch (type) {
+    FollowType.update when !isSingle => Icons.visibility,
+    final type => type.icon,
+  };
+}

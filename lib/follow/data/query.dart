@@ -65,9 +65,7 @@ extension FollowQuerying on FollowClient {
       };
 
       for (final follow in follows) {
-        if (!follow.tags.contains(' ')) {
-          result[follow.type]?.add(follow.tags);
-        }
+        if (follow.isSubscription) result[follow.type]?.add(follow.tags);
       }
 
       return result;

@@ -10,6 +10,7 @@ import 'package:e1547/logs/logs.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:e1547/task/task.dart';
+import 'package:e1547/topic/topic.dart';
 import 'package:e1547/traits/traits.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sub/flutter_sub.dart';
@@ -132,6 +133,13 @@ class SettingsPage extends StatelessWidget {
                 leading: const Icon(Icons.task_alt),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (context) => const TasksPage()),
+                ),
+              ),
+              ListTile(
+                title: const Text('Forum'),
+                leading: const Icon(Icons.forum),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (context) => const TopicsPage()),
                 ),
               ),
               const Divider(),

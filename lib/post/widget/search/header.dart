@@ -117,7 +117,7 @@ class PostSearchTitle extends StatelessWidget {
             .where((e) => TagMap(e.tags).toString() == query)
             .firstOrNull;
         if (follow == null) return title('Search');
-        return title(follow.name, follow.type.icon);
+        return title(follow.name, follow.icon);
       },
     );
   }

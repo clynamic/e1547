@@ -14,6 +14,8 @@ import 'package:e1547/traits/traits.dart';
 import 'package:flutter/foundation.dart';
 import 'package:rxdart/rxdart.dart';
 
+const int followRefreshAmount = 5;
+
 class FollowSync {
   FollowSync({
     required this.repository,
@@ -31,7 +33,7 @@ class FollowSync {
     'host': identity.host,
   });
 
-  final int refreshAmount = 5;
+  final int refreshAmount = followRefreshAmount;
   final Duration refreshRate = const Duration(hours: 1);
 
   final FollowRepository repository;

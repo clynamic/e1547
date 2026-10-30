@@ -42,6 +42,12 @@ extension HistoryQuerying on HistoryClient {
     ),
   );
 
+  Query<History?> useLatest() => Query(
+    cache: queryCache,
+    key: [...queryKey, 'latest'],
+    queryFn: () => page(limit: 1).then((e) => e.firstOrNull),
+  );
+
   Query<int> useCount() => Query(
     cache: queryCache,
     key: [...queryKey, 'count'],

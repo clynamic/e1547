@@ -20,9 +20,6 @@ class PostGridSkeleton extends StatelessWidget {
     [1.0, 1.35, 1.05, 1.1],
   ];
 
-  static Color color(ThemeData theme) =>
-      theme.colorScheme.onSurface.withValues(alpha: 0.05);
-
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -36,7 +33,7 @@ class PostGridSkeleton extends StatelessWidget {
       child: Container(
         height: height,
         decoration: BoxDecoration(
-          color: color(theme),
+          color: AppStyle.of(context).skeleton,
           borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         ),
       ),
@@ -108,7 +105,7 @@ class PostFeedSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = PostGridSkeleton.color(Theme.of(context));
+    final Color color = AppStyle.of(context).skeleton;
     final double screen = MediaQuery.sizeOf(context).height;
     return SizedBox(
       height: screen,
