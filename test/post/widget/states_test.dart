@@ -45,37 +45,47 @@ void main() {
     await env.settle(tester, animating: animating);
   }
 
-  displayTest(
-    'a cover shows the image of its post and stays empty without one',
-    (tester) async {
-      env.client.posts.postCache.savePage([
-        samplePost(id: 8, file: 'http://example.invalid/8.jpg'),
-        samplePost(id: 9),
-      ]);
-      await show(
-        tester,
-        const Row(
-          children: [
-            SizedBox.square(dimension: 64, child: PostCover(id: 8)),
-            SizedBox.square(dimension: 64, child: PostCover(id: 9)),
-          ],
-        ),
-      );
+  displayTest('a cover shows the image of its post and says when it has none', (
+    tester,
+  ) async {
+    env.client.posts.postCache.savePage([
+      samplePost(id: 8, file: 'http://example.invalid/8.jpg'),
+      samplePost(id: 9),
+    ]);
+    await show(
+      tester,
+      const Row(
+        children: [
+          SizedBox.square(dimension: 64, child: PostCover(id: 8)),
+          SizedBox.square(dimension: 64, child: PostCover(id: 9)),
+        ],
+      ),
+    );
 
-      expect(tester.takeException(), isNull);
-      expect(
-        tester
-            .widgetList<PostCover>(
-              find.ancestor(
-                of: find.byType(PostImageWidget),
-                matching: find.byType(PostCover),
-              ),
-            )
-            .map((e) => e.id),
-        [8],
-      );
-    },
-  );
+    expect(tester.takeException(), isNull);
+    expect(
+      tester
+          .widgetList<PostCover>(
+            find.ancestor(
+              of: find.byType(PostImageWidget),
+              matching: find.byType(PostCover),
+            ),
+          )
+          .map((e) => e.id),
+      [8],
+    );
+    expect(
+      tester
+          .widgetList<PostCover>(
+            find.ancestor(
+              of: find.text('unavailable'),
+              matching: find.byType(PostCover),
+            ),
+          )
+          .map((e) => e.id),
+      [9],
+    );
+  });
 
   Future<List<Rect>> showSkeleton(
     WidgetTester tester,

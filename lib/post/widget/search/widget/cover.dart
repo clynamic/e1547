@@ -34,20 +34,27 @@ class PostCover extends StatelessWidget {
         final Post? post = state.data;
         final FilterController<Post>? filter = context
             .watch<FilterController<Post>?>();
-        if (post == null ||
-            post.file == null ||
-            (filter != null && !filter.filter(post))) {
+        if (post == null || (filter != null && !filter.filter(post))) {
           return shape(empty, emptyRatio);
         }
         return shape(
-          PostImageWidget(
-            post: post,
-            size: size,
-            fit: BoxFit.cover,
-            showProgress: false,
-            withLowRes: false,
+          Stack(
+            fit: StackFit.expand,
+            children: [
+              empty,
+              PostTileOverlay(
+                post: post,
+                child: PostImageWidget(
+                  post: post,
+                  size: size,
+                  fit: BoxFit.cover,
+                  showProgress: false,
+                  withLowRes: false,
+                ),
+              ),
+            ],
           ),
-          (post.width / post.height).clamp(0.6, 1.4),
+          post.file == null ? emptyRatio : post.aspectRatio.clamp(0.6, 1.4),
         );
       },
     );
