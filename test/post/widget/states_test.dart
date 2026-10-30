@@ -348,21 +348,17 @@ void main() {
 
   final List<Post> shown = [samplePost(id: 3), samplePost(id: 4)];
 
-  displayTest(
-    'a later page loads under a moving hexagon and the hidden count',
-    (tester) async {
-      animating = true;
-      addTearDown(() => animating = false);
-      await showGrid(
-        tester,
-        PagingState(pages: [shown], keys: const [1], isLoading: true),
-      );
+  displayTest('a later page loads under a moving hexagon', (tester) async {
+    animating = true;
+    addTearDown(() => animating = false);
+    await showGrid(
+      tester,
+      PagingState(pages: [shown], keys: const [1], isLoading: true),
+    );
 
-      final LoadMoreFooter footer = tester.widget(find.byType(LoadMoreFooter));
-      expect(footer.state, HexagonState.loading);
-      expect(find.text('1 hidden so far'), findsOneWidget);
-    },
-  );
+    final LoadMoreFooter footer = tester.widget(find.byType(LoadMoreFooter));
+    expect(footer.state, HexagonState.loading);
+  });
 
   displayTest('a page that did not load names itself and retries', (
     tester,

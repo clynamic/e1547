@@ -18,7 +18,7 @@ PagedChildBuilderDelegate<Post> postPagedChildBuilderDelegate({
         PostResultsFailure(error: state.error, onRetry: fetchNextPage),
     noItemsFoundIndicatorBuilder: (context) => const PostResultsEmpty(),
     newPageProgressIndicatorBuilder: (context) =>
-        const LoadMoreFooter(state: HexagonState.loading, note: HiddenSoFar()),
+        const LoadMoreFooter(state: HexagonState.loading),
     newPageErrorIndicatorBuilder: (context) => LoadMoreFooter(
       state: HexagonState.failed,
       label: Text('Page ${(state.keys?.lastOrNull ?? 0) + 1} did not load'),
@@ -260,30 +260,6 @@ class PostResultsHidden extends StatelessWidget {
         label: 'Show $hidden posts',
         onPressed: () => filter.denying = false,
       ),
-    );
-  }
-}
-
-class HiddenSoFar extends StatelessWidget {
-  const HiddenSoFar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final PostFilter? filter = context.watch<PostFilter?>();
-    if (filter == null || !filter.denying || filter.blockedCount == 0) {
-      return const SizedBox.shrink();
-    }
-    final Color dim = dimTextColor(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 5,
-      children: [
-        Icon(Icons.block, size: 14, color: dim),
-        Text(
-          '${filter.blockedCount} hidden so far',
-          style: TextStyle(fontSize: 13, color: dim),
-        ),
-      ],
     );
   }
 }

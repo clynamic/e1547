@@ -7,13 +7,11 @@ class LoadMoreFooter extends StatelessWidget {
     required this.state,
     this.label,
     this.onRetry,
-    this.note,
   });
 
   final HexagonState state;
   final Widget? label;
   final VoidCallback? onRetry;
-  final Widget? note;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -36,7 +34,6 @@ class LoadMoreFooter extends StatelessWidget {
               if (onRetry case final onRetry?) RetryButton(onPressed: onRetry),
             ],
           ),
-        ?note,
       ],
     ),
   );
