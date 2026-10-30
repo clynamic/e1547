@@ -56,22 +56,66 @@ class PostRelationPreview extends StatelessWidget {
   }
 }
 
+Widget dtextPostThumbnail(BuildContext context, int id) {
+  final Widget thumbnail = PostRelationPreview(id: id);
+  if (context.read<FilterController<Post>?>() != null) return thumbnail;
+  final Client client = context.watch<Client>();
+  return FilterControllerProvider<PostFilter, Post>(
+    create: (_) => PostFilter(client),
+    keys: (_) => [client],
+    child: thumbnail,
+  );
+}
+
 class PostThumbnail extends StatelessWidget {
-  const PostThumbnail({super.key, required this.id});
+  const PostThumbnail({
+    super.key,
+    required this.id,
+    required this.height,
+    this.current = false,
+    this.onTap,
+  });
 
   final int id;
+  final double height;
+  final bool current;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final Widget thumbnail = PostRelationPreview(id: id);
-    if (context.read<FilterController<Post>?>() != null) return thumbnail;
-    final Client client = context.watch<Client>();
-    return FilterControllerProvider<PostFilter, Post>(
-      create: (_) => PostFilter(client),
-      keys: (_) => [client],
-      child: thumbnail,
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ColoredBox(
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.05),
+          ),
+          PostCover(id: id),
+          if (current)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 2,
+                ),
+              ),
+            ),
+          if (!current)
+            Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: onTap ?? () => pushPostLoadingPage(context, id),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Square shell every relation preview is drawn in.

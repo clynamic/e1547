@@ -49,9 +49,7 @@ void main() {
       () => tester.pumpWidget(
         env.app(
           Scaffold(
-            body: SingleChildScrollView(
-              child: RelationshipDisplay(post: parent),
-            ),
+            body: SingleChildScrollView(child: PostFamilySection(post: parent)),
           ),
         ),
       ),
@@ -61,7 +59,7 @@ void main() {
 
   Future<void> openChild(WidgetTester tester, int id) async {
     await tester.tap(
-      find.byWidgetPredicate((e) => e is PostRelationPreview && e.id == id),
+      find.byWidgetPredicate((e) => e is PostThumbnail && e.id == id),
     );
     await env.settle(tester, animating: true);
   }
@@ -81,7 +79,7 @@ void main() {
     await showFamily(tester);
 
     await tester.tap(
-      find.byWidgetPredicate((e) => e is PostRelationPreview && e.id == 32),
+      find.byWidgetPredicate((e) => e is PostThumbnail && e.id == 32),
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));

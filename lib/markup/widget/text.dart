@@ -356,7 +356,7 @@ class DTextBody extends StatelessWidget {
     if (thumb != null) {
       return WidgetSpan(
         alignment: PlaceholderAlignment.middle,
-        child: PostThumbnail(id: thumb),
+        child: dtextPostThumbnail(context, thumb),
       );
     }
     final href = node.href;

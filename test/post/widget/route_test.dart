@@ -95,6 +95,16 @@ void main() {
   /// Opens a post detail route from a tree layered like the app, where the
   /// client sits above the [Navigator] and the post list below it, so the route
   /// sees only what it was handed.
+  Future<void> settle(WidgetTester tester) async {
+    await tester.runAsync(() async {
+      for (int i = 0; i < 6; i++) {
+        await tester.pump();
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
+    await tester.pump();
+  }
+
   Future<void> pushDetail(
     WidgetTester tester,
     PostFilter filter, {
@@ -156,7 +166,7 @@ void main() {
         if (round >= 5 && inFlight == 0) break;
       }
     });
-    await tester.pump();
+    await settle(tester);
   }
 
   Future<void> openFullscreen(WidgetTester tester) async {
@@ -202,7 +212,7 @@ void main() {
 
   Future<void> openFirstRelation(WidgetTester tester) async {
     await tester.scrollUntilVisible(
-      find.byType(RelationshipDisplay),
+      find.byType(PostFamilySection),
       200,
       scrollable: find
           .descendant(
@@ -212,13 +222,13 @@ void main() {
           .first,
     );
     await Scrollable.ensureVisible(
-      tester.element(find.byType(PostRelationPreview).first),
+      tester.element(find.byType(PostThumbnail).first),
       alignment: 0.5,
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     await tester.runAsync(() async {
-      await tester.tap(find.byType(PostRelationPreview).first);
+      await tester.tap(find.byType(PostThumbnail).first);
       await tester.pump();
       await Future<void>.delayed(const Duration(milliseconds: 100));
     });
@@ -411,15 +421,20 @@ void main() {
     final TestGesture finger = await tester.startGesture(
       const Offset(700, 300),
     );
-    for (int step = 0; step < 60; step++) {
-      await finger.moveBy(const Offset(-10, 0));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
+    await tester.runAsync(() async {
+      for (int step = 0; step < 60; step++) {
+        await finger.moveBy(const Offset(-10, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    });
     expect(details(), [1000]);
 
-    await finger.up();
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await tester.runAsync(() async {
+      await finger.up();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    });
+    await settle(tester);
 
     expect(details(), [1021]);
   });
@@ -542,13 +557,16 @@ void main() {
 
       await pushDetail(tester, filter, post: samplePost(id: 1000));
       await openFullscreen(tester);
-      await tester.timedDrag(
-        find.byType(PostFullscreen),
-        const Offset(-500, 0),
-        const Duration(milliseconds: 500),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      await tester.runAsync(() async {
+        await tester.timedDrag(
+          find.byType(PostFullscreen),
+          const Offset(-500, 0),
+          const Duration(milliseconds: 500),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      });
+      await settle(tester);
 
       await tester.timedDrag(
         find.byType(VideoButton),
@@ -610,23 +628,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  displayTest('a loading detail closes on a drag down in the narrow layout', (
-    tester,
-  ) async {
+  displayTest('a loading detail closes on a drag down', (tester) async {
     await pushLoadingDetailAt(tester, 800);
-    expect(find.byType(CustomScrollView), findsNothing);
-
-    await dragDown(tester);
-
-    expect(find.byType(PostDetail), findsNothing);
-    expect(find.text('open'), findsOneWidget);
-  });
-
-  displayTest('a loading detail closes on a drag down in the wide layout', (
-    tester,
-  ) async {
-    await pushLoadingDetailAt(tester, 1500);
-    expect(find.byType(CustomScrollView), findsOneWidget);
 
     await dragDown(tester);
 

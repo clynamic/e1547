@@ -1,120 +1,136 @@
+import 'package:e1547/client/client.dart';
 import 'package:e1547/post/post.dart';
+import 'package:e1547/query/query.dart';
+import 'package:e1547/shared/shared.dart';
 import 'package:e1547/tag/tag.dart';
-import 'package:e1547/user/user.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:relative_time/relative_time.dart';
 
-class ArtistDisplay extends StatelessWidget {
-  const ArtistDisplay({super.key, required this.post});
+class PostDetailHeader extends StatelessWidget {
+  const PostDetailHeader({super.key, required this.post});
+
+  final Post post;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    final ThemeData theme = Theme.of(context);
+    return Row(
+      spacing: 12,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: ArtistName(post: post)),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                InkWell(
-                  borderRadius: BorderRadius.circular(4),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text('#${post.id}'),
-                  ),
-                  onLongPress: () {
-                    Clipboard.setData(ClipboardData(text: post.id.toString()));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        duration: const Duration(seconds: 1),
-                        content: Text('Copied post id #${post.id}'),
-                      ),
-                    );
-                  },
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
+            children: [
+              PostArtistNames(
+                post: post,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w500,
+                  height: 19 / 17,
                 ),
-                InkWell(
-                  borderRadius: BorderRadius.circular(4),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => UserLoadingPage(post.uploaderId),
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.person, size: 14),
-                        const SizedBox(width: 4),
-                        Text(post.uploaderId.toString()),
-                      ],
-                    ),
-                  ),
+              ),
+              Text(
+                post.createdAt.relativeTime(context),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
-        const Divider(),
+        PostVotes(post: post),
       ],
     );
   }
-
-  final Post post;
 }
 
-class ArtistName extends StatelessWidget {
-  const ArtistName({super.key, required this.post});
+class PostArtistNames extends StatelessWidget {
+  const PostArtistNames({super.key, required this.post, required this.style});
+
+  final Post post;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<String> artists = filterArtists(post.tags['artist'] ?? const []);
+    if (artists.isEmpty) {
+      return Text(
+        'no artist',
+        style: style.copyWith(
+          fontStyle: FontStyle.italic,
+          fontWeight: FontWeight.w400,
+        ),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.only(left: 6),
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(
+            color: TagCategory.artist.colorFor(Theme.of(context).brightness),
+            width: 2,
+          ),
+        ),
+      ),
+      child: Wrap(
+        children: [
+          for (final (int index, String artist) in artists.indexed)
+            TagGesture(
+              tag: artist,
+              child: Text(
+                '${tagToName(artist)}'
+                '${index < artists.length - 1 ? ', ' : ''}',
+                style: style,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class PostVotes extends StatelessWidget {
+  const PostVotes({super.key, required this.post});
 
   final Post post;
 
   @override
   Widget build(BuildContext context) {
-    List<String> artists = filterArtists(post.tags['artist'] ?? []);
-    if (artists.isNotEmpty) {
-      return OverflowBar(
-        children: [
-          for (String artist in artists)
-            TagGesture(
-              tag: artist,
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Padding(
-                      padding: EdgeInsets.only(right: 8),
-                      child: Icon(Icons.account_circle),
-                    ),
-                    Flexible(
-                      child: Text(
-                        tagToName(artist),
-                        overflow: TextOverflow.fade,
-                        style: const TextStyle(fontSize: 14),
+    final Client client = context.watch<Client>();
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    return MutationBuilder(
+      mutation: client.posts.useVote(id: post.id),
+      builder: (context, state, mutate) {
+        final bool enabled = client.hasLogin && !state.isLoading;
+        Future<bool> Function(bool)? vote({required bool upvote}) => enabled
+            ? (isVoted) async {
+                if ((await mutate((
+                  upvote: upvote,
+                  replace: !isVoted,
+                ))).isError) {
+                  messenger.showSnackBar(
+                    SnackBar(
+                      duration: const Duration(seconds: 1),
+                      content: Text(
+                        'Failed to ${upvote ? 'upvote' : 'downvote'} '
+                        'Post #${post.id}',
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      );
-    } else {
-      return Padding(
-        padding: const EdgeInsets.all(8),
-        child: Text(
-          'no artist',
-          style: TextStyle(
-            color: Theme.of(context).textTheme.titleSmall!.color,
-            fontStyle: FontStyle.italic,
-          ),
-        ),
-      );
-    }
+                  );
+                  return isVoted;
+                }
+                return !isVoted;
+              }
+            : null;
+        return VoteDisplay(
+          vote: post.vote,
+          score: post.score,
+          onUpvote: vote(upvote: true),
+          onDownvote: vote(upvote: false),
+        );
+      },
+    );
   }
 }
