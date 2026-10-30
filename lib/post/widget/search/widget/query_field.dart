@@ -265,7 +265,6 @@ class QueryChipActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final String name = tagWithoutPrefix(term);
     final bool excluded = term.startsWith('-');
     final bool any = term.startsWith('~');
@@ -281,13 +280,11 @@ class QueryChipActions extends StatelessWidget {
               icon: excluded
                   ? Icons.add_circle_outline
                   : Icons.remove_circle_outline,
-              color: excluded ? Colors.green.shade300 : excludedTermColor,
               onTap: () => onChange(excluded ? name : '-$name'),
             ),
             QueryChipAction(
               label: 'Any of',
               icon: any ? Icons.check : Icons.alt_route,
-              color: anyOfTermColor,
               active: any,
               onTap: () => onChange(any ? name : '~$name'),
             ),
@@ -295,7 +292,6 @@ class QueryChipActions extends StatelessWidget {
               QueryChipAction(
                 label: 'Wiki',
                 icon: Icons.menu_book,
-                color: theme.colorScheme.onSurface,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (context) => WikiLoadingPage.title(name),
@@ -305,7 +301,6 @@ class QueryChipActions extends StatelessWidget {
             QueryChipAction(
               label: 'Remove',
               icon: Icons.close,
-              color: theme.colorScheme.error,
               onTap: onRemove,
             ),
           ],
@@ -320,20 +315,19 @@ class QueryChipAction extends StatelessWidget {
     super.key,
     required this.label,
     required this.icon,
-    required this.color,
     required this.onTap,
     this.active = false,
   });
 
   final String label;
   final IconData icon;
-  final Color color;
   final VoidCallback onTap;
   final bool active;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final Color color = dimTextColor(context, highTextOpacity);
     return Expanded(
       child: Material(
         color: active ? color.withValues(alpha: 0.16) : theme.cardColor,
