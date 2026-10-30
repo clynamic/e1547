@@ -85,6 +85,38 @@ class PostSectionLine extends StatelessWidget {
   }
 }
 
+class PostSectionLink extends StatelessWidget {
+  const PostSectionLink({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color color = Theme.of(context).colorScheme.primary;
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 40,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 2,
+            children: [
+              Text(
+                label,
+                style: TextStyle(fontWeight: FontWeight.w500, color: color),
+              ),
+              Icon(Icons.chevron_right, size: 20, color: color),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class PostSectionBorder extends StatelessWidget {
   const PostSectionBorder({super.key, required this.child});
 
