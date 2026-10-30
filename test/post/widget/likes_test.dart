@@ -28,14 +28,14 @@ void main() {
     await tapOn(
       tester,
       FavoriteButton(post: samplePost(id: 999999)),
-      Icons.favorite,
+      Icons.favorite_border,
     );
 
     expect(
       find.text('Failed to add Post #999999 to favorites'),
       findsOneWidget,
     );
-    expect(colorOf(tester, Icons.favorite), isNot(Colors.pinkAccent));
+    expect(find.byIcon(Icons.favorite), findsNothing);
   });
 
   displayTest('a failed upvote shows an error and stays off', (tester) async {
