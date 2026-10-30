@@ -376,35 +376,80 @@ void main() {
     expect(tester.getSize(find.byType(HeightLimit)).height, 22.0 * 15);
   });
 
-  displayTest('the comments line reads the newest comment its filter allows', (
+  Post commentedPost(int count) {
+    final Map<String, Object?> template = loadFixtureList(
+      'comments.json',
+    ).first;
+    env.fake.state.comments
+      ..clear()
+      ..addAll([
+        for (int i = 1; i <= count; i++)
+          {
+            ...template,
+            'id': i,
+            'post_id': 1000,
+            'creator_id': 100 + i,
+            'creator_name': 'commenter_$i',
+            'body': 'Comment $i',
+          },
+      ]);
+    return samplePost(id: 1000).copyWith(commentCount: count);
+  }
+
+  List<String> commenters(WidgetTester tester) => [
+    for (final PostCommentPreview preview in tester.widgetList(
+      find.byType(PostCommentPreview),
+    ))
+      preview.comment.creatorName,
+  ];
+
+  displayTest(
+    'the comments section shows the five newest its filter allows, oldest '
+    'first, and links to the rest',
+    (tester) async {
+      final Post post = commentedPost(7);
+      env.traits.value = env.traits.value.copyWith(denylist: ['user:107']);
+
+      await show(tester, PostCommentsSection(post: post));
+
+      expect(commenters(tester), [
+        'commenter_3',
+        'commenter_4',
+        'commenter_5',
+        'commenter_6',
+      ]);
+      expect(find.text('All 7 comments'), findsOneWidget);
+      expect(
+        env.fake.requests
+            .where((e) => e.path == '/comments.json')
+            .map((e) => e.query['limit']),
+        everyElement('5'),
+      );
+    },
+  );
+
+  displayTest('a post with five comments or fewer shows them all, no link', (
     tester,
   ) async {
-    final List<Map<String, Object?>> comments = loadFixtureList('comments.json')
-      ..sort((a, b) => (b['id']! as int).compareTo(a['id']! as int));
-    env.traits.value = env.traits.value.copyWith(
-      denylist: ['user:${comments.first['creator_id']}'],
-    );
+    await show(tester, PostCommentsSection(post: commentedPost(2)));
 
-    await show(
-      tester,
-      PostCommentsLine(
-        post: samplePost(
-          id: comments.first['post_id']! as int,
-        ).copyWith(commentCount: 3),
+    expect(commenters(tester), ['commenter_1', 'commenter_2']);
+    expect(find.textContaining('All 2'), findsNothing);
+  });
+
+  displayTest('comment previews wait at their count while loading', (
+    tester,
+  ) async {
+    final Post post = commentedPost(3);
+    await tester.runAsync(
+      () => tester.pumpWidget(
+        env.app(Scaffold(body: PostCommentsSection(post: post))),
       ),
     );
 
-    expect(
-      find.textContaining('${comments[1]['creator_name']} · Recorded text'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('COMMENTS 3', findRichText: true), findsOne);
-    expect(
-      env.fake.requests
-          .where((e) => e.path == '/comments.json')
-          .map((e) => e.query['limit']),
-      everyElement('5'),
-    );
+    expect(find.byType(PostCommentPreviewSkeleton), findsNWidgets(3));
+    await env.settle(tester);
+    expect(find.byType(PostCommentPreview), findsNWidgets(3));
   });
 
   displayTest('details read the file as type, size and weight', (tester) async {

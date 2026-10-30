@@ -34,6 +34,7 @@ class UserAvatar extends StatelessWidget {
     required this.userId,
     required this.hasCroppedAvatar,
     this.radius = 20,
+    this.borderRadius,
     this.onTap,
   });
 
@@ -41,6 +42,7 @@ class UserAvatar extends StatelessWidget {
   final int userId;
   final bool hasCroppedAvatar;
   final double radius;
+  final BorderRadius? borderRadius;
   final VoidCallback? onTap;
 
   String? _cropped(int id, String? reference) =>
@@ -51,7 +53,14 @@ class UserAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final int? id = this.id;
-    if (id == null) return Avatar(null, radius: radius, onTap: onTap);
+    if (id == null) {
+      return Avatar(
+        null,
+        radius: radius,
+        borderRadius: borderRadius,
+        onTap: onTap,
+      );
+    }
     final VoidCallback open = onTap ?? () => pushPostLoadingPage(context, id);
     final Client client = context.watch<Client>();
     return QueryBuilder(
@@ -67,6 +76,7 @@ class UserAvatar extends StatelessWidget {
             final post => post.sample,
           },
           radius: radius,
+          borderRadius: borderRadius,
           onTap: onTap ?? (post == null ? null : open),
         );
       },
@@ -79,17 +89,26 @@ class UserSummaryAvatar extends StatelessWidget {
     super.key,
     required this.userId,
     this.radius = 20,
+    this.borderRadius,
     this.onTap,
   });
 
   final int userId;
   final double radius;
+  final BorderRadius? borderRadius;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     if (isSkeleton(context)) {
-      return Bone.circle(size: radius * 2);
+      return switch (borderRadius) {
+        final borderRadius? => Bone(
+          width: radius * 2,
+          height: radius * 2,
+          borderRadius: borderRadius,
+        ),
+        null => Bone.circle(size: radius * 2),
+      };
     }
     final Client client = context.watch<Client>();
     return QueryBuilder(
@@ -99,6 +118,7 @@ class UserSummaryAvatar extends StatelessWidget {
         userId: userId,
         hasCroppedAvatar: state.data?.hasCroppedAvatar ?? false,
         radius: radius,
+        borderRadius: borderRadius,
         onTap: onTap,
       ),
     );
@@ -130,11 +150,22 @@ class PostAvatar extends StatelessWidget {
   }
 }
 
+BoxDecoration avatarShape(BorderRadius? borderRadius) => borderRadius == null
+    ? const BoxDecoration(shape: BoxShape.circle)
+    : BoxDecoration(borderRadius: borderRadius);
+
 class Avatar extends StatelessWidget {
-  const Avatar(this.url, {super.key, this.onTap, this.radius = 20});
+  const Avatar(
+    this.url, {
+    super.key,
+    this.onTap,
+    this.radius = 20,
+    this.borderRadius,
+  });
 
   final String? url;
   final double radius;
+  final BorderRadius? borderRadius;
   final VoidCallback? onTap;
 
   @override
@@ -142,7 +173,7 @@ class Avatar extends StatelessWidget {
     onTap: onTap,
     child: switch (url) {
       final url? => Container(
-        decoration: const BoxDecoration(shape: BoxShape.circle),
+        decoration: avatarShape(borderRadius),
         clipBehavior: Clip.antiAlias,
         width: radius * 2,
         height: radius * 2,
@@ -150,25 +181,28 @@ class Avatar extends StatelessWidget {
           imageUrl: url,
           fit: BoxFit.cover,
           cacheManager: context.read<BaseCacheManager>(),
-          placeholder: (context, url) => EmptyAvatar(radius: radius),
-          errorWidget: (context, url, error) => EmptyAvatar(radius: radius),
+          placeholder: (context, url) =>
+              EmptyAvatar(radius: radius, borderRadius: borderRadius),
+          errorWidget: (context, url, error) =>
+              EmptyAvatar(radius: radius, borderRadius: borderRadius),
           fadeInDuration: Duration.zero,
           fadeOutDuration: Duration.zero,
         ),
       ),
-      null => EmptyAvatar(radius: radius),
+      null => EmptyAvatar(radius: radius, borderRadius: borderRadius),
     },
   );
 }
 
 class EmptyAvatar extends StatelessWidget {
-  const EmptyAvatar({super.key, this.radius = 20});
+  const EmptyAvatar({super.key, this.radius = 20, this.borderRadius});
 
   final double radius;
+  final BorderRadius? borderRadius;
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(shape: BoxShape.circle),
+    decoration: avatarShape(borderRadius),
     clipBehavior: Clip.antiAlias,
     width: radius * 2,
     height: radius * 2,

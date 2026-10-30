@@ -1,8 +1,11 @@
+import 'dart:math';
+
 import 'package:e1547/client/client.dart';
 import 'package:e1547/comment/comment.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/shared/shared.dart';
+import 'package:e1547/user/user.dart';
 import 'package:flutter/material.dart';
 
 const int commentPreviewCount = 5;
@@ -19,8 +22,8 @@ void openPostComments(BuildContext context, Post post) =>
       ),
     );
 
-class PostCommentsLine extends StatelessWidget {
-  const PostCommentsLine({super.key, required this.post});
+class PostCommentsSection extends StatelessWidget {
+  const PostCommentsSection({super.key, required this.post});
 
   final Post post;
 
@@ -28,6 +31,7 @@ class PostCommentsLine extends StatelessWidget {
   Widget build(BuildContext context) {
     if (post.commentCount <= 0) return const SizedBox.shrink();
     final Client client = context.watch<Client>();
+    void open() => openPostComments(context, post);
     return FilterControllerProvider<CommentFilter, Comment>(
       create: (_) => CommentFilter(client),
       keys: (_) => [client],
@@ -45,22 +49,53 @@ class PostCommentsLine extends StatelessWidget {
               },
             ),
             builder: (context, state) {
-              final Comment? comment = [
+              final List<Comment> newest = [
                 for (final int id in state.data?.pages.firstOrNull ?? const [])
                   ?client.comments.commentCache.get(id),
-              ].where(filter.filter).firstOrNull;
-              return PostSectionLine(
+              ].where(filter.filter).toList();
+              final Comment? latest = newest.firstOrNull;
+              return PostDetailSection(
+                section: PostSection.comments,
                 label: 'Comments',
                 count: post.commentCount,
-                summary: comment == null
+                summary: latest == null
                     ? ''
                     : [
-                        comment.creatorName,
-                        commentPreviewText(comment.body),
-                        DateFormatting.age(comment.createdAt),
+                        latest.creatorName,
+                        commentPreviewText(latest.body),
+                        DateFormatting.age(latest.createdAt),
                       ].join(' · '),
-                icon: Icons.chevron_right,
-                onTap: () => openPostComments(context, post),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AnimatedSize(
+                      duration: standardDuration,
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 14,
+                        children: [
+                          if (state.data == null)
+                            for (
+                              int i = 0;
+                              i < min(post.commentCount, commentPreviewCount);
+                              i++
+                            )
+                              const PostCommentPreviewSkeleton()
+                          else
+                            for (final Comment comment in newest.reversed)
+                              PostCommentPreview(comment: comment, onTap: open),
+                        ],
+                      ),
+                    ),
+                    if (post.commentCount > commentPreviewCount)
+                      PostSectionLink(
+                        label: 'All ${post.commentCount} comments',
+                        onTap: open,
+                      ),
+                  ],
+                ),
               );
             },
           );
@@ -68,4 +103,115 @@ class PostCommentsLine extends StatelessWidget {
       ),
     );
   }
+}
+
+const double commentPreviewAvatar = 14;
+
+const double commentPreviewLine = 20;
+
+class PostCommentPreview extends StatelessWidget {
+  const PostCommentPreview({
+    super.key,
+    required this.comment,
+    required this.onTap,
+  });
+
+  final Comment comment;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color dim = dimTextColor(context);
+    return InkWell(
+      onTap: onTap,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          UserSummaryAvatar(
+            userId: comment.creatorId,
+            radius: commentPreviewAvatar,
+            borderRadius: BorderRadius.circular(
+              AppStyle.of(context).smallRadius,
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 2,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    text: comment.creatorName,
+                    children: [
+                      TextSpan(
+                        text: [
+                          '',
+                          DateFormatting.age(comment.createdAt),
+                          if (comment.score > 0) '▲ ${comment.score}',
+                        ].join(' · '),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w400,
+                          color: dim,
+                        ),
+                      ),
+                    ],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  commentPreviewText(comment.body),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: commentPreviewLine / 14,
+                    color: dimTextColor(context, highTextOpacity),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PostCommentPreviewSkeleton extends StatelessWidget {
+  const PostCommentPreviewSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 12,
+    children: [
+      Container(
+        width: commentPreviewAvatar * 2,
+        height: commentPreviewAvatar * 2,
+        decoration: BoxDecoration(
+          color: AppStyle.of(context).skeleton,
+          borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
+        ),
+      ),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 2,
+          children: [
+            const SkeletonLine(fontSize: 13, widthFactor: 0.4),
+            DefaultTextStyle.merge(
+              style: const TextStyle(height: commentPreviewLine / 14),
+              child: const SkeletonLine(fontSize: 14, widthFactor: 0.9),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
 }

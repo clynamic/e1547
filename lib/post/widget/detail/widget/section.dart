@@ -2,7 +2,7 @@ import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
-enum PostSection { pools, family, tags, artist, sources, details }
+enum PostSection { pools, family, tags, comments, artist, sources, details }
 
 class PostSectionTitle extends StatelessWidget {
   const PostSectionTitle({super.key, required this.label, this.count});

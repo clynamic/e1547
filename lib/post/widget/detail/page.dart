@@ -87,7 +87,7 @@ class PostDetail extends StatelessWidget {
         PostPoolsSection(post: post),
         PostFamilySection(post: post),
         PostTagsSection(post: post),
-        PostCommentsLine(post: post),
+        PostCommentsSection(post: post),
         ArtistRecommendations(post: post),
         PostSourcesSection(post: post),
         PostDetailsSection(post: post),
