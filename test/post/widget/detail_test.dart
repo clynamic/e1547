@@ -362,23 +362,36 @@ void main() {
     expect(find.text('Show less'), findsOneWidget);
   });
 
-  displayTest('the comments line reads the newest comment', (tester) async {
-    final Map<String, Object?> newest = loadFixtureList('comments.json').first;
+  displayTest('the comments line reads the newest comment its filter allows', (
+    tester,
+  ) async {
+    final List<Map<String, Object?>> comments = loadFixtureList(
+      'comments.json',
+    );
+    env.traits.value = env.traits.value.copyWith(
+      denylist: ['user:${comments.first['creator_id']}'],
+    );
 
     await show(
       tester,
       PostCommentsLine(
         post: samplePost(
-          id: newest['post_id']! as int,
+          id: comments.first['post_id']! as int,
         ).copyWith(commentCount: 3),
       ),
     );
 
     expect(
-      find.textContaining('${newest['creator_name']} · Recorded text'),
+      find.textContaining('${comments[1]['creator_name']} · Recorded text'),
       findsOneWidget,
     );
     expect(find.textContaining('COMMENTS 3', findRichText: true), findsOne);
+    expect(
+      env.fake.requests
+          .where((e) => e.path == '/comments.json')
+          .map((e) => e.query['limit']),
+      everyElement('5'),
+    );
   });
 
   displayTest('details read the file as type, size and weight', (tester) async {
