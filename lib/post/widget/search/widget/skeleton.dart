@@ -37,7 +37,7 @@ class PostGridSkeleton extends StatelessWidget {
         height: height,
         decoration: BoxDecoration(
           color: color(theme),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         ),
       ),
     );
@@ -133,7 +133,9 @@ class PostFeedSkeleton extends StatelessWidget {
                             margin: const EdgeInsets.symmetric(horizontal: 8),
                             decoration: BoxDecoration(
                               color: color,
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(
+                                AppStyle.of(context).smallRadius,
+                              ),
                             ),
                           ),
                           Container(
@@ -142,7 +144,9 @@ class PostFeedSkeleton extends StatelessWidget {
                             margin: const EdgeInsets.fromLTRB(16, 13, 16, 7),
                             decoration: BoxDecoration(
                               color: color,
-                              borderRadius: BorderRadius.circular(2),
+                              borderRadius: BorderRadius.circular(
+                                AppStyle.of(context).markRadius,
+                              ),
                             ),
                           ),
                         ],

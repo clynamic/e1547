@@ -18,7 +18,7 @@ class PostToolbar extends StatelessWidget {
     final bool left = Handedness.of(context) == Handedness.left;
     final BoxDecoration raised = BoxDecoration(
       color: theme.cardColor,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppStyle.of(context).largeRadius),
       boxShadow: const [
         BoxShadow(
           color: Color(0x8C000000),

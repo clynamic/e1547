@@ -1,3 +1,4 @@
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
 class FloatingSheet extends StatelessWidget {
@@ -20,7 +21,7 @@ class FloatingSheet extends StatelessWidget {
         color: theme.cardColor,
         elevation: 8,
         shadowColor: Colors.black,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).largeRadius),
         clipBehavior: Clip.antiAlias,
         child: MediaQuery.removePadding(
           context: context,
@@ -51,7 +52,7 @@ class SheetGrip extends StatelessWidget {
           color: Theme.of(
             context,
           ).colorScheme.onSurface.withValues(alpha: 0.45),
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(AppStyle.of(context).markRadius),
         ),
       ),
     ),

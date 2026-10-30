@@ -90,9 +90,13 @@ class TimelineEmpty extends StatelessWidget {
           ),
           Material(
             color: theme.cardColor,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(
+              AppStyle.of(context).largeRadius,
+            ),
             child: InkWell(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(
+                AppStyle.of(context).largeRadius,
+              ),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (context) => const FollowsSubscriptionsPage(),
@@ -109,9 +113,7 @@ class TimelineEmpty extends StatelessWidget {
                           'Add tags',
                           style: TextStyle(
                             fontSize: 15,
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.45,
-                            ),
+                            color: dimTextColor(context, lowTextOpacity),
                           ),
                         ),
                       ),
@@ -120,7 +122,9 @@ class TimelineEmpty extends StatelessWidget {
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             color: theme.colorScheme.primary,
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(
+                              AppStyle.of(context).smallRadius,
+                            ),
                           ),
                           child: Icon(
                             Icons.add,

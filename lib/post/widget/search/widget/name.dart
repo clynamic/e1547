@@ -154,7 +154,7 @@ class SheetTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     OutlineInputBorder border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
       borderSide: BorderSide(color: color),
     );
     return TextField(
@@ -170,9 +170,7 @@ class SheetTextField extends StatelessWidget {
         filled: true,
         fillColor: color,
         hintText: hint,
-        hintStyle: TextStyle(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
-        ),
+        hintStyle: TextStyle(color: dimTextColor(context, lowTextOpacity)),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 10,
           vertical: 13,
@@ -204,7 +202,6 @@ class NameSearchDock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     return SearchDock(
       onOpen: onOpen,
       child: ListenableBuilder(
@@ -222,7 +219,7 @@ class NameSearchDock extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 15,
                   color: name.isEmpty
-                      ? theme.colorScheme.onSurface.withValues(alpha: 0.45)
+                      ? dimTextColor(context, lowTextOpacity)
                       : null,
                 ),
               ),
@@ -230,10 +227,7 @@ class NameSearchDock extends StatelessWidget {
                 words(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
+                style: TextStyle(fontSize: 12, color: dimTextColor(context)),
               ),
             ],
           );

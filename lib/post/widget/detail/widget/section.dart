@@ -26,7 +26,7 @@ class PostSectionTitle extends StatelessWidget {
       fontSize: 12,
       fontWeight: FontWeight.w500,
       letterSpacing: 0.4,
-      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
+      color: dimTextColor(context),
     ),
   );
 }
@@ -49,7 +49,6 @@ class PostSectionLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color onSurface = Theme.of(context).colorScheme.onSurface;
     return PostSectionBorder(
       child: InkWell(
         onTap: onTap,
@@ -71,13 +70,13 @@ class PostSectionLine extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14,
-                        color: onSurface.withValues(alpha: 0.7),
+                        color: dimTextColor(context),
                       ),
                     ),
                   ],
                 ),
               ),
-              Icon(icon, color: onSurface.withValues(alpha: 0.5)),
+              Icon(icon, color: dimTextColor(context)),
             ],
           ),
         ),
@@ -94,13 +93,7 @@ class PostSectionBorder extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      border: Border(
-        top: BorderSide(
-          color: Theme.of(
-            context,
-          ).colorScheme.onSurface.withValues(alpha: 0.08),
-        ),
-      ),
+      border: Border(top: BorderSide(color: AppStyle.of(context).line)),
     ),
     child: child,
   );
@@ -159,12 +152,7 @@ class PostDetailSection extends StatelessWidget {
                         Expanded(
                           child: PostSectionTitle(label: label, count: count),
                         ),
-                        Icon(
-                          Icons.expand_less,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurface.withValues(alpha: 0.5),
-                        ),
+                        Icon(Icons.expand_less, color: dimTextColor(context)),
                       ],
                     ),
                   ),

@@ -75,7 +75,7 @@ class PostDetail extends StatelessWidget {
         margin: const EdgeInsets.only(top: 10),
         decoration: BoxDecoration(
           color: Colors.white.withValues(alpha: 0.7),
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(AppStyle.of(context).markRadius),
           boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 4)],
         ),
       ),

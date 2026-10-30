@@ -19,9 +19,7 @@ class PostDetailsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color dim = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.55);
+    final Color dim = dimTextColor(context);
     final List<(String, Widget)> rows = [
       (
         'Rating',

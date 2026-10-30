@@ -37,7 +37,7 @@ class DTextEditor extends StatelessWidget {
                 return Text(
                   'your text here',
                   style: TextStyle(
-                    color: dimTextColor(context),
+                    color: dimTextColor(context, lowTextOpacity),
                     fontStyle: FontStyle.italic,
                   ),
                 );

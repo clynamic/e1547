@@ -10,8 +10,10 @@ Future<void> showHiddenPostsSheet(BuildContext context, PostFilter filter) {
     useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: Theme.of(context).canvasColor,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(AppStyle.of(context).largeRadius),
+      ),
     ),
     builder: (context) => HiddenPostsSheet(
       filter: filter,
@@ -41,9 +43,7 @@ class HiddenPostsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final MediaQueryData media = MediaQuery.of(context);
-    final BorderSide line = BorderSide(
-      color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
-    );
+    final BorderSide line = BorderSide(color: AppStyle.of(context).line);
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: media.size.height - 120),
       child: SafeArea(

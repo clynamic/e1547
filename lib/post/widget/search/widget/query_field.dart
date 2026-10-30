@@ -37,7 +37,9 @@ class QueryField extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 44, maxHeight: 112),
           decoration: BoxDecoration(
             color: color ?? theme.cardColor,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(
+              AppStyle.of(context).smallRadius,
+            ),
             border: Border.all(
               color: focused
                   ? theme.colorScheme.primary.withValues(alpha: 0.6)
@@ -123,7 +125,7 @@ class QueryFieldInput extends StatelessWidget {
               child: Text(
                 hint,
                 style: style.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                  color: dimTextColor(context, lowTextOpacity),
                 ),
               ),
             ),
@@ -207,7 +209,7 @@ class QueryChip extends StatelessWidget {
           ? theme.colorScheme.primary.withValues(alpha: 0.16)
           : theme.colorScheme.onSurface.withValues(alpha: 0.06),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         side: BorderSide(
           color: selected ? theme.colorScheme.primary : Colors.transparent,
         ),
@@ -335,10 +337,10 @@ class QueryChipAction extends StatelessWidget {
     return Expanded(
       child: Material(
         color: active ? color.withValues(alpha: 0.16) : theme.cardColor,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
           child: SizedBox(
             height: 56,
             child: Column(

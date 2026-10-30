@@ -114,7 +114,7 @@ class _AppShellState extends State<AppShell> {
         unawaited(
           listing.animateTo(
             listing.minScrollExtent,
-            duration: const Duration(milliseconds: 320),
+            duration: longDuration,
             curve: Curves.easeOutCubic,
           ),
         );

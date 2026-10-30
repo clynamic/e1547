@@ -47,7 +47,7 @@ class _SliverHexagonRefreshState extends State<SliverHexagonRefresh>
     with SingleTickerProviderStateMixin {
   late final AnimationController hold = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 250),
+    duration: standardDuration,
   );
   bool refreshing = false;
   bool armed = false;

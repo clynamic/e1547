@@ -12,7 +12,6 @@ class PeopleBuilder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final TagValue? current = controller.terms
         .where(_isPeople)
         .map(splitMeta)
@@ -86,9 +85,7 @@ class PeopleBuilder extends StatelessWidget {
                     style: TextStyle(
                       fontFamily: 'monospace',
                       fontSize: 11,
-                      color: theme.colorScheme.onSurface.withValues(
-                        alpha: 0.45,
-                      ),
+                      color: dimTextColor(context),
                     ),
                   ),
                 ),

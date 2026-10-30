@@ -126,10 +126,9 @@ class PoolChoice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 4,
@@ -137,7 +136,9 @@ class PoolChoice extends StatelessWidget {
           SizedBox(
             height: 92,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(
+                AppStyle.of(context).smallRadius,
+              ),
               child: PostCover(id: pool.postIds.firstOrNull),
             ),
           ),
@@ -149,10 +150,7 @@ class PoolChoice extends StatelessWidget {
           ),
           Text(
             poolCountWords(pool),
-            style: TextStyle(
-              fontSize: 11,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-            ),
+            style: TextStyle(fontSize: 11, color: dimTextColor(context)),
           ),
         ],
       ),
@@ -194,7 +192,9 @@ class PickedPool extends StatelessWidget {
             if (onOpen case final open?)
               Material(
                 color: wellColor(theme),
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(
+                  AppStyle.of(context).smallRadius,
+                ),
                 clipBehavior: Clip.antiAlias,
                 child: SheetLink(
                   label: 'Open the pool as pages',

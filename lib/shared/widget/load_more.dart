@@ -54,7 +54,7 @@ class RetryButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         minimumSize: const Size(0, 36),
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        foregroundColor: dimTextColor(context, 0.87),
+        foregroundColor: dimTextColor(context, highTextOpacity),
         side: BorderSide(color: AppStyle.of(context).outline),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),

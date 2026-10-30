@@ -8,13 +8,8 @@ class MetaLabel extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: TextStyle(
-      fontSize: 12,
-      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      Text(text, style: TextStyle(fontSize: 12, color: dimTextColor(context)));
 }
 
 class MetaOption extends StatelessWidget {
@@ -38,12 +33,12 @@ class MetaOption extends StatelessWidget {
     return Material(
       color: selected ? accent.withValues(alpha: 0.16) : wellColor(theme),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         side: BorderSide(color: selected ? accent : Colors.transparent),
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         child: Container(
           constraints: BoxConstraints(minHeight: sub == null ? 36 : 52),
           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -59,7 +54,7 @@ class MetaOption extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'monospace',
                     fontSize: 11,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                    color: dimTextColor(context),
                   ),
                 ),
             ],
@@ -92,7 +87,7 @@ class MetaSegments<T> extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: wellColor(theme),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
       ),
       child: Row(
         spacing: 3,
@@ -103,10 +98,14 @@ class MetaSegments<T> extends StatelessWidget {
                 color: value == selected
                     ? accent.withValues(alpha: 0.16)
                     : Colors.transparent,
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(
+                  AppStyle.of(context).smallRadius,
+                ),
                 child: InkWell(
                   onTap: () => onPick(value),
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: BorderRadius.circular(
+                    AppStyle.of(context).smallRadius,
+                  ),
                   child: SizedBox(
                     height: 32,
                     child: Center(
@@ -116,9 +115,7 @@ class MetaSegments<T> extends StatelessWidget {
                           fontSize: 13,
                           color: value == selected
                               ? accent
-                              : theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.7,
-                                ),
+                              : dimTextColor(context),
                         ),
                       ),
                     ),
@@ -149,13 +146,13 @@ class MetaField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color dim = theme.colorScheme.onSurface.withValues(alpha: 0.45);
+    final Color dim = dimTextColor(context);
     return Material(
       color: wellColor(theme),
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         child: Container(
           height: 48,
           padding: const EdgeInsets.symmetric(horizontal: 10),

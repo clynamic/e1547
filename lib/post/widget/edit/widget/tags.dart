@@ -137,7 +137,9 @@ class _TagsEditDisplayState extends State<TagsEditDisplay> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 border: Border.all(color: Theme.of(context).dividerColor),
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(
+                  AppStyle.of(context).smallRadius,
+                ),
               ),
               child: _tagRecords.isNotEmpty
                   ? Wrap(
@@ -148,7 +150,7 @@ class _TagsEditDisplayState extends State<TagsEditDisplay> {
                   : Text(
                       'No tags',
                       style: TextStyle(
-                        color: dimTextColor(context),
+                        color: dimTextColor(context, lowTextOpacity),
                         fontStyle: FontStyle.italic,
                       ),
                     ),

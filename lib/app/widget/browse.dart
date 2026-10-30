@@ -217,7 +217,7 @@ class PopularScalePicker extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: theme.canvasColor,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
       ),
       child: Row(
         spacing: 4,
@@ -228,10 +228,14 @@ class PopularScalePicker extends StatelessWidget {
                 color: value == scale
                     ? theme.colorScheme.onSurface.withValues(alpha: 0.1)
                     : Colors.transparent,
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(
+                  AppStyle.of(context).smallRadius,
+                ),
                 child: InkWell(
                   onTap: () => onPick(value),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(
+                    AppStyle.of(context).smallRadius,
+                  ),
                   child: SizedBox(
                     height: 32,
                     child: Center(
@@ -241,9 +245,7 @@ class PopularScalePicker extends StatelessWidget {
                           fontSize: 13,
                           color: value == scale
                               ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.7,
-                                ),
+                              : dimTextColor(context),
                         ),
                       ),
                     ),

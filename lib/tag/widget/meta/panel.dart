@@ -22,7 +22,6 @@ class MetaPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final MetaKind? kind = this.kind;
     return ListenableBuilder(
       listenable: controller,
@@ -43,7 +42,7 @@ class MetaPanel extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'monospace',
               fontSize: 11,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+              color: dimTextColor(context),
             ),
           ),
           child: switch (kind) {
@@ -103,10 +102,14 @@ class MetaCatalog extends StatelessWidget {
         for (final MetaKind kind in MetaKind.values)
           Material(
             color: wellColor(theme),
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(
+              AppStyle.of(context).smallRadius,
+            ),
             child: InkWell(
               onTap: () => onPick(kind),
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(
+                AppStyle.of(context).smallRadius,
+              ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 spacing: 3,

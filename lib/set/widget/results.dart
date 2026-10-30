@@ -142,7 +142,7 @@ class SearchSection extends StatelessWidget {
         fontSize: 12,
         fontWeight: FontWeight.w500,
         letterSpacing: 0.4,
-        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+        color: dimTextColor(context),
       ),
     ),
   );

@@ -85,7 +85,7 @@ class PostThumbnail extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     height: height,
     child: ClipRRect(
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -98,7 +98,9 @@ class PostThumbnail extends StatelessWidget {
           if (current)
             DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(
+                  AppStyle.of(context).smallRadius,
+                ),
                 border: Border.all(
                   color: Theme.of(context).colorScheme.primary,
                   width: 2,

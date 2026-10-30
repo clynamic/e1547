@@ -157,7 +157,9 @@ class PostTagPanel extends StatelessWidget {
                     height: 14,
                     decoration: BoxDecoration(
                       color: tagMarkColor(theme, term, preview: preview),
-                      borderRadius: BorderRadius.circular(1),
+                      borderRadius: BorderRadius.circular(
+                        AppStyle.of(context).markRadius,
+                      ),
                     ),
                   ),
                   Flexible(
@@ -175,9 +177,7 @@ class PostTagPanel extends StatelessWidget {
                       '${NumberFormat.compact().format(count)}',
                       style: TextStyle(
                         fontSize: 12,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.5,
-                        ),
+                        color: dimTextColor(context),
                       ),
                     ),
                 ],

@@ -72,18 +72,13 @@ class CoverRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     return InkWell(
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 52),
         padding: const EdgeInsets.symmetric(vertical: 4),
         decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-            ),
-          ),
+          border: Border(top: BorderSide(color: AppStyle.of(context).line)),
         ),
         child: Row(
           spacing: 12,
@@ -92,7 +87,9 @@ class CoverRow extends StatelessWidget {
               width: 36,
               height: 44,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.circular(
+                  AppStyle.of(context).smallRadius,
+                ),
                 child: PostCover(id: cover),
               ),
             ),
@@ -111,7 +108,7 @@ class CoverRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                      color: dimTextColor(context),
                     ),
                     child: subtitle,
                   ),
@@ -149,7 +146,9 @@ class CoverCardSkeleton extends StatelessWidget {
             height: fontSize * 0.75,
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(
+                AppStyle.of(context).markRadius,
+              ),
             ),
           ),
         ),
@@ -165,7 +164,9 @@ class CoverCardSkeleton extends StatelessWidget {
             height: cover,
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: BorderRadius.circular(
+                AppStyle.of(context).smallRadius,
+              ),
             ),
           ),
           Column(
@@ -241,12 +242,17 @@ class CoverCard extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 6,
         children: [
-          ClipRRect(borderRadius: BorderRadius.circular(4), child: cover),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(
+              AppStyle.of(context).smallRadius,
+            ),
+            child: cover,
+          ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -257,12 +263,7 @@ class CoverCard extends StatelessWidget {
                 style: const TextStyle(fontSize: 14),
               ),
               DefaultTextStyle.merge(
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
+                style: TextStyle(fontSize: 12, color: dimTextColor(context)),
                 child: subtitle,
               ),
             ],

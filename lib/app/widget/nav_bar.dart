@@ -70,7 +70,9 @@ class NavBar extends StatelessWidget {
               color: theme.cardColor,
               elevation: 8,
               shadowColor: Colors.black,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(
+                AppStyle.of(context).largeRadius,
+              ),
               clipBehavior: Clip.antiAlias,
               child: AnimatedSize(
                 duration: defaultAnimationDuration,
@@ -150,7 +152,7 @@ class NavBarTab extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final Color tint = chosen
         ? theme.colorScheme.primary
-        : theme.colorScheme.onSurface.withValues(alpha: 0.6);
+        : dimTextColor(context);
     return Tooltip(
       message: tab.label,
       child: InkWell(
@@ -167,7 +169,9 @@ class NavBarTab extends StatelessWidget {
                   height: 3,
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primary,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(
+                      AppStyle.of(context).markRadius,
+                    ),
                   ),
                 ),
               ),

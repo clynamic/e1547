@@ -355,7 +355,9 @@ class _TileSelectionOverlayState<T> extends State<TileSelectionOverlay<T>> {
                         color: theme.colorScheme.primary,
                         width: 3,
                       ),
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(
+                        AppStyle.of(context).smallRadius,
+                      ),
                     ),
                     child: Stack(
                       children: [

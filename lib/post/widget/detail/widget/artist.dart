@@ -13,7 +13,6 @@ class PostDetailHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     return Row(
       spacing: 12,
       children: [
@@ -32,10 +31,7 @@ class PostDetailHeader extends StatelessWidget {
               ),
               Text(
                 post.createdAt.relativeTime(context),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-                ),
+                style: TextStyle(fontSize: 12, color: dimTextColor(context)),
               ),
             ],
           ),

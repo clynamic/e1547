@@ -4,7 +4,7 @@ import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
 const double navBarRevealDistance = 96;
-const Duration navBarSettleDuration = Duration(milliseconds: 250);
+const Duration navBarSettleDuration = standardDuration;
 
 class NavBarVisibility extends ChangeNotifier {
   NavBarVisibility({required this.height});

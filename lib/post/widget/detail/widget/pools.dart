@@ -60,9 +60,7 @@ class PostPoolEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Client client = context.watch<Client>();
-    final Color dim = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.55);
+    final Color dim = dimTextColor(context);
     return QueryBuilder(
       query: client.pools.useGet(id: id),
       builder: (context, state) {

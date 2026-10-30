@@ -30,10 +30,14 @@ class PickerHeader extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
           child: Material(
             type: MaterialType.transparency,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(
+              AppStyle.of(context).largeRadius,
+            ),
             child: InkWell(
               onTap: onToggle,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(
+                AppStyle.of(context).largeRadius,
+              ),
               child: Row(
                 children: [
                   ?leading,
@@ -63,9 +67,7 @@ class PickerHeader extends StatelessWidget {
                                   Icons.expand_more,
                                   color: picking
                                       ? theme.colorScheme.primary
-                                      : theme.colorScheme.onSurface.withValues(
-                                          alpha: 0.7,
-                                        ),
+                                      : dimTextColor(context),
                                 ),
                               ),
                           ],
@@ -76,9 +78,7 @@ class PickerHeader extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 13,
                               height: 1.1,
-                              color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.6,
-                              ),
+                              color: dimTextColor(context),
                             ),
                           ),
                       ],
@@ -185,7 +185,7 @@ class PickerCard extends StatelessWidget {
               theme.canvasColor,
             ),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).largeRadius),
         side: BorderSide(color: selected ? accent : Colors.transparent),
       ),
       clipBehavior: Clip.antiAlias,
@@ -209,16 +209,16 @@ class PickerCard extends StatelessWidget {
                             : theme.colorScheme.onSurface.withValues(
                                 alpha: 0.06,
                               ),
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(
+                          AppStyle.of(context).smallRadius,
+                        ),
                       ),
                       child: Icon(
                         icon,
                         size: 26,
                         color: selected
                             ? accent
-                            : theme.colorScheme.onSurface.withValues(
-                                alpha: 0.75,
-                              ),
+                            : dimTextColor(context, highTextOpacity),
                       ),
                     ),
                   ),

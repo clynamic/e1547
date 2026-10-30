@@ -74,24 +74,18 @@ class HiddenChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color dim = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.5);
+    final Color dim = dimTextColor(context);
     return Tooltip(
       message: '$count hidden',
       child: Material(
         type: MaterialType.transparency,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
-          side: BorderSide(
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurface.withValues(alpha: 0.22),
-          ),
+          borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
+          side: BorderSide(color: AppStyle.of(context).outline),
         ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
           child: SizedBox(
             height: 26,
             child: Padding(
@@ -153,7 +147,9 @@ class SearchDock extends StatelessWidget {
                       : const EdgeInsets.fromLTRB(0, 6, 6, 6),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primary,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(
+                      AppStyle.of(context).smallRadius,
+                    ),
                   ),
                   child: Icon(Icons.search, color: theme.colorScheme.onPrimary),
                 ),
@@ -186,7 +182,7 @@ class QueryChipRow extends StatelessWidget {
       return Text(
         'Search',
         style: theme.textTheme.bodyLarge?.copyWith(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          color: dimTextColor(context, lowTextOpacity),
         ),
       );
     }
@@ -230,7 +226,7 @@ class QueryLine extends StatelessWidget {
       return Text(
         'Search',
         style: theme.textTheme.bodyLarge?.copyWith(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          color: dimTextColor(context, lowTextOpacity),
         ),
       );
     }
@@ -273,7 +269,9 @@ class QueryToken extends StatelessWidget {
           margin: const EdgeInsets.only(right: 6),
           decoration: BoxDecoration(
             color: tagMarkColor(theme, token, preview: preview),
-            borderRadius: BorderRadius.circular(1),
+            borderRadius: BorderRadius.circular(
+              AppStyle.of(context).markRadius,
+            ),
           ),
         ),
         Text.rich(

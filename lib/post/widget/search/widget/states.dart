@@ -49,7 +49,6 @@ class ResultsMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       child: Column(
@@ -68,7 +67,7 @@ class ResultsMessage extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 height: 20 / 14,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.65),
+                color: dimTextColor(context),
               ),
             ),
           ...details,
@@ -100,12 +99,12 @@ class ResultsButton extends StatelessWidget {
     return Material(
       color: filled ? accent : Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         side: filled ? BorderSide.none : BorderSide(color: accent),
       ),
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         child: SizedBox(
           height: 44,
           child: Padding(
@@ -152,14 +151,13 @@ class PostResultsFailure extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final bool offline = isConnectionError(error);
     final String host = hostWords(context);
     return ResultsMessage(
       icon: Icon(
         offline ? Icons.cloud_off : Icons.error_outline,
         size: 28,
-        color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+        color: dimTextColor(context),
       ),
       title: offline ? 'No connection' : 'Did not load',
       body: offline ? '$host did not answer.' : '$host answered with an error.',
@@ -217,14 +215,11 @@ class PostResultsHidden extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final List<MapEntry<String, int>> lines =
         filter.matchCountsByEntry.entries.toList()
           ..sort((a, b) => b.value.compareTo(a.value));
     final int hidden = filter.blockedCount;
-    final BorderSide line = BorderSide(
-      color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-    );
+    final BorderSide line = BorderSide(color: AppStyle.of(context).line);
     return ResultsMessage(
       icon: Icon(Icons.block, size: 28, color: Colors.red.shade300),
       title: '$hidden posts hidden',
@@ -232,11 +227,7 @@ class PostResultsHidden extends StatelessWidget {
       details: [
         DecoratedBox(
           decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.08),
-              ),
-            ),
+            border: Border(top: BorderSide(color: AppStyle.of(context).line)),
           ),
           child: Column(
             children: [
@@ -253,9 +244,7 @@ class PostResultsHidden extends StatelessWidget {
                           '$count',
                           style: TextStyle(
                             fontSize: 13,
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.55,
-                            ),
+                            color: dimTextColor(context),
                           ),
                         ),
                       ),
@@ -284,9 +273,7 @@ class HiddenSoFar extends StatelessWidget {
     if (filter == null || !filter.denying || filter.blockedCount == 0) {
       return const SizedBox.shrink();
     }
-    final Color dim = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.5);
+    final Color dim = dimTextColor(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 5,

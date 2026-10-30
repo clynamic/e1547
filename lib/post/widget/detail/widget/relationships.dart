@@ -1,4 +1,5 @@
 import 'package:e1547/post/post.dart';
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
 class PostFamilySection extends StatelessWidget {
@@ -17,9 +18,7 @@ class PostFamilySection extends StatelessWidget {
       if (parentId != null) (parentId, 'Parent', false),
       for (final int child in children) (child, 'Child', true),
     ];
-    final Color dim = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.6);
+    final Color dim = dimTextColor(context);
     return PostDetailSection(
       section: PostSection.family,
       label: 'Parent & children',

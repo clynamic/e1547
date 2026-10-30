@@ -79,7 +79,7 @@ class SourcesEditDisplay extends StatelessWidget {
                   : Text(
                       'No sources',
                       style: TextStyle(
-                        color: dimTextColor(context),
+                        color: dimTextColor(context, lowTextOpacity),
                         fontStyle: FontStyle.italic,
                       ),
                     ),

@@ -39,7 +39,7 @@ Future<void> showHistoryPrompt({
             child: Text(
               'no description',
               style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                color: dimTextColor(context),
+                color: dimTextColor(context, lowTextOpacity),
                 fontStyle: FontStyle.italic,
               ),
             ),

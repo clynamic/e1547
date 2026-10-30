@@ -83,7 +83,7 @@ class _DescriptionEditDisplayState extends State<DescriptionEditDisplay> {
                     : Text(
                         'No description',
                         style: TextStyle(
-                          color: dimTextColor(context),
+                          color: dimTextColor(context, lowTextOpacity),
                           fontStyle: FontStyle.italic,
                         ),
                       ),
@@ -111,7 +111,7 @@ class _DescriptionEditDisplayState extends State<DescriptionEditDisplay> {
                     : Text(
                         'No description',
                         style: TextStyle(
-                          color: dimTextColor(context),
+                          color: dimTextColor(context, lowTextOpacity),
                           fontStyle: FontStyle.italic,
                         ),
                       ),

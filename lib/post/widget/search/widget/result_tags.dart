@@ -70,7 +70,7 @@ class ResultTag extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     return Material(
       color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -94,11 +94,7 @@ class ResultTag extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 decoration: BoxDecoration(
                   border: Border(
-                    left: BorderSide(
-                      color: theme.colorScheme.onSurface.withValues(
-                        alpha: 0.08,
-                      ),
-                    ),
+                    left: BorderSide(color: AppStyle.of(context).line),
                   ),
                 ),
                 child: Text(

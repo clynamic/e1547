@@ -49,7 +49,6 @@ class PostSourceRow extends StatelessWidget {
     final bool enabled = !link.startsWith('-');
     final String url = enabled ? link : link.substring(1);
     final Uri? uri = Uri.tryParse(url);
-    final Color onSurface = Theme.of(context).colorScheme.onSurface;
     return InkWell(
       onTap: enabled ? () => launch(url) : null,
       child: ConstrainedBox(
@@ -71,7 +70,7 @@ class PostSourceRow extends StatelessWidget {
                     style: enabled
                         ? null
                         : TextStyle(
-                            color: onSurface.withValues(alpha: 0.5),
+                            color: dimTextColor(context, lowTextOpacity),
                             decoration: TextDecoration.lineThrough,
                           ),
                   ),
@@ -81,7 +80,7 @@ class PostSourceRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      color: onSurface.withValues(alpha: 0.5),
+                      color: dimTextColor(context),
                     ),
                   ),
                 ],

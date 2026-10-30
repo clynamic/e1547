@@ -1,3 +1,4 @@
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
 class SheetButton extends StatelessWidget {
@@ -26,12 +27,12 @@ class SheetButton extends StatelessWidget {
     final Widget button = Material(
       color: selected ? accent.withValues(alpha: 0.16) : color,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         side: BorderSide(color: selected ? accent : Colors.transparent),
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         child: SizedBox(
           height: 32,
           child: Padding(
@@ -101,9 +102,7 @@ class SearchSheetTab extends StatelessWidget {
         child: Text(
           label,
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: selected
-                ? theme.colorScheme.primary
-                : theme.colorScheme.onSurface.withValues(alpha: 0.7),
+            color: selected ? theme.colorScheme.primary : dimTextColor(context),
           ),
         ),
       ),
@@ -128,10 +127,10 @@ class SheetSearchButton extends StatelessWidget {
       dimension: typing ? 44 : 48,
       child: Material(
         color: theme.colorScheme.secondary,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppStyle.of(context).largeRadius),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(AppStyle.of(context).largeRadius),
           child: Icon(Icons.search, color: theme.colorScheme.onSecondary),
         ),
       ),
@@ -197,19 +196,14 @@ class SheetEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Color dim = theme.colorScheme.onSurface.withValues(alpha: 0.45);
+    final Color dim = dimTextColor(context);
     return InkWell(
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 48),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          border: Border(
-            top: BorderSide(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-            ),
-          ),
+          border: Border(top: BorderSide(color: AppStyle.of(context).line)),
         ),
         child: Row(
           spacing: 12,

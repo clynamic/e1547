@@ -304,8 +304,6 @@ class PostFeedTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Color onSurface = theme.colorScheme.onSurface;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
@@ -345,14 +343,16 @@ class PostFeedTile extends StatelessWidget {
                           DateFormatting.age(post.createdAt),
                           style: TextStyle(
                             fontSize: 12,
-                            color: onSurface.withValues(alpha: 0.5),
+                            color: dimTextColor(context),
                           ),
                         ),
                       ],
                     ),
                   ),
                   InkWell(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(
+                      AppStyle.of(context).smallRadius,
+                    ),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (context) => PostCommentsPage(postId: post.id),
@@ -366,13 +366,13 @@ class PostFeedTile extends StatelessWidget {
                           Icon(
                             Icons.comment,
                             size: 16,
-                            color: onSurface.withValues(alpha: 0.6),
+                            color: dimTextColor(context),
                           ),
                           Text(
                             '${post.commentCount}',
                             style: TextStyle(
                               fontSize: 12,
-                              color: onSurface.withValues(alpha: 0.6),
+                              color: dimTextColor(context),
                             ),
                           ),
                         ],
@@ -381,7 +381,7 @@ class PostFeedTile extends StatelessWidget {
                   ),
                   IconTheme.merge(
                     data: IconThemeData(
-                      color: onSurface.withValues(alpha: 0.75),
+                      color: dimTextColor(context, highTextOpacity),
                     ),
                     child: FavoriteButton(post: post, size: 22),
                   ),
@@ -396,7 +396,7 @@ class PostFeedTile extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   height: 18 / 13,
-                  color: onSurface.withValues(alpha: 0.65),
+                  color: dimTextColor(context),
                 ),
                 child: DText(post.description.ellipse(200)),
               ),

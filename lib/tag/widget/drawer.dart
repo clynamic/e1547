@@ -89,7 +89,7 @@ class DrawerTagCounterBody extends StatelessWidget {
                         'no tags',
                         style: TextStyle(
                           fontStyle: FontStyle.italic,
-                          color: dimTextColor(context),
+                          color: dimTextColor(context, lowTextOpacity),
                         ),
                       ),
                       child: Padding(

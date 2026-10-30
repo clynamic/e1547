@@ -1,4 +1,5 @@
 import 'package:animations/animations.dart';
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
 class AnimatedIndexedStack extends StatefulWidget {
@@ -6,7 +7,7 @@ class AnimatedIndexedStack extends StatefulWidget {
     super.key,
     required this.index,
     required this.children,
-    this.duration = const Duration(milliseconds: 300),
+    this.duration = longDuration,
   });
 
   final int index;

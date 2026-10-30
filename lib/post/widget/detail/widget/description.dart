@@ -1,5 +1,6 @@
 import 'package:e1547/markup/markup.dart';
 import 'package:e1547/post/post.dart';
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
 class PostDescription extends StatelessWidget {
@@ -11,7 +12,7 @@ class PostDescription extends StatelessWidget {
   Widget build(BuildContext context) => DefaultTextStyle.merge(
     style: TextStyle(
       fontSize: 15,
-      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+      color: dimTextColor(context, highTextOpacity),
     ),
     child: DTextFold(text: post.description),
   );

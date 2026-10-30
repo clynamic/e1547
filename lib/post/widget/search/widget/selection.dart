@@ -64,7 +64,6 @@ class PostSelectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final Set<Post> posts = selection.selections;
     final int favorited = posts.where((post) => post.isFavorited).length;
     final bool all = favorited == posts.length;
@@ -99,9 +98,7 @@ class PostSelectionBar extends StatelessWidget {
                           : '$favorited of ${posts.length} favorited',
                       style: TextStyle(
                         fontSize: 12,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.6,
-                        ),
+                        color: dimTextColor(context),
                       ),
                     ),
                 ],

@@ -1,3 +1,4 @@
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
 Color wellColor(ThemeData theme) => Color.alphaBlend(
@@ -40,9 +41,7 @@ class SheetPanel extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(4, 0, 8, 0),
             decoration: BoxDecoration(
               border: Border(
-                bottom: BorderSide(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-                ),
+                bottom: BorderSide(color: AppStyle.of(context).line),
               ),
             ),
             child: Row(

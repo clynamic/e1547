@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 
 double smallIconSize(BuildContext context) => 18;
 
-Color dimTextColor(BuildContext context, [double opacity = 0.35]) => Theme.of(
+Color dimTextColor(
+  BuildContext context, [
+  double opacity = mediumTextOpacity,
+]) => Theme.of(
   context,
 ).textTheme.bodyMedium!.color!.withAlpha((opacity * 255).ceil());
 

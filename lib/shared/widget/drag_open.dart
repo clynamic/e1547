@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
 class DragToOpen extends StatefulWidget {
@@ -33,7 +34,7 @@ class _DragToOpenState extends State<DragToOpen> with TickerProviderStateMixin {
     if (velocity >= -300 && progress <= 0.3) return;
     final AnimationController transition = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 250),
+      duration: standardDuration,
     );
     widget.open(transition).whenComplete(() {
       if (transition.isDismissed) {
@@ -61,9 +62,7 @@ class _DragToOpenState extends State<DragToOpen> with TickerProviderStateMixin {
     onVerticalDragCancel: () => setState(() => _progress = 0),
     child: AnimatedSlide(
       offset: Offset(0, -min(_progress, 0.1)),
-      duration: _progress == 0
-          ? const Duration(milliseconds: 150)
-          : Duration.zero,
+      duration: _progress == 0 ? quickDuration : Duration.zero,
       child: widget.child,
     ),
   );
