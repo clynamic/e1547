@@ -1,5 +1,6 @@
 export 'action.dart';
 export 'avatar.dart';
+export 'capabilities.dart';
 export 'date.dart';
 export 'desktop.dart';
 export 'dio.dart';
