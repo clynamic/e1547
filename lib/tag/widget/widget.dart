@@ -4,7 +4,7 @@ export 'filter.dart';
 export 'gesture.dart';
 export 'input.dart';
 export 'mark.dart';
-export 'meta.dart';
+export 'meta/meta.dart';
 export 'preview.dart';
 export 'prompt.dart';
 export 'search.dart';
