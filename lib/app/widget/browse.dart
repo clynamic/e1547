@@ -7,15 +7,8 @@ import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
-class BrowsePage extends StatefulWidget {
+class BrowsePage extends StatelessWidget {
   const BrowsePage({super.key});
-
-  @override
-  State<BrowsePage> createState() => _BrowsePageState();
-}
-
-class _BrowsePageState extends State<BrowsePage> {
-  bool picking = false;
 
   @override
   Widget build(BuildContext context) {
@@ -28,54 +21,32 @@ class _BrowsePageState extends State<BrowsePage> {
       builder: (context, child) {
         final BrowseFeed feed = settings.browseFeed.value;
         final PopularScale scale = settings.popularScale.value;
-        List<Widget> top(Future<void> Function()? onRefresh) => [
-          if (onRefresh != null)
-            SliverHexagonRefresh(
-              onRefresh: onRefresh,
-              headerExtent:
-                  pickerHeaderHeight + MediaQuery.paddingOf(context).top,
-              header: BrowseHeader(
-                feed: feed,
-                scale: scale,
-                picking: picking,
-                onToggle: () => setState(() => picking = !picking),
-              ),
-            )
-          else
-            SliverToBoxAdapter(
-              child: BrowseHeader(
-                feed: feed,
-                scale: scale,
-                picking: picking,
-                onToggle: () => setState(() => picking = !picking),
-              ),
-            ),
-          SliverToBoxAdapter(
-            child: BrowseFeedPicker(
-              feed: feed,
-              scale: scale,
-              picking: picking,
-              onPick: (value, scale) {
-                settings.browseFeed.value = value;
-                settings.popularScale.value = scale;
-                setState(() => picking = false);
-              },
-            ),
+        return PickerScaffold(
+          header: (picking, onToggle) => BrowseHeader(
+            feed: feed,
+            scale: scale,
+            picking: picking,
+            onToggle: onToggle,
           ),
-        ];
-        return Scaffold(
-          body: GestureDetector(
-            onTap: picking ? () => setState(() => picking = false) : null,
-            child: switch (feed) {
-              BrowseFeed.timeline => BrowseTimeline(top: top, dimmed: picking),
-              _ => BrowsePosts(
-                key: ValueKey(browseFeedTags(feed, scale)),
-                tags: browseFeedTags(feed, scale),
-                top: top,
-                dimmed: picking,
-              ),
+          picker: (picking, onPicked) => BrowseFeedPicker(
+            feed: feed,
+            scale: scale,
+            picking: picking,
+            onPick: (value, scale) {
+              settings.browseFeed.value = value;
+              settings.popularScale.value = scale;
+              onPicked();
             },
           ),
+          body: (top, picking) => switch (feed) {
+            BrowseFeed.timeline => BrowseTimeline(top: top, dimmed: picking),
+            _ => BrowsePosts(
+              key: ValueKey(browseFeedTags(feed, scale)),
+              tags: browseFeedTags(feed, scale),
+              top: top,
+              dimmed: picking,
+            ),
+          },
         );
       },
     );
@@ -91,7 +62,7 @@ class BrowsePosts extends StatelessWidget {
   });
 
   final String tags;
-  final List<Widget> Function(Future<void> Function()? onRefresh) top;
+  final SliverTop top;
   final bool dimmed;
 
   @override
@@ -114,7 +85,7 @@ class BrowsePosts extends StatelessWidget {
 class BrowseTimeline extends StatelessWidget {
   const BrowseTimeline({super.key, required this.top, required this.dimmed});
 
-  final List<Widget> Function(Future<void> Function()? onRefresh) top;
+  final SliverTop top;
   final bool dimmed;
 
   @override

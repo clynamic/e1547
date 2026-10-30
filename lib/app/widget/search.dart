@@ -8,15 +8,8 @@ import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
-class SearchPage extends StatefulWidget {
+class SearchPage extends StatelessWidget {
   const SearchPage({super.key});
-
-  @override
-  State<SearchPage> createState() => _SearchPageState();
-}
-
-class _SearchPageState extends State<SearchPage> {
-  bool picking = false;
 
   @override
   Widget build(BuildContext context) {
@@ -36,41 +29,25 @@ class _SearchPageState extends State<SearchPage> {
           listenable: settings.searchKind,
           builder: (context, child) {
             final SearchKind kind = settings.searchKind.value;
-            Widget header() => PickerHeader(
-              label: kind.label,
-              picking: picking,
-              onToggle: () => setState(() => picking = !picking),
-            );
-            List<Widget> top(Future<void> Function()? onRefresh) => [
-              if (onRefresh != null)
-                SliverHexagonRefresh(
-                  onRefresh: onRefresh,
-                  headerExtent:
-                      pickerHeaderHeight + MediaQuery.paddingOf(context).top,
-                  header: header(),
-                )
-              else
-                SliverToBoxAdapter(child: header()),
-              SliverToBoxAdapter(
-                child: SearchKindPicker(
-                  kind: kind,
-                  picking: picking,
-                  onPick: (value) {
-                    settings.searchKind.value = value;
-                    setState(() => picking = false);
-                  },
-                ),
+            return PickerScaffold(
+              header: (picking, onToggle) => PickerHeader(
+                label: kind.label,
+                picking: picking,
+                onToggle: onToggle,
               ),
-            ];
-            return Scaffold(
-              body: GestureDetector(
-                onTap: picking ? () => setState(() => picking = false) : null,
-                child: switch (kind) {
-                  SearchKind.posts => PostResults(top: top, dimmed: picking),
-                  SearchKind.pools => SearchPools(top: top, dimmed: picking),
-                  SearchKind.sets => SearchSets(top: top, dimmed: picking),
+              picker: (picking, onPicked) => SearchKindPicker(
+                kind: kind,
+                picking: picking,
+                onPick: (value) {
+                  settings.searchKind.value = value;
+                  onPicked();
                 },
               ),
+              body: (top, picking) => switch (kind) {
+                SearchKind.posts => PostResults(top: top, dimmed: picking),
+                SearchKind.pools => SearchPools(top: top, dimmed: picking),
+                SearchKind.sets => SearchSets(top: top, dimmed: picking),
+              },
             );
           },
         ),

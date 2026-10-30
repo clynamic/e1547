@@ -94,6 +94,47 @@ class PickerHeader extends StatelessWidget {
   }
 }
 
+class PickerScaffold extends StatefulWidget {
+  const PickerScaffold({
+    super.key,
+    required this.header,
+    required this.picker,
+    required this.body,
+  });
+
+  final Widget Function(bool picking, VoidCallback onToggle) header;
+  final Widget Function(bool picking, VoidCallback onPicked) picker;
+  final Widget Function(SliverTop top, bool picking) body;
+
+  @override
+  State<PickerScaffold> createState() => _PickerScaffoldState();
+}
+
+class _PickerScaffoldState extends State<PickerScaffold> {
+  bool picking = false;
+
+  void toggle() => setState(() => picking = !picking);
+
+  void close() => setState(() => picking = false);
+
+  @override
+  Widget build(BuildContext context) {
+    List<Widget> top(Future<void> Function()? onRefresh) => [
+      SliverPickerHeader(
+        header: widget.header(picking, toggle),
+        onRefresh: onRefresh,
+      ),
+      SliverToBoxAdapter(child: widget.picker(picking, close)),
+    ];
+    return Scaffold(
+      body: GestureDetector(
+        onTap: picking ? close : null,
+        child: widget.body(top, picking),
+      ),
+    );
+  }
+}
+
 class PickerList extends StatelessWidget {
   const PickerList({super.key, required this.picking, required this.children});
 
