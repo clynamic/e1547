@@ -347,7 +347,7 @@ void main() {
     tester,
   ) async {
     final Post post = samplePost().copyWith(
-      description: List.filled(12, 'A line of the description.').join('\n'),
+      description: List.filled(30, 'A line of the description.').join('\n'),
     );
     await show(tester, PostDescription(post: post));
     final double preview = tester.getSize(find.byType(PostDescription)).height;
@@ -360,6 +360,24 @@ void main() {
       greaterThan(preview + 22 * 6),
     );
     expect(find.text('Show less'), findsOneWidget);
+  });
+
+  testWidgets('a long description is at its preview height from the start', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PostDescription(
+            post: samplePost().copyWith(
+              description: List.filled(30, 'A line').join('\n'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.getSize(find.byType(HeightLimit)).height, 22.0 * 15);
   });
 
   displayTest('the comments line reads the newest comment its filter allows', (
