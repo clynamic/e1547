@@ -127,12 +127,9 @@ class PostSetByline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => QueryBuilder(
-    query: context.watch<Client>().users.useGet(
-      id: set.creatorId,
-      vendored: true,
-    ),
+    query: context.watch<Client>().users.usePartial(id: set.creatorId),
     builder: (context, state) {
-      final User? user = state.data;
+      final PartialUser? user = state.data;
       return Text(
         [
           if (user != null) 'by ${user.name}',
@@ -305,7 +302,6 @@ class PostSetSuggestions extends StatelessWidget {
     Widget list(List<PostSet> sets) {
       final List<PostSet> shown = sets.take(searchSheetEntries).toList();
       if (shown.isEmpty) return const SizedBox.shrink();
-      prefetchCovers(client, shown.map((e) => e.postIds.firstOrNull));
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
         child: Column(

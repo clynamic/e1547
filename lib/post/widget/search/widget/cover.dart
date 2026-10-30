@@ -4,14 +4,6 @@ import 'package:e1547/query/query.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
-void prefetchCovers(Client client, Iterable<int?> ids) {
-  final List<int> missing = ids
-      .whereType<int>()
-      .where((id) => client.posts.postCache.get(id) == null)
-      .toList();
-  if (missing.isNotEmpty) client.posts.useByIds(ids: missing).fetch();
-}
-
 class PostCover extends StatelessWidget {
   const PostCover({
     super.key,
