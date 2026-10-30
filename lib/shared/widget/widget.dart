@@ -46,6 +46,8 @@ export 'scaffold.dart';
 export 'scroll.dart';
 export 'selection.dart';
 export 'share.dart';
+export 'sheet_panel.dart';
+export 'size_reporter.dart';
 export 'skeletons.dart';
 export 'snackbar.dart';
 export 'style.dart';
