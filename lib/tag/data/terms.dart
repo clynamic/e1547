@@ -144,7 +144,7 @@ String tagWithoutPrefix(String term) =>
 
 int? poolIdOf(String term) {
   final meta = splitMeta(term);
-  if (meta == null || meta.key != 'pool') return null;
+  if (meta == null || meta.name != 'pool') return null;
   return int.tryParse(meta.value);
 }
 

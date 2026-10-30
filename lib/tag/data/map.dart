@@ -2,10 +2,9 @@ import 'dart:collection';
 
 import 'package:collection/collection.dart';
 import 'package:e1547/tag/tag.dart';
-import 'package:petitparser/petitparser.dart';
 
 class TagMap extends MapBase<String, String> {
-  factory TagMap([String? tags]) => TagMap._(_parser.parse(tags ?? '').value);
+  factory TagMap([String? tags]) => TagMap._(parseTagNodes(tags ?? ''));
 
   factory TagMap.from([Map<String, Object?>? other]) =>
       TagMap.fromIterable(other?.entries ?? []);
@@ -26,8 +25,6 @@ class TagMap extends MapBase<String, String> {
       );
 
   TagMap._([List<TagNode>? entries]) : _entries = entries ?? [];
-
-  static final Parser<List<TagNode>> _parser = TagMapParserDefinition().build();
 
   final List<TagNode> _entries;
 

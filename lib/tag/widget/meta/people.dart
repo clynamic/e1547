@@ -13,12 +13,12 @@ class PeopleBuilder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final ({String key, String value})? current = controller.terms
+    final TagValue? current = controller.terms
         .where(_isPeople)
         .map(splitMeta)
         .firstOrNull;
     final PeopleRelation relation =
-        PeopleRelation.byKey(current?.key ?? '') ?? PeopleRelation.favorited;
+        PeopleRelation.byKey(current?.name ?? '') ?? PeopleRelation.favorited;
     final String? who = current?.value;
     final bool isMe = who != null && who == me;
 

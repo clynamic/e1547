@@ -15,7 +15,7 @@ class _CountsBuilderState extends State<CountsBuilder> {
   late CountKind kind =
       widget.controller.terms
           .map(splitMeta)
-          .map((e) => e == null ? null : CountKind.byKey(e.key))
+          .map((e) => e == null ? null : CountKind.byKey(e.name))
           .whereType<CountKind>()
           .firstOrNull ??
       CountKind.score;

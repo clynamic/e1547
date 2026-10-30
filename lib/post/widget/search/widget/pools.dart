@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 
 String? setNameOf(String term) {
   final meta = splitMeta(term);
-  if (meta == null || meta.key != 'set') return null;
+  if (meta == null || meta.name != 'set') return null;
   return meta.value;
 }
 
@@ -35,7 +35,7 @@ class _PoolSetBuilderState extends State<PoolSetBuilder> {
       widget.controller.terms.any((e) => setNameOf(e) != null);
 
   void _write(String key, String? term) =>
-      widget.controller.replaceWhere((e) => splitMeta(e)?.key == key, [?term]);
+      widget.controller.replaceWhere((e) => splitMeta(e)?.name == key, [?term]);
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

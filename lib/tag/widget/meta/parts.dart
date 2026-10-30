@@ -182,13 +182,13 @@ class MetaField extends StatelessWidget {
 
 bool isMetaKey(String term, Set<String> keys) {
   final meta = splitMeta(term);
-  return meta != null && keys.contains(meta.key);
+  return meta != null && keys.contains(meta.name);
 }
 
 String? metaValue(QueryFieldController controller, String key) => controller
     .terms
     .map(splitMeta)
-    .where((e) => e?.key == key)
+    .where((e) => e?.name == key)
     .firstOrNull
     ?.value;
 

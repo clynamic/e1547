@@ -2,6 +2,10 @@ import 'package:collection/collection.dart';
 import 'package:e1547/tag/tag.dart';
 import 'package:petitparser/petitparser.dart';
 
+final Parser<List<TagNode>> _tagNodes = TagMapParserDefinition().build();
+
+List<TagNode> parseTagNodes(String tags) => _tagNodes.parse(tags).value;
+
 class TagMapParserDefinition extends GrammarDefinition<List<TagNode>> {
   @override
   Parser<List<TagNode>> start() => ref0(

@@ -1,3 +1,4 @@
+import 'package:e1547/tag/tag.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -352,25 +353,16 @@ const Map<String, String> ratingNames = {
 final DateFormat metaDateFormat = DateFormat('yyyy-MM-dd');
 final DateFormat metaDateWords = DateFormat.MMMd();
 
-({String key, String value})? splitMeta(String term) {
-  final String body = term.startsWith('-') || term.startsWith('~')
-      ? term.substring(1)
-      : term;
-  final int colon = body.indexOf(':');
-  if (colon <= 0) return null;
-  return (key: body.substring(0, colon), value: body.substring(colon + 1));
+TagValue? splitMeta(String term) {
+  if (!term.contains(':')) return null;
+  final TagValue tag = TagValue.parse(tagWithoutPrefix(term));
+  return tag.name.isEmpty ? null : tag;
 }
 
-List<String> groupTerms(String term) {
-  if (!term.endsWith(')')) return const [];
-  final int open = term.indexOf('(');
-  if (open == -1 || open > 1) return const [];
-  return term
-      .substring(open + 1, term.length - 1)
-      .split(RegExp(r'\s+'))
-      .where((e) => e.isNotEmpty)
-      .toList();
-}
+List<String> groupTerms(String term) => switch (parseTagNodes(term)) {
+  [TagGroup(:final children)] => children.map((e) => e.toString()).toList(),
+  _ => const [],
+};
 
 MetaKind? metaKindOf(String term) {
   final List<String> group = groupTerms(term);
@@ -380,7 +372,7 @@ MetaKind? metaKindOf(String term) {
   }
   final meta = splitMeta(term);
   if (meta == null) return null;
-  return switch (meta.key) {
+  return switch (meta.name) {
     'date' => MetaKind.date,
     'score' || 'favcount' || 'comment_count' || 'tagcount' => MetaKind.counts,
     'order' => MetaKind.order,
@@ -443,10 +435,10 @@ String? metaWords(String term) {
   final meta = splitMeta(term);
   if (meta == null) return null;
   final String value = meta.value;
-  return switch (meta.key) {
+  return switch (meta.name) {
     'date' => dateWords(value),
     'score' || 'favcount' || 'comment_count' || 'tagcount' =>
-      '${CountKind.byKey(meta.key)!.label.toLowerCase()} '
+      '${CountKind.byKey(meta.name)!.label.toLowerCase()} '
           '${rangeWords(value)}',
     'order' => switch (MetaOrder.parse(value)) {
       (order: MetaOrder.random, lowest: _) => 'random order',
@@ -466,7 +458,7 @@ String? metaWords(String term) {
     'ratio' => ShapeOption.byValue(value)?.label.toLowerCase(),
     'filesize' => FileSizeOption.byValue(value)?.words,
     'fav' || 'votedup' || 'voteddown' || 'user' || 'commenter' || 'noter' =>
-      '${PeopleRelation.byKey(meta.key)!.words} '
+      '${PeopleRelation.byKey(meta.name)!.words} '
           '${value.replaceAll('_', ' ')}',
     'inpool' ||
     'hassource' ||
@@ -474,8 +466,8 @@ String? metaWords(String term) {
     'ischild' ||
     'isparent' ||
     'artverified' => switch (value.toLowerCase()) {
-      'true' => PostProperty.byKey(meta.key)!.yes,
-      'false' => PostProperty.byKey(meta.key)!.no,
+      'true' => PostProperty.byKey(meta.name)!.yes,
+      'false' => PostProperty.byKey(meta.name)!.no,
       _ => null,
     },
     'pool' => int.tryParse(value) == null ? value.replaceAll('_', ' ') : null,
@@ -624,11 +616,9 @@ String? fileTypeWords(List<String> types) {
 }
 
 String? groupWords(List<String> terms) {
-  final List<({String key, String value})?> metas = terms
-      .map((e) => splitMeta(e))
-      .toList();
+  final List<TagValue?> metas = terms.map((e) => splitMeta(e)).toList();
   if (metas.isEmpty || metas.any((e) => e == null)) return null;
-  if (metas.every((e) => e!.key == 'type' || e.key == 'filetype')) {
+  if (metas.every((e) => e!.name == 'type' || e.name == 'filetype')) {
     return fileTypeWords(metas.map((e) => e!.value).toList());
   }
   return null;
