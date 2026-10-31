@@ -68,13 +68,15 @@ class HiddenPostsSheet extends StatelessWidget {
                     spacing: 2,
                     children: [
                       Text(
-                        '${filter.blockedCount} of $total posts hidden',
+                        '${filter.blockedCount} of '
+                        '${countWords(total, 'post')} hidden',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontSize: 18,
                         ),
                       ),
                       Text(
-                        '${entries.length} blacklist lines matched this search',
+                        '${countWords(entries.length, 'blacklist line')} '
+                        'matched this search',
                         style: TextStyle(color: dimTextColor(context)),
                       ),
                     ],

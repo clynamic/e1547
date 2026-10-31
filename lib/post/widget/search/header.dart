@@ -1,5 +1,6 @@
 import 'package:e1547/client/client.dart';
 import 'package:e1547/follow/follow.dart';
+import 'package:e1547/pool/pool.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/shared/shared.dart';
@@ -82,11 +83,12 @@ class PostSearchTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final Client client = context.watch<Client>();
     final List<String> terms = postSearchTerms(tags);
-    Widget title(String text, [IconData? icon]) => Row(
+    final ThemeData theme = Theme.of(context);
+    Widget title(String text, [IconData? icon, Color? color]) => Row(
       spacing: 10,
       children: [
         if (icon != null)
-          Icon(icon, size: 26, color: Theme.of(context).colorScheme.primary),
+          Icon(icon, size: 26, color: color ?? theme.colorScheme.primary),
         Flexible(
           child: Text(
             text,
@@ -110,12 +112,42 @@ class PostSearchTitle extends StatelessWidget {
       );
     }
     final String query = TagMap(tags).toString();
+    final int? pool = terms.length == 1 ? poolIdOf(terms.single) : null;
     return QueryBuilder(
       query: client.follows.useAll(),
       builder: (context, state) {
         final Follow? follow = (state.data ?? const <Follow>[])
             .where((e) => TagMap(e.tags).toString() == query)
             .firstOrNull;
+        if (pool != null) {
+          return QueryBuilder(
+            query: client.pools.useGet(id: pool),
+            builder: (context, state) {
+              final Pool? value = state.data;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
+                children: [
+                  title(
+                    value == null ? 'pool #$pool' : tagToName(value.name),
+                    Icons.photo_library,
+                    TagCategory.general.colorFor(theme.brightness),
+                  ),
+                  if (value != null)
+                    Text(
+                      poolSubtitle(value),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: dimTextColor(context),
+                      ),
+                    )
+                  else
+                    const SkeletonLine(fontSize: 14, widthFactor: 0.4),
+                ],
+              );
+            },
+          );
+        }
         if (follow == null) return title('Search');
         return title(follow.name, follow.icon);
       },
@@ -144,51 +176,58 @@ class PostTagPanel extends StatelessWidget {
       builder: (context, previews) {
         final TagPreview? preview = previews.of(term);
         final TagCategory? category = TagCategory.byId(preview?.category);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
-              child: Row(
-                spacing: 8,
-                children: [
-                  Container(
-                    width: 2,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: tagMarkColor(theme, term, preview: preview),
-                      borderRadius: BorderRadius.circular(
-                        AppStyle.of(context).markRadius,
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: AppStyle.of(context).line),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 2),
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    Container(
+                      width: 2,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: tagMarkColor(theme, term, preview: preview),
+                        borderRadius: BorderRadius.circular(
+                          AppStyle.of(context).markRadius,
+                        ),
                       ),
                     ),
-                  ),
-                  Flexible(
-                    child: Text(
-                      metaWords(name) ?? name.replaceAll('_', ' '),
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                  ),
-                  if (preview?.postCount case final int count?
-                      when category != null)
-                    Text(
-                      '${category.name[0].toUpperCase()}'
-                      '${category.name.substring(1)} · '
-                      '${NumberFormat.compact().format(count)}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: dimTextColor(context),
+                    Flexible(
+                      child: Text(
+                        metaWords(name) ?? name.replaceAll('_', ' '),
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 14),
                       ),
                     ),
-                ],
+                    if (preview?.postCount case final int count?
+                        when category != null)
+                      Text(
+                        '${category.name[0].toUpperCase()}'
+                        '${category.name.substring(1)} · '
+                        '${NumberFormat.compact().format(count)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: dimTextColor(context),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            QueryChipActions(
-              term: term,
-              onChange: onChange,
-              onRemove: onRemove,
-            ),
-          ],
+              QueryChipActions(
+                term: term,
+                onChange: onChange,
+                onRemove: onRemove,
+              ),
+            ],
+          ),
         );
       },
     );

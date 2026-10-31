@@ -85,6 +85,7 @@ class _PostSearchSuggestionsState extends State<PostSearchSuggestions> {
                   label: tags,
                   meta: 'Recent',
                   icon: Icons.history,
+                  query: true,
                   onTap: () => onPick(tags),
                 ),
               );
@@ -96,6 +97,7 @@ class _PostSearchSuggestionsState extends State<PostSearchSuggestions> {
                     label: follow.tags,
                     meta: 'Saved',
                     icon: Icons.bookmark,
+                    query: true,
                     onTap: () => onPick(follow.tags),
                   ),
             ];
@@ -144,6 +146,7 @@ class SuggestionRow extends StatelessWidget {
     required this.onTap,
     this.stripe,
     this.icon,
+    this.query = false,
   });
 
   final String label;
@@ -151,6 +154,7 @@ class SuggestionRow extends StatelessWidget {
   final VoidCallback onTap;
   final Color? stripe;
   final IconData? icon;
+  final bool query;
 
   @override
   Widget build(BuildContext context) {
@@ -183,25 +187,31 @@ class SuggestionRow extends StatelessWidget {
                       ),
               ),
               Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      if (prefix.isNotEmpty)
+                child: query
+                    ? QueryLine(query: label)
+                    : Text.rich(
                         TextSpan(
-                          text: prefix,
-                          style: TextStyle(color: termPrefixColor(prefix)),
+                          children: [
+                            if (prefix.isNotEmpty)
+                              TextSpan(
+                                text: termPrefixLabel(prefix),
+                                style: TextStyle(
+                                  color: termPrefixColor(prefix),
+                                ),
+                              ),
+                            TextSpan(
+                              text: label
+                                  .substring(prefix.length)
+                                  .replaceAll('_', ' '),
+                            ),
+                          ],
                         ),
-                      TextSpan(
-                        text: label
-                            .substring(prefix.length)
-                            .replaceAll('_', ' '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontSize: 15,
+                        ),
                       ),
-                    ],
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15),
-                ),
               ),
               Text(
                 meta,

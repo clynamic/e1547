@@ -111,27 +111,22 @@ class SearchSheetTab extends StatelessWidget {
 }
 
 class SheetSearchButton extends StatelessWidget {
-  const SheetSearchButton({
-    super.key,
-    required this.typing,
-    required this.onTap,
-  });
+  const SheetSearchButton({super.key, required this.onTap});
 
-  final bool typing;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return SizedBox.square(
-      dimension: typing ? 44 : 48,
+      dimension: 44,
       child: Material(
         color: theme.colorScheme.secondary,
         borderRadius: BorderRadius.circular(AppStyle.of(context).largeRadius),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppStyle.of(context).largeRadius),
-          child: Icon(Icons.search, color: theme.colorScheme.onSecondary),
+          child: Icon(Icons.check, color: theme.colorScheme.onSecondary),
         ),
       ),
     );

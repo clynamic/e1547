@@ -5,6 +5,8 @@ final Color excludedTermColor = Colors.red.shade300;
 
 final Color anyOfTermColor = Colors.orange.shade300;
 
+String termPrefixLabel(String prefix) => prefix == '-' ? '\u2212' : prefix;
+
 Color? termPrefixColor(String prefix) => switch (prefix) {
   '-' => excludedTermColor,
   '~' => anyOfTermColor,

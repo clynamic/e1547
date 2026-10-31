@@ -180,7 +180,7 @@ class QueryChip extends StatelessWidget {
         children: [
           if (prefix.isNotEmpty)
             TextSpan(
-              text: prefix,
+              text: termPrefixLabel(prefix),
               style: TextStyle(color: termPrefixColor(prefix)),
             ),
           TextSpan(
@@ -276,22 +276,21 @@ class QueryChipActions extends StatelessWidget {
           spacing: 6,
           children: [
             QueryChipAction(
-              label: excluded ? 'Include' : 'Exclude',
-              icon: excluded
-                  ? Icons.add_circle_outline
-                  : Icons.remove_circle_outline,
+              label: 'Exclude',
+              icon: excluded ? Icons.check : Icons.remove,
+              active: excluded,
               onTap: () => onChange(excluded ? name : '-$name'),
             ),
             QueryChipAction(
               label: 'Any of',
-              icon: any ? Icons.check : Icons.alt_route,
+              icon: any ? Icons.check : Icons.keyboard_double_arrow_up,
               active: any,
               onTap: () => onChange(any ? name : '~$name'),
             ),
             if (!name.contains(':'))
               QueryChipAction(
                 label: 'Wiki',
-                icon: Icons.menu_book,
+                icon: Icons.info_outline,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (context) => WikiLoadingPage.title(name),
@@ -330,7 +329,7 @@ class QueryChipAction extends StatelessWidget {
     final Color color = dimTextColor(context, highTextOpacity);
     return Expanded(
       child: Material(
-        color: active ? color.withValues(alpha: 0.16) : theme.cardColor,
+        color: active ? color.withValues(alpha: 0.16) : wellColor(theme),
         borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         child: InkWell(
           onTap: onTap,

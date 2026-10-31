@@ -318,7 +318,7 @@ void main() {
 
       await tester.tap(find.text('Collections'));
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byType(SheetSearchButton));
       await env.settle(tester);
 
       expect(result.submitted, [

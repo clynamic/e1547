@@ -205,7 +205,6 @@ class _PostSearchSheetState extends State<PostSearchSheet> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final bool typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     final bool left = Handedness.of(context) == Handedness.left;
     final Color well = wellColor(theme);
     return ListenableBuilder(
@@ -292,7 +291,7 @@ class _PostSearchSheetState extends State<PostSearchSheet> {
                           },
                         ),
                         const Spacer(),
-                        SheetSearchButton(typing: typing, onTap: submit),
+                        SheetSearchButton(onTap: submit),
                       ],
                     );
                   },

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../_support/environment.dart';
 import '../../_support/fixtures.dart';
 import '../../_support/harness.dart';
+import '../../_support/pools.dart';
 
 void main() {
   late TestEnvironment env;
@@ -70,6 +71,21 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  displayTest('a pool search takes the pool name and its kind and size', (
+    tester,
+  ) async {
+    env.fake.state.pools
+      ..clear()
+      ..add(poolJson(30, 'river_story', posts: [1000, 1021, 1042]));
+
+    await show(tester, 'pool:30');
+
+    expect(tester.widgetList<Text>(title()).map((e) => e.data), [
+      'river story',
+      'Series · 3 pages',
+    ]);
   });
 
   displayTest('the header shows a chip per term and the hidden count last', (

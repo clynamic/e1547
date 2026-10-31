@@ -267,7 +267,7 @@ class QueryToken extends StatelessWidget {
         children: [
           if (prefix.isNotEmpty)
             TextSpan(
-              text: prefix,
+              text: termPrefixLabel(prefix),
               style: TextStyle(color: termPrefixColor(prefix)),
             ),
           if (pool != null)

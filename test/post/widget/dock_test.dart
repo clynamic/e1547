@@ -27,7 +27,7 @@ void main() {
       );
 
       expect(find.text('riolu', findRichText: true), findsOneWidget);
-      expect(find.text('-human', findRichText: true), findsOneWidget);
+      expect(find.text('\u2212human', findRichText: true), findsOneWidget);
       expect(find.text('~hi res', findRichText: true), findsOneWidget);
     });
 
@@ -104,7 +104,7 @@ void main() {
     ) async {
       final List<String> submitted = await openSheet(tester);
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byType(SheetSearchButton));
       await env.settle(tester);
 
       expect(submitted, ['riolu']);
@@ -224,7 +224,7 @@ void main() {
       await env.settle(tester);
       await tester.longPress(find.text('aura'));
       await env.settle(tester);
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byType(SheetSearchButton));
       await env.settle(tester);
 
       expect(submitted, ['riolu solo -aura']);
@@ -263,14 +263,32 @@ void main() {
       expect(find.text('Recent'), findsNothing);
     });
 
+    displayTest('typed recent searches read their tags with a mark', (
+      tester,
+    ) async {
+      await tester.runAsync(() => search('riolu tag_3', DateTime(2026, 10)));
+      await openSheet(tester);
+
+      await tester.enterText(find.byType(TextField), 'tag_3');
+      await env.settle(tester);
+
+      expect(
+        find.descendant(
+          of: find.widgetWithText(SuggestionRow, 'Recent'),
+          matching: find.byType(QueryToken),
+        ),
+        findsNWidgets(2),
+      );
+    });
+
     displayTest('a suggestion keeps the exclusion being typed', (tester) async {
       final List<String> submitted = await openSheet(tester);
 
       await tester.enterText(find.byType(TextField), '-tag_3');
       await env.settle(tester);
-      await tester.tap(find.text('-tag 37', findRichText: true));
+      await tester.tap(find.text('\u2212tag 37', findRichText: true));
       await env.settle(tester);
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byType(SheetSearchButton));
       await env.settle(tester);
 
       expect(submitted, ['riolu -tag_37']);
@@ -287,19 +305,25 @@ void main() {
       expect(find.text('Explicit'), findsOneWidget);
     });
 
-    displayTest('a tapped chip offers Exclude and turns into Include', (
+    displayTest('Exclude on a tapped chip shows as on and excludes it', (
       tester,
     ) async {
       final List<String> submitted = await openSheet(tester);
+      bool excludeOn() => tester
+          .widget<QueryChipAction>(
+            find.widgetWithText(QueryChipAction, 'Exclude'),
+          )
+          .active;
 
       await tester.tap(find.widgetWithText(QueryChip, 'riolu'));
       await env.settle(tester);
+      expect(excludeOn(), isFalse);
       await tester.tap(find.text('Exclude'));
       await env.settle(tester);
 
-      expect(find.text('Include'), findsOneWidget);
+      expect(excludeOn(), isTrue);
 
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byType(SheetSearchButton));
       await env.settle(tester);
 
       expect(submitted, ['-riolu']);
@@ -312,7 +336,7 @@ void main() {
       await env.settle(tester);
       await tester.tap(find.text('Remove'));
       await env.settle(tester);
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byType(SheetSearchButton));
       await env.settle(tester);
 
       expect(submitted, ['']);
@@ -333,7 +357,7 @@ void main() {
 
       await tester.tap(find.text('tag 37', findRichText: true));
       await env.settle(tester);
-      await tester.tap(find.byIcon(Icons.search));
+      await tester.tap(find.byType(SheetSearchButton));
       await env.settle(tester);
 
       expect(submitted, ['riolu tag_37']);
@@ -441,7 +465,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'solo ');
       await env.settle(tester);
-      await tester.tap(find.byIcon(Icons.search).last);
+      await tester.tap(find.byType(SheetSearchButton).last);
       await env.settle(tester);
 
       expect(
@@ -454,7 +478,7 @@ void main() {
     displayTest('committing the same search stays on the page', (tester) async {
       await openFromPage(tester);
 
-      await tester.tap(find.byIcon(Icons.search).last);
+      await tester.tap(find.byType(SheetSearchButton).last);
       await env.settle(tester);
 
       expect(find.byType(PostsPage), findsNothing);
@@ -526,7 +550,7 @@ void main() {
       expect(find.text('river story'), findsNothing);
       await tester.tap(find.text('river sketches'));
       await env.settle(tester);
-      await tester.tap(find.byIcon(Icons.search).last);
+      await tester.tap(find.byType(SheetSearchButton).last);
       await env.settle(tester);
 
       expect(submitted, ['riolu pool:41']);
@@ -580,7 +604,7 @@ void main() {
       await env.settle(tester);
       await tester.tap(find.text('wallpapers'));
       await env.settle(tester);
-      await tester.tap(find.byIcon(Icons.search).last);
+      await tester.tap(find.byType(SheetSearchButton).last);
       await env.settle(tester);
 
       expect(submitted, ['riolu set:wallpapers']);

@@ -222,7 +222,7 @@ class PostResultsHidden extends StatelessWidget {
     final BorderSide line = BorderSide(color: AppStyle.of(context).line);
     return ResultsMessage(
       icon: Icon(Icons.block, size: 28, color: Colors.red.shade300),
-      title: '$hidden posts hidden',
+      title: '${countWords(hidden, 'post')} hidden',
       body: 'Your blacklist hides the posts on this page.',
       details: [
         DecoratedBox(
@@ -257,7 +257,7 @@ class PostResultsHidden extends StatelessWidget {
         ),
       ],
       action: ResultsButton(
-        label: 'Show $hidden posts',
+        label: 'Show ${countWords(hidden, 'post')}',
         onPressed: () => filter.denying = false,
       ),
     );

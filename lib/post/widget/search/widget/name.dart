@@ -70,7 +70,6 @@ class _NameSearchSheetState<P> extends State<NameSearchSheet<P>> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final bool typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     final bool left = Handedness.of(context) == Handedness.left;
     final Color well = wellColor(theme);
     return ListenableBuilder(
@@ -101,7 +100,7 @@ class _NameSearchSheetState<P> extends State<NameSearchSheet<P>> {
                     tooltip: 'Filters',
                   ),
                   const Spacer(),
-                  SheetSearchButton(typing: typing, onTap: submit),
+                  SheetSearchButton(onTap: submit),
                 ],
               ),
             ),
