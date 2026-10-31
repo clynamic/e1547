@@ -149,6 +149,14 @@ extension PostQuerying on PostClient {
     final QueryMap query = {'tags': 'parent:$id order:id'};
     final List<int> children =
         postCache.get(id)?.relationships.children ?? const [];
+    final List<Post?> cached = [
+      for (final int child in children) postCache.get(child),
+    ];
+    final List<int> shown = [
+      for (final Post? child in cached)
+        if (child != null && !child.isDeleted) child.id,
+    ];
+    final bool primed = !cached.contains(null) && shown.isNotEmpty;
     return InfiniteQuery<List<int>, int>(
       cache: queryCache,
       key: [...queryKey, query],
@@ -160,6 +168,7 @@ extension PostQuerying on PostClient {
         return state.nextPage;
       },
       config: pagedIdConfig(),
+      initialData: primed ? InfiniteQueryData(pages: [shown], args: [1]) : null,
       queryFn: (page) => this
           .page(page: page, limit: maxPageLimit, query: query)
           .then(postCache.savePage),

@@ -176,20 +176,17 @@ void main() {
           },
         },
     ]);
-    return show(
-      tester,
-      PostFamilySection(
-        post: samplePost(
-          id: 30,
-          relationships: const Relationships(
-            parentId: null,
-            hasChildren: true,
-            hasActiveChildren: true,
-            children: [31, 32, 33],
-          ),
-        ),
+    final Post parent = samplePost(
+      id: 30,
+      relationships: const Relationships(
+        parentId: null,
+        hasChildren: true,
+        hasActiveChildren: true,
+        children: [31, 32, 33],
       ),
     );
+    env.client.posts.postCache.set(parent);
+    return show(tester, PostFamilySection(post: parent));
   }
 
   Future<void> openChild(WidgetTester tester, int id) async {
@@ -216,6 +213,44 @@ void main() {
     await tester.fling(find.byType(PostDetail), const Offset(600, 0), 2000);
     await env.settle(tester, animating: true);
     expect(shownPost(tester), 31);
+  });
+
+  displayTest('a child of a cached family opens without waiting', (
+    tester,
+  ) async {
+    await showFamily(tester);
+
+    await tester.tap(
+      find.byWidgetPredicate((e) => e is PostThumbnail && e.id == 32),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(shownPost(tester), 32);
+    await env.settle(tester, animating: true);
+  });
+
+  displayTest('the last child ends the gallery', (tester) async {
+    await showFamily(tester);
+    await openChild(tester, 33);
+
+    await tester.fling(
+      find.byType(PostDetail).first,
+      const Offset(-600, 0),
+      2000,
+    );
+    await env.settle(tester, animating: true);
+
+    expect(shownPost(tester), 33);
+    expect(
+      tester
+          .getTopLeft(
+            find.byWidgetPredicate((e) => e is PostDetail && e.post.id == 33),
+          )
+          .dx
+          .abs(),
+      lessThan(2),
+    );
   });
 
   displayTest('a child the search leaves out opens alone', (tester) async {
