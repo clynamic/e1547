@@ -106,6 +106,31 @@ void main() {
     );
   });
 
+  displayTest('covers shown together load in one request', (tester) async {
+    final List<int> ids = [
+      for (final Map<String, Object?> post in env.fake.state.posts.take(3))
+        post['id']! as int,
+    ];
+
+    await show(
+      tester,
+      Row(
+        children: [
+          for (final int id in ids)
+            SizedBox.square(dimension: 64, child: PostCover(id: id)),
+        ],
+      ),
+    );
+
+    expect(
+      env.fake.requests
+          .where((e) => e.path == '/posts.json')
+          .map((e) => e.query['tags']),
+      ['id:${ids.join(',')} status:any'],
+    );
+    expect(find.byType(PostImageWidget), findsNWidgets(3));
+  });
+
   Future<List<Rect>> showSkeleton(
     WidgetTester tester,
     GridQuilt stagger,

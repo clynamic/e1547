@@ -490,6 +490,20 @@ void main() {
     },
   );
 
+  displayTest('comment avatars ask for their users in one request', (
+    tester,
+  ) async {
+    await show(tester, PostCommentsSection(post: commentedPost(4)));
+
+    final List<String?> asked = env.fake.requests
+        .where((e) => e.path == '/users.json')
+        .map((e) => e.query['search[id]'])
+        .toList();
+
+    expect(asked, hasLength(1));
+    expect(asked.single!.split(',').toSet(), {'101', '102', '103', '104'});
+  });
+
   displayTest('a post with five comments or fewer shows them all, no link', (
     tester,
   ) async {
