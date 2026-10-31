@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:e1547/shared/shared.dart';
@@ -13,6 +14,29 @@ const double largeTitleMarkSize = 80;
 const double largeTitleBarMarkSize = 28;
 const double largeTitleMarkGap = 12;
 const double largeTitleBarMarkGap = 10;
+
+const int largeTitleMaxLines = 2;
+
+const TextStyle largeTitleOpenStyle = TextStyle(
+  fontSize: largeTitleExpandedFontSize,
+  height: 40 / largeTitleExpandedFontSize,
+  fontWeight: FontWeight.w400,
+);
+
+bool largeTitleWraps(BuildContext context, String title, double width) {
+  final TextPainter painter = TextPainter(
+    text: TextSpan(
+      text: title,
+      style: DefaultTextStyle.of(context).style.merge(largeTitleOpenStyle),
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout(maxWidth: width);
+  final bool wraps = painter.didExceedMaxLines;
+  painter.dispose();
+  return wraps;
+}
 
 double largeTitleScale(double collapsed) => lerpDouble(
   largeTitleExpandedFontSize / largeTitleBarFontSize,
@@ -146,12 +170,20 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
     bool overlapsContent,
   ) => _title(context, shrinkOffset);
 
+  Widget _arrive(Widget child) =>
+      background == null ? child : ArrivalFade(child: child);
+
   Widget _title(BuildContext context, double shrinkOffset) {
     final ThemeData theme = Theme.of(context);
     final double range = maxExtent - minExtent;
     final double collapsed = range <= 0
         ? 1
         : (shrinkOffset / range).clamp(0, 1);
+    final bool wraps = largeTitleWraps(
+      context,
+      title,
+      MediaQuery.sizeOf(context).width - 48,
+    );
     return ColoredBox(
       color: theme.scaffoldBackgroundColor,
       child: DecoratedBox(
@@ -175,19 +207,21 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
                   fit: StackFit.expand,
                   children: [
                     ClipRect(child: background),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            theme.scaffoldBackgroundColor.withValues(
-                              alpha: 0.35,
-                            ),
-                            theme.scaffoldBackgroundColor.withValues(
-                              alpha: 0.92,
-                            ),
-                          ],
+                    ArrivalFade(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              theme.scaffoldBackgroundColor.withValues(
+                                alpha: 0.35,
+                              ),
+                              theme.scaffoldBackgroundColor.withValues(
+                                alpha: 0.92,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -196,6 +230,7 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
               ),
             CustomMultiChildLayout(
               delegate: _LargeTitleLayout(
+                wraps: wraps,
                 collapsed: collapsed,
                 shrink: shrinkOffset,
                 top: top,
@@ -203,21 +238,42 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
                 leading: back ? largeTitleBackSpace : 16,
               ),
               children: [
+                if (wraps)
+                  LayoutId(
+                    id: _LargeTitleSlot.open,
+                    child: _arrive(
+                      Opacity(
+                        opacity: (1 - collapsed * 2).clamp(0, 1),
+                        child: Text(
+                          title,
+                          maxLines: largeTitleMaxLines,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: largeTitleOpenStyle,
+                        ),
+                      ),
+                    ),
+                  ),
                 LayoutId(
                   id: _LargeTitleSlot.title,
-                  child: Transform.scale(
-                    scale: largeTitleScale(collapsed),
-                    alignment: Alignment.topLeft,
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: largeTitleBarFontSize,
-                        fontWeight: FontWeight.lerp(
-                          FontWeight.w400,
-                          FontWeight.w500,
-                          collapsed,
+                  child: _arrive(
+                    Transform.scale(
+                      scale: wraps ? 1 : largeTitleScale(collapsed),
+                      alignment: Alignment.topLeft,
+                      child: Opacity(
+                        opacity: wraps ? (collapsed * 2 - 1).clamp(0, 1) : 1,
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: largeTitleBarFontSize,
+                            fontWeight: FontWeight.lerp(
+                              FontWeight.w400,
+                              FontWeight.w500,
+                              collapsed,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -226,32 +282,36 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
                 if (mark case final mark?)
                   LayoutId(
                     id: _LargeTitleSlot.mark,
-                    child: Transform.scale(
-                      scale: lerpDouble(
-                        1,
-                        largeTitleBarMarkSize / largeTitleMarkSize,
-                        collapsed,
-                      ),
-                      alignment: Alignment.topLeft,
-                      child: SizedBox.square(
-                        dimension: largeTitleMarkSize,
-                        child: mark,
+                    child: _arrive(
+                      Transform.scale(
+                        scale: lerpDouble(
+                          1,
+                          largeTitleBarMarkSize / largeTitleMarkSize,
+                          collapsed,
+                        ),
+                        alignment: Alignment.topLeft,
+                        child: SizedBox.square(
+                          dimension: largeTitleMarkSize,
+                          child: mark,
+                        ),
                       ),
                     ),
                   ),
                 if (subtitle case final subtitle?)
                   LayoutId(
                     id: _LargeTitleSlot.subtitle,
-                    child: Opacity(
-                      opacity: (1 - collapsed * 2).clamp(0, 1),
-                      child: DefaultTextStyle.merge(
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 15,
-                          height: 21 / 15,
-                          color: dimTextColor(context),
+                    child: _arrive(
+                      Opacity(
+                        opacity: (1 - collapsed * 5).clamp(0, 1),
+                        child: DefaultTextStyle.merge(
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 15,
+                            height: 21 / 15,
+                            color: dimTextColor(context),
+                          ),
+                          child: subtitle,
                         ),
-                        child: subtitle,
                       ),
                     ),
                   ),
@@ -259,12 +319,16 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
                   id: _LargeTitleSlot.row,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Row(children: [if (back) const BackButton()]),
+                  ),
+                ),
+                LayoutId(
+                  id: _LargeTitleSlot.actions,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 4),
                     child: Row(
-                      children: [
-                        if (back) const BackButton(),
-                        const Spacer(),
-                        ...actions,
-                      ],
+                      mainAxisSize: MainAxisSize.min,
+                      children: actions,
                     ),
                   ),
                 ),
@@ -280,10 +344,11 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(covariant _LargeTitleDelegate oldDelegate) => true;
 }
 
-enum _LargeTitleSlot { mark, title, subtitle, row }
+enum _LargeTitleSlot { mark, open, title, subtitle, row, actions }
 
 class _LargeTitleLayout extends MultiChildLayoutDelegate {
   _LargeTitleLayout({
+    required this.wraps,
     required this.collapsed,
     required this.shrink,
     required this.top,
@@ -291,6 +356,7 @@ class _LargeTitleLayout extends MultiChildLayoutDelegate {
     required this.leading,
   });
 
+  final bool wraps;
   final double collapsed;
   final double shrink;
   final double top;
@@ -302,10 +368,35 @@ class _LargeTitleLayout extends MultiChildLayoutDelegate {
     final double width = size.width;
     final double wide = largeTitleScale(0);
     final double scale = largeTitleScale(collapsed);
+    final Size actions = layoutChild(
+      _LargeTitleSlot.actions,
+      BoxConstraints(
+        maxWidth: width,
+        minHeight: largeTitleFootHeight,
+        maxHeight: largeTitleFootHeight,
+      ),
+    );
+    final double start =
+        leading +
+        (hasChild(_LargeTitleSlot.mark)
+            ? largeTitleBarMarkSize + largeTitleBarMarkGap
+            : 0);
+    final double beside = math.max(
+      0,
+      width - start - (actions.width > 0 ? actions.width + 8 : 16),
+    );
     final Size title = layoutChild(
       _LargeTitleSlot.title,
-      BoxConstraints(maxWidth: (width - 48) / wide),
+      BoxConstraints(
+        maxWidth: wraps ? beside : math.min((width - 48) / wide, beside),
+      ),
     );
+    final Size open = wraps
+        ? layoutChild(
+            _LargeTitleSlot.open,
+            BoxConstraints(maxWidth: width - 48),
+          )
+        : Size(title.width * wide, title.height * wide);
     final Size subtitle = hasChild(_LargeTitleSlot.subtitle)
         ? layoutChild(
             _LargeTitleSlot.subtitle,
@@ -330,7 +421,7 @@ class _LargeTitleLayout extends MultiChildLayoutDelegate {
     final double zoneBottom = expanded - largeTitleFootHeight;
     final double pair =
         markSpace +
-        title.height * wide +
+        open.height +
         (subtitle.height > 0 ? 8 + subtitle.height : 0);
     final double pairTop = (zoneTop + zoneBottom) / 2 - pair / 2 - shrink;
     final double barCenter = size.height - largeTitleBarHeight / 2;
@@ -345,37 +436,42 @@ class _LargeTitleLayout extends MultiChildLayoutDelegate {
         Offset.lerp(markOpen, markClosed, collapsed)!,
       );
     }
-    final Offset open = Offset(
-      (width - title.width * wide) / 2,
-      pairTop + markSpace,
-    );
+    final Offset opened = Offset((width - open.width) / 2, pairTop + markSpace);
+    if (wraps) positionChild(_LargeTitleSlot.open, opened);
     final Offset closed = Offset(
       leading + (marked ? largeTitleBarMarkSize + largeTitleBarMarkGap : 0),
       barCenter - title.height / 2,
     );
-    positionChild(_LargeTitleSlot.title, Offset.lerp(open, closed, collapsed)!);
+    positionChild(
+      _LargeTitleSlot.title,
+      wraps ? closed : Offset.lerp(opened, closed, collapsed)!,
+    );
     if (hasChild(_LargeTitleSlot.subtitle)) {
       positionChild(
         _LargeTitleSlot.subtitle,
         Offset(
           (width - subtitle.width) / 2,
-          pairTop + markSpace + title.height * scale + 8,
+          pairTop +
+              markSpace +
+              (wraps ? open.height : title.height * scale) +
+              8,
         ),
       );
     }
-    positionChild(
-      _LargeTitleSlot.row,
-      Offset(
-        0,
+    final double rowTop =
         size.height -
-            row.height -
-            collapsed * (largeTitleBarHeight - largeTitleFootHeight) / 2,
-      ),
+        row.height -
+        collapsed * (largeTitleBarHeight - largeTitleFootHeight) / 2;
+    positionChild(_LargeTitleSlot.row, Offset(0, rowTop));
+    positionChild(
+      _LargeTitleSlot.actions,
+      Offset(width - actions.width, rowTop),
     );
   }
 
   @override
   bool shouldRelayout(_LargeTitleLayout oldDelegate) =>
+      wraps != oldDelegate.wraps ||
       collapsed != oldDelegate.collapsed ||
       shrink != oldDelegate.shrink ||
       top != oldDelegate.top ||

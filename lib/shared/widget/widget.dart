@@ -2,6 +2,7 @@ export 'action.dart';
 export 'animation.dart';
 export 'app_sheet.dart';
 export 'appbar.dart';
+export 'arrival_fade.dart';
 export 'autocomplete.dart';
 export 'bubble.dart';
 export 'button.dart';

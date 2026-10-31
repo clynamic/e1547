@@ -192,6 +192,120 @@ void main() {
     );
   }
 
+  testWidgets('a long title wraps in the area and takes one line in the bar', (
+    tester,
+  ) async {
+    const String title =
+        'Privacy and security for every account kept on this device';
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LargeTitleScrollView(
+            title: title,
+            slivers: [
+              SliverList.list(
+                children: [
+                  for (int i = 0; i < 40; i++)
+                    SizedBox(height: 100, child: Text('row $i')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final ScrollPosition position = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position;
+    final double width =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    final Finder open = find.byWidgetPredicate(
+      (e) => e is Text && e.data == title && e.textAlign == TextAlign.center,
+    );
+    final Finder bar = find.byWidgetPredicate(
+      (e) => e is Text && e.data == title && e.textAlign != TextAlign.center,
+    );
+    double opacity(Finder text) => tester
+        .widget<Opacity>(
+          find.ancestor(of: text, matching: find.byType(Opacity)).first,
+        )
+        .opacity;
+
+    final Rect wrapped = tester.getRect(open);
+    expect(wrapped.height, closeTo(2 * 40, 1));
+    expect(wrapped.left, greaterThanOrEqualTo(24));
+    expect(wrapped.right, lessThanOrEqualTo(width - 24));
+    expect(opacity(open), 1);
+    expect(opacity(bar), 0);
+
+    final double range = largeTitleRange(tester.element(open));
+    final double expanded = largeTitleExpanded(tester.element(open));
+    position.jumpTo(range * 0.75);
+    await tester.pump();
+
+    expect(
+      tester.getRect(bar).center.dy,
+      closeTo(expanded - range * 0.75 - largeTitleBarHeight / 2, 1),
+    );
+
+    position.jumpTo(range);
+    await tester.pump();
+
+    final Rect line = tester.getRect(bar);
+    expect(line.height, lessThan(30));
+    expect(line.center.dy, closeTo(largeTitleBarHeight / 2, 1));
+    expect(opacity(open), 0);
+    expect(opacity(bar), 1);
+  });
+
+  testWidgets('a title in the bar ends before the actions', (tester) async {
+    tester.view.physicalSize =
+        const Size(390, 844) * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
+    const String long =
+        'Thumbnails not loading on pool pages after the last update of the '
+        'script, on every pool with more than eighty pages';
+    for (final String title in ['Forum', long]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LargeTitleScrollView(
+              title: title,
+              actions: [
+                TextButton(onPressed: () {}, child: const Text('Oldest first')),
+                TextButton(onPressed: () {}, child: const Text('Reply')),
+              ],
+              slivers: [
+                SliverList.list(
+                  children: [
+                    for (int i = 0; i < 40; i++)
+                      SizedBox(height: 100, child: Text('row $i')),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final Finder bar = find.byWidgetPredicate(
+        (e) => e is Text && e.data == title && e.textAlign != TextAlign.center,
+      );
+      tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .jumpTo(largeTitleRange(tester.element(bar)));
+      await tester.pump();
+
+      expect(
+        tester.getRect(bar).right,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.widgetWithText(TextButton, 'Oldest first')).dx,
+        ),
+        reason: title,
+      );
+    }
+  });
+
   testWidgets('the title reads regular in the area and medium in the bar', (
     tester,
   ) async {
@@ -451,5 +565,105 @@ void main() {
     expect(overscrolled, isTrue);
     expect(shown, isFalse);
     expect(refreshes, 0);
+  });
+
+  testWidgets('the shade and the title fade in once the page has arrived', (
+    tester,
+  ) async {
+    final GlobalKey<NavigatorState> navigator = GlobalKey();
+    await tester.pumpWidget(
+      MaterialApp(navigatorKey: navigator, home: const SizedBox()),
+    );
+    navigator.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (context) => const Scaffold(
+          body: LargeTitleScrollView(
+            title: 'Page',
+            background: ColoredBox(color: Colors.red),
+            slivers: [],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    double title() => tester
+        .widget<FadeTransition>(
+          find
+              .descendant(
+                of: find.ancestor(
+                  of: find.text('Page'),
+                  matching: find.byType(ArrivalFade),
+                ),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+
+    double shade() => tester
+        .widget<FadeTransition>(
+          find
+              .ancestor(
+                of: find.byWidgetPredicate(
+                  (e) =>
+                      e is DecoratedBox &&
+                      e.decoration is BoxDecoration &&
+                      (e.decoration as BoxDecoration).gradient != null,
+                ),
+                matching: find.byType(FadeTransition),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+
+    expect(title(), 0);
+    expect(shade(), 0);
+
+    await tester.pumpAndSettle();
+
+    expect(title(), 1);
+    expect(shade(), 1);
+  });
+
+  testWidgets('the subtitle is gone a fifth of the way into the collapse', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LargeTitleScrollView(
+            title: 'Page',
+            subtitle: const Text('line'),
+            slivers: [
+              SliverList.list(
+                children: [
+                  for (int i = 0; i < 40; i++) const SizedBox(height: 100),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final ScrollPosition position = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position;
+    final double range = largeTitleRange(tester.element(find.text('Page')));
+    double shown() => tester
+        .widget<Opacity>(
+          find.ancestor(of: find.text('line'), matching: find.byType(Opacity)),
+        )
+        .opacity;
+
+    position.jumpTo(range * 0.1);
+    await tester.pump();
+    expect(shown(), greaterThan(0));
+
+    position.jumpTo(range * 0.2);
+    await tester.pump();
+    expect(shown(), 0);
   });
 }
