@@ -27,12 +27,14 @@ class LargeTitleScrollView extends StatelessWidget {
     required this.slivers,
     this.subtitle,
     this.mark,
+    this.background,
     this.actions = const [],
   });
 
   final String title;
   final Widget? subtitle;
   final Widget? mark;
+  final Widget? background;
   final List<Widget> actions;
   final List<Widget> slivers;
 
@@ -49,6 +51,7 @@ class LargeTitleScrollView extends StatelessWidget {
           title: title,
           subtitle: subtitle,
           mark: mark,
+          background: background,
           back: ModalRoute.of(context)?.impliesAppBarDismissal ?? false,
           actions: actions,
         ),
@@ -120,6 +123,7 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
     required this.title,
     required this.subtitle,
     required this.mark,
+    required this.background,
     required this.back,
     required this.actions,
   });
@@ -129,6 +133,7 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
   final String title;
   final Widget? subtitle;
   final Widget? mark;
+  final Widget? background;
   final bool back;
   final List<Widget> actions;
 
@@ -162,79 +167,110 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
             ),
           ),
         ),
-        child: CustomMultiChildLayout(
-          delegate: _LargeTitleLayout(
-            collapsed: collapsed,
-            shrink: shrinkOffset,
-            top: top,
-            expanded: maxExtent,
-            leading: back ? largeTitleBackSpace : 16,
-          ),
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            LayoutId(
-              id: _LargeTitleSlot.title,
-              child: Transform.scale(
-                scale: largeTitleScale(collapsed),
-                alignment: Alignment.topLeft,
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: largeTitleBarFontSize,
-                    fontWeight: FontWeight.lerp(
-                      FontWeight.w400,
-                      FontWeight.w500,
-                      collapsed,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (mark case final mark?)
-              LayoutId(
-                id: _LargeTitleSlot.mark,
-                child: Transform.scale(
-                  scale: lerpDouble(
-                    1,
-                    largeTitleBarMarkSize / largeTitleMarkSize,
-                    collapsed,
-                  ),
-                  alignment: Alignment.topLeft,
-                  child: SizedBox.square(
-                    dimension: largeTitleMarkSize,
-                    child: mark,
-                  ),
-                ),
-              ),
-            if (subtitle case final subtitle?)
-              LayoutId(
-                id: _LargeTitleSlot.subtitle,
-                child: Opacity(
-                  opacity: (1 - collapsed * 2).clamp(0, 1),
-                  child: DefaultTextStyle.merge(
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 21 / 15,
-                      color: dimTextColor(context),
-                    ),
-                    child: subtitle,
-                  ),
-                ),
-              ),
-            LayoutId(
-              id: _LargeTitleSlot.row,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Row(
+            if (background case final background?)
+              Opacity(
+                opacity: 1 - collapsed,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    if (back) const BackButton(),
-                    const Spacer(),
-                    ...actions,
+                    ClipRect(child: background),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            theme.scaffoldBackgroundColor.withValues(
+                              alpha: 0.35,
+                            ),
+                            theme.scaffoldBackgroundColor.withValues(
+                              alpha: 0.92,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
+            CustomMultiChildLayout(
+              delegate: _LargeTitleLayout(
+                collapsed: collapsed,
+                shrink: shrinkOffset,
+                top: top,
+                expanded: maxExtent,
+                leading: back ? largeTitleBackSpace : 16,
+              ),
+              children: [
+                LayoutId(
+                  id: _LargeTitleSlot.title,
+                  child: Transform.scale(
+                    scale: largeTitleScale(collapsed),
+                    alignment: Alignment.topLeft,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: largeTitleBarFontSize,
+                        fontWeight: FontWeight.lerp(
+                          FontWeight.w400,
+                          FontWeight.w500,
+                          collapsed,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (mark case final mark?)
+                  LayoutId(
+                    id: _LargeTitleSlot.mark,
+                    child: Transform.scale(
+                      scale: lerpDouble(
+                        1,
+                        largeTitleBarMarkSize / largeTitleMarkSize,
+                        collapsed,
+                      ),
+                      alignment: Alignment.topLeft,
+                      child: SizedBox.square(
+                        dimension: largeTitleMarkSize,
+                        child: mark,
+                      ),
+                    ),
+                  ),
+                if (subtitle case final subtitle?)
+                  LayoutId(
+                    id: _LargeTitleSlot.subtitle,
+                    child: Opacity(
+                      opacity: (1 - collapsed * 2).clamp(0, 1),
+                      child: DefaultTextStyle.merge(
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 15,
+                          height: 21 / 15,
+                          color: dimTextColor(context),
+                        ),
+                        child: subtitle,
+                      ),
+                    ),
+                  ),
+                LayoutId(
+                  id: _LargeTitleSlot.row,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Row(
+                      children: [
+                        if (back) const BackButton(),
+                        const Spacer(),
+                        ...actions,
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

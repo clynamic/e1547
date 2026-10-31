@@ -264,6 +264,51 @@ void main() {
     expect(mark().center.dy, closeTo(largeTitleBarHeight / 2, 1));
   });
 
+  testWidgets('a background fills the title area and fades as it collapses', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LargeTitleScrollView(
+            title: 'Page',
+            background: const ColoredBox(key: Key('bg'), color: Colors.red),
+            slivers: [
+              SliverList.list(
+                children: [
+                  for (int i = 0; i < 40; i++) const SizedBox(height: 100),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final Size screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    double shown() => tester
+        .widget<Opacity>(
+          find.ancestor(
+            of: find.byKey(const Key('bg')),
+            matching: find.byType(Opacity),
+          ),
+        )
+        .opacity;
+
+    expect(
+      tester.getRect(find.byKey(const Key('bg'))),
+      Rect.fromLTWH(0, 0, screen.width, screen.height * largeTitleShare),
+    );
+    expect(shown(), 1);
+
+    tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position
+        .jumpTo(largeTitleRange(tester.element(find.text('Page'))));
+    await tester.pump();
+
+    expect(shown(), 0);
+  });
+
   testWidgets('only a page with one beneath it offers Back', (tester) async {
     final GlobalKey<NavigatorState> navigator = GlobalKey();
     Widget page(String title) => Scaffold(
