@@ -1,0 +1,254 @@
+import 'package:e1547/shared/shared.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  Future<ScrollPosition> pumpPage(WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LargeTitleScrollView(
+            title: 'Page',
+            slivers: [
+              SliverList.list(
+                children: [
+                  for (int i = 0; i < 40; i++)
+                    SizedBox(height: 100, child: Text('row $i')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return tester.state<ScrollableState>(find.byType(Scrollable)).position;
+  }
+
+  testWidgets('a large title snaps to whichever state is nearer', (
+    tester,
+  ) async {
+    final ScrollPosition position = await pumpPage(tester);
+    final double range = largeTitleRange(tester.element(find.text('row 0')));
+
+    await tester.drag(find.text('row 0'), Offset(0, -range / 3));
+    await tester.pumpAndSettle();
+    expect(position.pixels, 0);
+
+    await tester.drag(find.text('row 0'), Offset(0, -range * 2 / 3));
+    await tester.pumpAndSettle();
+    expect(position.pixels, range);
+  });
+
+  test(
+    'a release in the title area springs to the state its fling stops nearer',
+    () {
+      double range() => 200;
+      const ScrollPhysics free = ClampingScrollPhysics();
+      final ScrollPhysics snap = LargeTitleSnapPhysics(
+        range: range,
+        parent: free,
+      );
+      ScrollMetrics at(double pixels) => FixedScrollMetrics(
+        minScrollExtent: 0,
+        maxScrollExtent: 4000,
+        pixels: pixels,
+        viewportDimension: 800,
+        axisDirection: AxisDirection.down,
+        devicePixelRatio: 1,
+      );
+      double rest(ScrollPhysics physics, double pixels, double velocity) =>
+          physics.createBallisticSimulation(at(pixels), velocity)!.x(10);
+
+      expect(rest(free, 40, 800), lessThan(range()));
+      expect(rest(free, 40, 800), greaterThan(range() / 2));
+      expect(rest(snap, 40, 800), range());
+      expect(rest(snap, 160, -800), 0);
+      expect(rest(snap, 80, 0), 0);
+      expect(rest(snap, 120, 0), range());
+      expect(rest(snap, 40, 4000), rest(free, 40, 4000));
+    },
+  );
+
+  testWidgets('a release in the title area settles within 300 ms', (
+    tester,
+  ) async {
+    final ScrollPosition position = await pumpPage(tester);
+    final double range = largeTitleRange(tester.element(find.text('row 0')));
+    final TestGesture finger = await tester.startGesture(
+      tester.getCenter(find.text('row 3')),
+    );
+    for (int i = 0; i < 6; i++) {
+      await finger.moveBy(Offset(0, -range * 0.1));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+    await finger.up();
+    for (int i = 0; i < 19; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    expect(position.pixels, closeTo(range, 1));
+  });
+
+  testWidgets('a list that scrolls a little still collapses the title', (
+    tester,
+  ) async {
+    final double height =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    final double list = height * (1 - largeTitleShare) + 20;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LargeTitleScrollView(
+            title: 'Page',
+            slivers: [
+              SliverToBoxAdapter(
+                child: SizedBox(height: list, child: const Text('rows')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final ScrollPosition position = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position;
+    final double range = largeTitleRange(tester.element(find.text('Page')));
+
+    await tester.drag(find.text('rows'), Offset(0, -range));
+    await tester.pumpAndSettle();
+
+    expect(position.pixels, range);
+  });
+
+  testWidgets('a list that fits the screen does not scroll', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: LargeTitleScrollView(
+            title: 'Page',
+            slivers: [SliverToBoxAdapter(child: Text('rows'))],
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .maxScrollExtent,
+      0,
+    );
+  });
+
+  testWidgets('the list starts under the title area at 40% of the screen', (
+    tester,
+  ) async {
+    await pumpPage(tester);
+
+    expect(
+      tester.getTopLeft(find.text('row 0')).dy,
+      tester.view.physicalSize.height /
+          tester.view.devicePixelRatio *
+          largeTitleShare,
+    );
+  });
+
+  testWidgets('the title moves from the middle of the area into the bar', (
+    tester,
+  ) async {
+    final ScrollPosition position = await pumpPage(tester);
+    final double width =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    final Rect open = tester.getRect(find.text('Page'));
+
+    expect(open.center.dx, closeTo(width / 2, 1));
+
+    position.jumpTo(largeTitleRange(tester.element(find.text('Page'))));
+    await tester.pump();
+    final Rect closed = tester.getRect(find.text('Page'));
+
+    expect(closed.left, 16);
+    expect(closed.center.dy, closeTo(largeTitleBarHeight / 2, 1));
+    expect(
+      open.height / closed.height,
+      closeTo(largeTitleExpandedFontSize / largeTitleBarFontSize, 0.01),
+    );
+  });
+
+  testWidgets('the title reads regular in the area and medium in the bar', (
+    tester,
+  ) async {
+    final ScrollPosition position = await pumpPage(tester);
+    FontWeight? weight() =>
+        tester.widget<Text>(find.text('Page')).style?.fontWeight;
+
+    expect(weight(), FontWeight.w400);
+
+    position.jumpTo(largeTitleRange(tester.element(find.text('Page'))));
+    await tester.pump();
+
+    expect(weight(), FontWeight.w500);
+  });
+
+  testWidgets('Back and the actions keep 4 from the edges', (tester) async {
+    final GlobalKey<NavigatorState> navigator = GlobalKey();
+    await tester.pumpWidget(
+      MaterialApp(navigatorKey: navigator, home: const SizedBox()),
+    );
+    navigator.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          body: LargeTitleScrollView(
+            title: 'Page',
+            actions: [
+              IconButton(onPressed: () {}, icon: const Icon(Icons.share)),
+            ],
+            slivers: const [],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final double width =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+
+    expect(tester.getTopLeft(find.byType(BackButton)).dx, 4);
+    expect(tester.getTopRight(find.byType(IconButton).last).dx, width - 4);
+  });
+
+  testWidgets('only a page with one beneath it offers Back', (tester) async {
+    final GlobalKey<NavigatorState> navigator = GlobalKey();
+    Widget page(String title) => Scaffold(
+      body: LargeTitleScrollView(title: title, slivers: const []),
+    );
+    final ValueNotifier<int> rebuild = ValueNotifier(0);
+    addTearDown(rebuild.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navigator,
+        home: ValueListenableBuilder<int>(
+          valueListenable: rebuild,
+          builder: (context, value, child) => page('Root'),
+        ),
+      ),
+    );
+    navigator.currentState!.push(
+      MaterialPageRoute<void>(builder: (context) => page('Pushed')),
+    );
+    await tester.pumpAndSettle();
+    rebuild.value++;
+    await tester.pump();
+    Finder back(String title) => find.descendant(
+      of: find.ancestor(
+        of: find.text(title, skipOffstage: false),
+        matching: find.byType(LargeTitleScrollView, skipOffstage: false),
+      ),
+      matching: find.byType(BackButton, skipOffstage: false),
+    );
+
+    expect(back('Root'), findsNothing);
+    expect(back('Pushed'), findsOneWidget);
+  });
+}

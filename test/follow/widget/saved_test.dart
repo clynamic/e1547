@@ -65,22 +65,23 @@ void main() {
       row.subtitle ?? '',
   ];
 
-  displayTest('saved searches list bookmarks before tracked searches, '
-      'and the subscribed tags as the Timeline', (tester) async {
+  displayTest('saved searches list the Timeline, then tracked searches, '
+      'then the rest, and sum up what is new', (tester) async {
     await seed(tester);
     await show(tester);
 
-    expect(rows(tester), ['tag_1 tag_2', 'tag_3 tag_4', '2 subscribed tags']);
+    expect(rows(tester), ['2 subscribed tags', 'tag_3 tag_4', 'tag_1 tag_2']);
     expect(find.text('bedtime'), findsOneWidget);
     expect(find.text('Unnamed'), findsOneWidget);
     expect(find.text('4 new'), findsOneWidget);
+    expect(find.text('6 new posts in 2 searches'), findsOneWidget);
   });
 
   displayTest('marking all as seen clears every new count', (tester) async {
     await seed(tester);
     await show(tester);
 
-    await tester.tap(find.text('Mark all as seen'));
+    await tester.tap(find.text('Mark all as seen').hitTestable());
     await env.settle(tester);
 
     expect(find.byType(NewBadge), findsNothing);

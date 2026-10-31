@@ -1,0 +1,298 @@
+import 'dart:ui';
+
+import 'package:e1547/shared/shared.dart';
+import 'package:flutter/material.dart';
+
+const double largeTitleShare = 0.4;
+const double largeTitleBarHeight = 56;
+const double largeTitleFootHeight = 48;
+const double largeTitleBarFontSize = 20;
+const double largeTitleExpandedFontSize = 34;
+const double largeTitleBackSpace = 56;
+
+double largeTitleScale(double collapsed) => lerpDouble(
+  largeTitleExpandedFontSize / largeTitleBarFontSize,
+  1,
+  collapsed,
+)!;
+
+class LargeTitleScrollView extends StatelessWidget {
+  const LargeTitleScrollView({
+    super.key,
+    required this.title,
+    required this.slivers,
+    this.subtitle,
+    this.actions = const [],
+  });
+
+  final String title;
+  final Widget? subtitle;
+  final List<Widget> actions;
+  final List<Widget> slivers;
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+    primary: true,
+    physics: LargeTitleSnapPhysics(range: () => largeTitleRange(context)),
+    slivers: [
+      SliverPersistentHeader(
+        pinned: true,
+        delegate: _LargeTitleDelegate(
+          top: MediaQuery.paddingOf(context).top,
+          expanded: largeTitleExpanded(context),
+          title: title,
+          subtitle: subtitle,
+          back: ModalRoute.of(context)?.impliesAppBarDismissal ?? false,
+          actions: actions,
+        ),
+      ),
+      ...slivers,
+      SliverLayoutBuilder(
+        builder: (context, constraints) {
+          final double overflow =
+              constraints.precedingScrollExtent -
+              constraints.viewportMainAxisExtent;
+          final double range = largeTitleRange(context);
+          return SliverToBoxAdapter(
+            child: SizedBox(
+              height: overflow > 0 && overflow < range ? range - overflow : 0,
+            ),
+          );
+        },
+      ),
+    ],
+  );
+}
+
+double largeTitleExpanded(BuildContext context) =>
+    MediaQuery.sizeOf(context).height * largeTitleShare;
+
+double largeTitleRange(BuildContext context) =>
+    largeTitleExpanded(context) -
+    largeTitleBarHeight -
+    MediaQuery.paddingOf(context).top;
+
+final SpringDescription largeTitleSnapSpring =
+    SpringDescription.withDampingRatio(mass: 1, stiffness: 600);
+
+class LargeTitleSnapPhysics extends ScrollPhysics {
+  const LargeTitleSnapPhysics({required this.range, super.parent});
+
+  final ValueGetter<double> range;
+
+  @override
+  LargeTitleSnapPhysics applyTo(ScrollPhysics? ancestor) =>
+      LargeTitleSnapPhysics(range: range, parent: buildParent(ancestor));
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    final Simulation? free = super.createBallisticSimulation(
+      position,
+      velocity,
+    );
+    final double rest = free?.x(double.infinity) ?? position.pixels;
+    final double range = this.range();
+    if (rest <= 0 || rest >= range) return free;
+    return ScrollSpringSimulation(
+      largeTitleSnapSpring,
+      position.pixels,
+      rest < range / 2 ? 0 : range,
+      velocity,
+      tolerance: toleranceFor(position),
+    );
+  }
+}
+
+class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
+  _LargeTitleDelegate({
+    required this.top,
+    required this.expanded,
+    required this.title,
+    required this.subtitle,
+    required this.back,
+    required this.actions,
+  });
+
+  final double top;
+  final double expanded;
+  final String title;
+  final Widget? subtitle;
+  final bool back;
+  final List<Widget> actions;
+
+  @override
+  double get maxExtent => expanded;
+
+  @override
+  double get minExtent => top + largeTitleBarHeight;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final double range = maxExtent - minExtent;
+    final double collapsed = range <= 0
+        ? 1
+        : (shrinkOffset / range).clamp(0, 1);
+    return ColoredBox(
+      color: theme.scaffoldBackgroundColor,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: AppStyle.of(
+                context,
+              ).line.withValues(alpha: AppStyle.of(context).line.a * collapsed),
+            ),
+          ),
+        ),
+        child: CustomMultiChildLayout(
+          delegate: _LargeTitleLayout(
+            collapsed: collapsed,
+            shrink: shrinkOffset,
+            top: top,
+            expanded: maxExtent,
+            leading: back ? largeTitleBackSpace : 16,
+          ),
+          children: [
+            LayoutId(
+              id: _LargeTitleSlot.title,
+              child: Transform.scale(
+                scale: largeTitleScale(collapsed),
+                alignment: Alignment.topLeft,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: largeTitleBarFontSize,
+                    fontWeight: FontWeight.lerp(
+                      FontWeight.w400,
+                      FontWeight.w500,
+                      collapsed,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (subtitle case final subtitle?)
+              LayoutId(
+                id: _LargeTitleSlot.subtitle,
+                child: Opacity(
+                  opacity: (1 - collapsed * 2).clamp(0, 1),
+                  child: DefaultTextStyle.merge(
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 21 / 15,
+                      color: dimTextColor(context),
+                    ),
+                    child: subtitle,
+                  ),
+                ),
+              ),
+            LayoutId(
+              id: _LargeTitleSlot.row,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Row(
+                  children: [
+                    if (back) const BackButton(),
+                    const Spacer(),
+                    ...actions,
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _LargeTitleDelegate oldDelegate) => true;
+}
+
+enum _LargeTitleSlot { title, subtitle, row }
+
+class _LargeTitleLayout extends MultiChildLayoutDelegate {
+  _LargeTitleLayout({
+    required this.collapsed,
+    required this.shrink,
+    required this.top,
+    required this.expanded,
+    required this.leading,
+  });
+
+  final double collapsed;
+  final double shrink;
+  final double top;
+  final double expanded;
+  final double leading;
+
+  @override
+  void performLayout(Size size) {
+    final double width = size.width;
+    final double wide = largeTitleScale(0);
+    final double scale = largeTitleScale(collapsed);
+    final Size title = layoutChild(
+      _LargeTitleSlot.title,
+      BoxConstraints(maxWidth: (width - 48) / wide),
+    );
+    final Size subtitle = hasChild(_LargeTitleSlot.subtitle)
+        ? layoutChild(
+            _LargeTitleSlot.subtitle,
+            BoxConstraints(maxWidth: width - 48),
+          )
+        : Size.zero;
+    final Size row = layoutChild(
+      _LargeTitleSlot.row,
+      BoxConstraints.tightFor(width: width, height: largeTitleFootHeight),
+    );
+    final double zoneTop = top + 24;
+    final double zoneBottom = expanded - largeTitleFootHeight;
+    final double pair =
+        title.height * wide + (subtitle.height > 0 ? 8 + subtitle.height : 0);
+    final double pairTop = (zoneTop + zoneBottom) / 2 - pair / 2 - shrink;
+    final Offset open = Offset((width - title.width * wide) / 2, pairTop);
+    final Offset closed = Offset(
+      leading,
+      size.height - (largeTitleBarHeight + title.height) / 2,
+    );
+    positionChild(_LargeTitleSlot.title, Offset.lerp(open, closed, collapsed)!);
+    if (hasChild(_LargeTitleSlot.subtitle)) {
+      positionChild(
+        _LargeTitleSlot.subtitle,
+        Offset(
+          (width - subtitle.width) / 2,
+          pairTop + title.height * scale + 8,
+        ),
+      );
+    }
+    positionChild(
+      _LargeTitleSlot.row,
+      Offset(
+        0,
+        size.height -
+            row.height -
+            collapsed * (largeTitleBarHeight - largeTitleFootHeight) / 2,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_LargeTitleLayout oldDelegate) =>
+      collapsed != oldDelegate.collapsed ||
+      shrink != oldDelegate.shrink ||
+      top != oldDelegate.top ||
+      expanded != oldDelegate.expanded ||
+      leading != oldDelegate.leading;
+}

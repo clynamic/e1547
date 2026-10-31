@@ -1,35 +1,6 @@
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
-class PageTitle extends StatelessWidget {
-  const PageTitle({super.key, required this.title, this.subtitle});
-
-  final String title;
-  final String? subtitle;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(
-      16,
-      MediaQuery.paddingOf(context).top + 20,
-      16,
-      4,
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 2,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w500),
-        ),
-        if (subtitle case final subtitle?)
-          Text(subtitle, style: TextStyle(color: dimTextColor(context))),
-      ],
-    ),
-  );
-}
-
 class LinkRow extends StatelessWidget {
   const LinkRow({
     super.key,

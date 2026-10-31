@@ -12,6 +12,19 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:relative_time/relative_time.dart';
 
+String savedSearchNamesWords(Iterable<Follow> follows) {
+  final List<String> names = [
+    if (follows.any((e) => e.isSubscription)) 'Timeline',
+    for (final Follow follow in savedSearchesOf(follows))
+      follow.title ?? 'Unnamed',
+  ];
+  if (names.isEmpty) return 'Nothing saved yet';
+  return [
+    names.take(2).join(', '),
+    if (names.length > 2) '+${names.length - 2}',
+  ].join(' ');
+}
+
 class LibraryPage extends StatelessWidget {
   const LibraryPage({super.key});
 
@@ -21,88 +34,104 @@ class LibraryPage extends StatelessWidget {
     void open(WidgetBuilder builder) =>
         Navigator.of(context).push(MaterialPageRoute(builder: builder));
     return Scaffold(
-      body: CustomScrollView(
-        primary: true,
-        slivers: [
-          const SliverToBoxAdapter(child: PageTitle(title: 'Library')),
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom,
-              ),
-              child: QueryBuilder(
-                query: client.follows.useAll(),
-                builder: (context, follows) {
-                  final List<Follow> all = follows.data ?? const [];
-                  final int subscriptions = all
-                      .where((e) => e.isSubscription)
-                      .length;
-                  return Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      ValueListenableBuilder(
-                        valueListenable: client.traits,
-                        builder: (context, traits, child) => LinkRow(
-                          icon: Icons.block,
-                          title: const Text('Blacklist'),
-                          subtitle: '${traits.denylist.length} lines',
-                          chevron: true,
-                          onTap: () => open((context) => const DenyListPage()),
+      body: QueryBuilder(
+        query: client.follows.useAll(),
+        builder: (context, follows) {
+          final List<Follow> all = follows.data ?? const [];
+          final int subscriptions = all.where((e) => e.isSubscription).length;
+          return LargeTitleScrollView(
+            title: 'Library',
+            subtitle: LibrarySummary(follows: all),
+            slivers: [
+              SliverBottomInsetPadding(
+                sliver: SliverList.list(
+                  children: [
+                    const LibraryFavorites(),
+                    LinkRow(
+                      icon: Icons.bookmark,
+                      title: const Text('Saved searches'),
+                      loading: follows.isPending,
+                      subtitle: follows.data != null
+                          ? savedSearchNamesWords(all)
+                          : null,
+                      badge: unseenWords(all),
+                      chevron: true,
+                      onTap: () => open(
+                        (context) => SavedSearchesPage(
+                          onTimeline: () => openTimeline(context),
                         ),
                       ),
-                      QueryBuilder(
-                        query: client.histories.useLatest(),
-                        builder: (context, latest) => LinkRow(
-                          icon: Icons.history,
-                          title: const Text('History'),
-                          loading: latest.isPending,
-                          subtitle: switch (latest.data) {
-                            final History entry =>
-                              '${entry.title ?? entry.link}, '
-                                  '${entry.visitedAt.relativeTime(context)}',
-                            null => 'Nothing visited yet',
-                          },
-                          chevron: true,
-                          onTap: () => open((context) => const HistoriesPage()),
-                        ),
-                      ),
-                      LinkRow(
-                        icon: Icons.person_add,
-                        title: const Text('Subscriptions'),
-                        loading: follows.isPending,
-                        subtitle: follows.data != null
-                            ? '$subscriptions tags'
-                            : null,
+                    ),
+                    LinkRow(
+                      icon: Icons.person_add,
+                      title: const Text('Subscriptions'),
+                      loading: follows.isPending,
+                      subtitle: follows.data == null
+                          ? null
+                          : subscriptions == 0
+                          ? 'None yet'
+                          : countWords(subscriptions, 'tag'),
+                      chevron: true,
+                      onTap: () =>
+                          open((context) => const FollowsSubscriptionsPage()),
+                    ),
+                    QueryBuilder(
+                      query: client.histories.useLatest(),
+                      builder: (context, latest) => LinkRow(
+                        icon: Icons.history,
+                        title: const Text('History'),
+                        loading: latest.isPending,
+                        subtitle: switch (latest.data) {
+                          final History entry =>
+                            '${entry.title ?? entry.link}, '
+                                '${entry.visitedAt.relativeTime(context)}',
+                          null => 'Nothing visited yet',
+                        },
                         chevron: true,
-                        onTap: () =>
-                            open((context) => const FollowsSubscriptionsPage()),
+                        onTap: () => open((context) => const HistoriesPage()),
                       ),
-                      LinkRow(
-                        icon: Icons.bookmark,
-                        title: const Text('Saved searches'),
-                        loading: follows.isPending,
-                        subtitle: follows.data != null
-                            ? '${all.length - subscriptions} searches'
-                            : null,
-                        badge: unseenWords(all),
+                    ),
+                    ValueListenableBuilder(
+                      valueListenable: client.traits,
+                      builder: (context, traits, child) => LinkRow(
+                        icon: Icons.block,
+                        title: const Text('Blacklist'),
+                        subtitle: countWords(traits.denylist.length, 'line'),
                         chevron: true,
-                        onTap: () => open(
-                          (context) => SavedSearchesPage(
-                            onTimeline: () => openTimeline(context),
-                          ),
-                        ),
+                        onTap: () => open((context) => const DenyListPage()),
                       ),
-                      const LibraryFavorites(),
-                    ],
-                  );
-                },
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
+    );
+  }
+}
+
+class LibrarySummary extends StatelessWidget {
+  const LibrarySummary({super.key, required this.follows});
+
+  final List<Follow> follows;
+
+  @override
+  Widget build(BuildContext context) {
+    final Client client = context.watch<Client>();
+    final String? username = client.identity.username;
+    final String? news = unseenWords(follows);
+    Widget lines(int? favorites) => Text(
+      [
+        if (favorites != null) countWords(favorites, 'favorite'),
+        if (news != null) '$news in your saved searches',
+      ].join('\n'),
+    );
+    if (username == null) return lines(null);
+    return QueryBuilder(
+      query: client.users.useGetByName(name: username),
+      builder: (context, user) => lines(user.data?.stats?.favoriteCount),
     );
   }
 }

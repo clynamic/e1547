@@ -17,6 +17,28 @@ String? unseenWords(Iterable<Follow> follows) {
   return '${counts.sum}${capped ? '+' : ''} new';
 }
 
+List<Follow> savedSearchesOf(Iterable<Follow> follows) => [
+  ...follows.where((e) => e.isTracked && !e.isSubscription),
+  ...follows.where((e) => !e.isTracked),
+];
+
+String? savedSearchNewsWords(Iterable<Follow> follows) {
+  final List<int> counts = [
+    follows
+        .where((e) => e.isSubscription)
+        .fold(0, (sum, e) => sum + (e.unseen ?? 0)),
+    for (final Follow follow in savedSearchesOf(follows))
+      if (follow.isTracked) follow.unseen ?? 0,
+  ].where((e) => e > 0).toList();
+  if (counts.isEmpty) return null;
+  final int total = counts.sum;
+  final bool capped = follows.any(
+    (e) => e.isTracked && (e.unseen ?? 0) >= followRefreshAmount,
+  );
+  return '$total${capped ? '+' : ''} new ${total == 1 ? 'post' : 'posts'} '
+      'in ${countWords(counts.length, 'search', 'searches')}';
+}
+
 class SavedSearchesPage extends StatelessWidget {
   const SavedSearchesPage({super.key, this.onTimeline});
 
@@ -30,68 +52,52 @@ class SavedSearchesPage extends StatelessWidget {
         query: client.follows.useAll(),
         builder: (context, state) {
           final List<Follow> follows = state.data ?? const [];
-          final List<Follow> searches = [
-            ...follows.where((e) => !e.isTracked),
-            ...follows.where((e) => e.isTracked && !e.isSubscription),
-          ];
+          final List<Follow> searches = savedSearchesOf(follows);
           final List<Follow> subscriptions = follows
               .where((e) => e.isSubscription)
               .toList();
-          final bool unseen = unseenWords(follows) != null;
-          return CustomScrollView(
-            primary: true,
-            slivers: [
-              SliverToBoxAdapter(
-                child: PageTitle(
-                  title: 'Saved searches',
-                  subtitle: state.data != null
-                      ? '${searches.length} searches'
-                      : null,
+          final String? news = savedSearchNewsWords(follows);
+          return LargeTitleScrollView(
+            title: 'Saved searches',
+            subtitle: state.data == null
+                ? null
+                : Text(
+                    news ??
+                        (searches.isEmpty
+                            ? 'A search you save from its header lands here.'
+                            : countWords(
+                                searches.length,
+                                'search',
+                                'searches',
+                              )),
+                  ),
+            actions: [
+              if (news != null)
+                TextButton(
+                  onPressed: () => client.follows.markAllSeen(null),
+                  child: const Text('Mark all as seen'),
                 ),
-              ),
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.paddingOf(context).bottom,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final Follow follow in searches)
-                        SavedSearchRow(follow: follow),
-                      if (onTimeline != null && subscriptions.isNotEmpty)
-                        LinkRow(
-                          icon: Icons.person_add,
-                          iconSize: 22,
-                          iconColor: Theme.of(context).colorScheme.primary,
-                          title: const Text('Timeline'),
-                          subtitle: '${subscriptions.length} subscribed tags',
-                          badge: unseenWords(subscriptions),
-                          onTap: onTimeline,
+            ],
+            slivers: [
+              SliverBottomInsetPadding(
+                sliver: SliverList.list(
+                  children: [
+                    if (onTimeline != null && subscriptions.isNotEmpty)
+                      LinkRow(
+                        icon: Icons.person_add,
+                        iconSize: 22,
+                        iconColor: Theme.of(context).colorScheme.primary,
+                        title: const Text('Timeline'),
+                        subtitle: countWords(
+                          subscriptions.length,
+                          'subscribed tag',
                         ),
-                      if (unseen)
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: Border(
-                              top: BorderSide(color: AppStyle.of(context).line),
-                            ),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(46, 4, 16, 8),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: TextButton(
-                                onPressed: () =>
-                                    client.follows.markAllSeen(null),
-                                child: const Text('Mark all as seen'),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                        badge: unseenWords(subscriptions),
+                        onTap: onTimeline,
+                      ),
+                    for (final Follow follow in searches)
+                      SavedSearchRow(follow: follow),
+                  ],
                 ),
               ),
             ],

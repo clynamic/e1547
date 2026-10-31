@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 class LowercaseTextInputFormatter extends TextInputFormatter {
   @override
@@ -69,5 +70,6 @@ String linkToDisplay(String link) {
   return display;
 }
 
-String countWords(int count, String noun) =>
-    '$count ${count == 1 ? noun : '${noun}s'}';
+String countWords(int count, String one, [String? many]) =>
+    '${NumberFormat.decimalPattern('en').format(count)} '
+    '${count == 1 ? one : many ?? '${one}s'}';

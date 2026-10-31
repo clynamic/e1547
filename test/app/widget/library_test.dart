@@ -21,7 +21,7 @@ void main() {
   tearDown(() => env.dispose());
 
   displayTest(
-    'the library counts blacklist lines, subscribed tags and saved searches',
+    'the library lists favorites first and sums up each list below them',
     (tester) async {
       await tester.runAsync(() async {
         final follows = env.client.follows;
@@ -47,12 +47,51 @@ void main() {
           'Blacklist': ['2 lines', null],
           'History': ['Nothing visited yet', null],
           'Subscriptions': ['2 tags', null],
-          'Saved searches': ['2 searches', '6 new'],
+          'Saved searches': ['Timeline, Unnamed +1', '6 new'],
           'Favorites': [null, null],
         },
       );
+      expect(
+        tester
+            .widgetList<LinkRow>(find.byType(LinkRow))
+            .map((row) => (row.title as Text).data),
+        [
+          'Favorites',
+          'Saved searches',
+          'Subscriptions',
+          'History',
+          'Blacklist',
+        ],
+      );
     },
   );
+
+  Map<String, String?> subtitles(WidgetTester tester) => {
+    for (final LinkRow row in tester.widgetList<LinkRow>(find.byType(LinkRow)))
+      (row.title as Text).data!: row.subtitle,
+  };
+
+  displayTest('an empty library says nothing is followed or saved yet', (
+    tester,
+  ) async {
+    await tester.pumpWidget(env.app(const LibraryPage()));
+    await env.settle(tester);
+
+    expect(subtitles(tester)['Subscriptions'], 'None yet');
+    expect(subtitles(tester)['Saved searches'], 'Nothing saved yet');
+  });
+
+  displayTest('saved searches read Timeline when only tags are subscribed', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => env.client.follows.create(tags: 'tag_5', type: FollowType.update),
+    );
+    await tester.pumpWidget(env.app(const LibraryPage()));
+    await env.settle(tester);
+
+    expect(subtitles(tester)['Saved searches'], 'Timeline');
+  });
 
   displayTest('the library rows hold their place while their data loads', (
     tester,

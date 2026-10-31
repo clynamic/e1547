@@ -26,6 +26,7 @@ export 'hexagon_refresh.dart';
 export 'hexagonal_loading.dart';
 export 'image_load.dart';
 export 'indexed_stack.dart';
+export 'large_title.dart';
 export 'link.dart';
 export 'link_row.dart';
 export 'load_more.dart';
