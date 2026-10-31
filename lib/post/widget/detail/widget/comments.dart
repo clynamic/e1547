@@ -101,7 +101,11 @@ class PostCommentsSection extends StatelessWidget {
                               const PostCommentPreviewSkeleton()
                           else
                             for (final Comment comment in newest.reversed)
-                              PostCommentPreview(comment: comment, onTap: open),
+                              PostCommentPreview(
+                                comment: comment,
+                                media: post.sample ?? post.preview ?? post.file,
+                                onTap: open,
+                              ),
                         ],
                       ),
                     ),
@@ -130,10 +134,12 @@ class PostCommentPreview extends StatelessWidget {
     super.key,
     required this.comment,
     required this.onTap,
+    this.media,
   });
 
   final Comment comment;
   final VoidCallback onTap;
+  final String? media;
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +152,7 @@ class PostCommentPreview extends StatelessWidget {
         children: [
           UserSummaryAvatar(
             userId: comment.creatorId,
+            media: media,
             radius: commentPreviewAvatar,
             borderRadius: BorderRadius.circular(
               AppStyle.of(context).smallRadius,

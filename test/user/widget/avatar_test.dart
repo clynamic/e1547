@@ -44,6 +44,22 @@ void main() {
   Iterable<FakeRequest> postRequests() =>
       env.fake.requests.where((e) => e.path == '/posts.json');
 
+  displayTest('a cropped avatar comes from the media host unasked', (
+    tester,
+  ) async {
+    await show(tester, [
+      const UserAvatar(
+        id: 1049,
+        userId: 7,
+        hasCroppedAvatar: true,
+        media: 'https://media.example/data/sample/ab/cd/abcd.jpg',
+      ),
+    ]);
+
+    expect(urls(tester), ['https://media.example/data/avatars/7.jpg?t=1049']);
+    expect(postRequests(), isEmpty);
+  });
+
   displayTest('avatars shown together load in one post request', (
     tester,
   ) async {

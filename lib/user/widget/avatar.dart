@@ -33,6 +33,7 @@ class UserAvatar extends StatelessWidget {
     required this.id,
     required this.userId,
     required this.hasCroppedAvatar,
+    this.media,
     this.radius = 20,
     this.borderRadius,
     this.onTap,
@@ -41,6 +42,7 @@ class UserAvatar extends StatelessWidget {
   final int? id;
   final int userId;
   final bool hasCroppedAvatar;
+  final String? media;
   final double radius;
   final BorderRadius? borderRadius;
   final VoidCallback? onTap;
@@ -62,6 +64,14 @@ class UserAvatar extends StatelessWidget {
       );
     }
     final VoidCallback open = onTap ?? () => pushPostLoadingPage(context, id);
+    if (_cropped(id, media) case final String url) {
+      return Avatar(
+        url,
+        radius: radius,
+        borderRadius: borderRadius,
+        onTap: open,
+      );
+    }
     final Client client = context.watch<Client>();
     return QueryBuilder(
       query: client.posts.useGet(id: id),
@@ -88,12 +98,14 @@ class UserSummaryAvatar extends StatelessWidget {
   const UserSummaryAvatar({
     super.key,
     required this.userId,
+    this.media,
     this.radius = 20,
     this.borderRadius,
     this.onTap,
   });
 
   final int userId;
+  final String? media;
   final double radius;
   final BorderRadius? borderRadius;
   final VoidCallback? onTap;
@@ -117,6 +129,7 @@ class UserSummaryAvatar extends StatelessWidget {
         id: state.data?.avatarId,
         userId: userId,
         hasCroppedAvatar: state.data?.hasCroppedAvatar ?? false,
+        media: media,
         radius: radius,
         borderRadius: borderRadius,
         onTap: onTap,
