@@ -17,4 +17,10 @@ void main() {
     expect(getFaviconHost('https://www.bilibili.com/opus/1'), 'bilibili.com');
     expect(getFaviconHost('https://example.org/a'), isNull);
   });
+
+  test('every alias points at a site with a favicon', () {
+    for (final String alias in faviconAliases.values) {
+      expect(faviconHosts, contains(alias));
+    }
+  });
 }

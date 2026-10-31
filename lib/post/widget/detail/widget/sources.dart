@@ -3,6 +3,9 @@ import 'package:e1547/post/post.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
+String sourceHost(String url) =>
+    (Uri.tryParse(url)?.host ?? url).replaceFirst(RegExp(r'^www\.'), '');
+
 bool isSourceFile(Uri uri) => RegExp(
   r'\.(jpe?g|png|gif|webp|webm|mp4|swf)$',
   caseSensitive: false,
@@ -19,21 +22,25 @@ class PostSourcesSection extends StatelessWidget {
         .where((e) => RegExp(r'^-?https?://\S+').hasMatch(e))
         .toList();
     if (links.isEmpty) return const SizedBox.shrink();
-    final Map<String, List<String>> hosts = {};
+    final Map<String, List<String>> sites = {};
     for (final String link in links) {
-      final String host =
-          Uri.tryParse(link.replaceFirst(RegExp('^-'), ''))?.host ?? link;
-      hosts
-          .putIfAbsent(host.replaceFirst(RegExp(r'^www\.'), ''), () => [])
+      final String url = link.replaceFirst(RegExp('^-'), '');
+      sites
+          .putIfAbsent(getFaviconHost(url) ?? sourceHost(url), () => [])
           .add(link);
     }
     return PostDetailSection(
       section: PostSection.sources,
       label: 'Sources',
       count: links.length,
-      summary: hosts.keys.join(' · '),
+      summary: sites.values
+          .map((e) => sourceHost(e.first.replaceFirst(RegExp('^-'), '')))
+          .join(' · '),
       child: Column(
-        children: [for (final String link in links) PostSourceRow(link: link)],
+        children: [
+          for (final List<String> site in sites.values)
+            for (final String link in site) PostSourceRow(link: link),
+        ],
       ),
     );
   }

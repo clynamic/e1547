@@ -546,6 +546,35 @@ void main() {
     expect(find.byType(PostDetail), findsOneWidget);
   });
 
+  displayTest('sources group per site and the summary names each site', (
+    tester,
+  ) async {
+    env.settings.collapsedPostSections.value = [PostSection.sources.name];
+    const List<String> links = [
+      'https://x.com/artist/status/1',
+      'https://www.furaffinity.net/view/2',
+      'https://pbs.twimg.com/media/a.png',
+      'https://d.furaffinity.net/art/b.png',
+    ];
+
+    await show(
+      tester,
+      PostSourcesSection(post: samplePost().copyWith(sources: links)),
+    );
+
+    expect(find.text('x.com · furaffinity.net'), findsOneWidget);
+
+    env.settings.collapsedPostSections.value = [];
+    await tester.pump();
+
+    expect(
+      tester
+          .widgetList<PostSourceRow>(find.byType(PostSourceRow))
+          .map((e) => e.link),
+      [links[0], links[2], links[1], links[3]],
+    );
+  });
+
   displayTest('details read the file as type, size and weight', (tester) async {
     await show(
       tester,
