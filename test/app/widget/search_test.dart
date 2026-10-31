@@ -242,6 +242,20 @@ void main() {
       expect(find.text('Pool name'), findsOneWidget);
     });
 
+    displayTest('the kinds unfold over time under the header', (tester) async {
+      await showPage(tester, kind: SearchKind.posts);
+      double height() => tester.getSize(find.byType(PickerList)).height;
+
+      await tester.tap(find.text('Posts').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final double midway = height();
+      await env.settle(tester);
+
+      expect(midway, greaterThan(0));
+      expect(midway, lessThan(height()));
+    });
+
     displayTest('the dock steps aside while the kinds are open', (
       tester,
     ) async {

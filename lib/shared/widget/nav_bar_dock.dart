@@ -163,8 +163,11 @@ class _NavBarDockState extends State<NavBarDock> {
   @override
   Widget build(BuildContext context) {
     final NavBarDocks? docks = _docks;
-    if (docks == null || widget.builder == null) return widget.child;
-    final double space = widget.full ? docks.fullSpace : docks.dockSpace;
+    final double space = docks == null || widget.builder == null
+        ? 0
+        : widget.full
+        ? docks.fullSpace
+        : docks.dockSpace;
     final MediaQueryData media = MediaQuery.of(context);
     return NavBarInset(
       space: NavBarInset.of(context) + space,
