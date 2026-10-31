@@ -4,6 +4,7 @@ import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:e1547/tag/tag.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 String commentsWords(Post post, {CommentOrder order = CommentOrder.oldest}) {
@@ -17,6 +18,23 @@ String commentsWords(Post post, {CommentOrder order = CommentOrder.oldest}) {
     else
       'on post #${post.id}',
   ].join(' · ');
+}
+
+Future<void> refreshComments(
+  InfiniteQuery<List<int>, int> query,
+  RefreshNoteController note,
+) async {
+  final List<int>? before = query.state.data?.pages.firstOrNull;
+  await query.invalidate();
+  final InfiniteQueryStatus<List<int>, int> after = query.state;
+  if (after.isError) {
+    final Object? error = after.error;
+    note.value = (context, retry) =>
+        RefreshFailedNote(error: error, onRetry: retry);
+  } else if (before != null &&
+      listEquals(before, after.data?.pages.firstOrNull)) {
+    note.value = (context, retry) => const RefreshNote('Up to date');
+  }
 }
 
 String commentOrderName(CommentOrder order) => switch (order) {
@@ -151,80 +169,95 @@ class PostCommentsPage extends StatelessWidget {
               order: CommentOrder.oldest,
             ),
           ),
-          builder: (context, _) => QueryBuilder(
-            query: client.posts.useGet(id: postId),
-            builder: (context, state) {
-              final Post? post = state.data;
-              final List<String> artists = filterArtists(
-                post?.tags['artist'] ?? const [],
-              );
-              final CommentParamsController params = context
-                  .watch<CommentParamsController>();
-              final CommentOrder order = params.value.order;
-              return Scaffold(
-                body: CommentPageQueryBuilder(
-                  builder: (context, comments, query) => LargeTitleScrollView(
-                    title: 'Comments',
-                    subtitle: Text(
-                      post == null
-                          ? loadingWords
-                          : commentsWords(post, order: order),
-                    ),
-                    actions: [
-                      CommentTitleAction(
-                        label: commentOrderName(order),
-                        trailing: Icon(
-                          Icons.arrow_drop_down,
-                          size: 20,
-                          color: dimTextColor(context),
-                        ),
-                        onPressed: () => showCommentOrderSheet(context, params),
-                      ),
-                      if (client.hasLogin)
-                        CommentTitleAction(
-                          label: 'Write',
-                          onPressed: () async {
-                            if (await writeComment(
-                              context: context,
-                              postId: postId,
-                            )) {
-                              await query.invalidate();
-                            }
-                          },
-                        ),
-                    ],
-                    background: post == null
-                        ? null
-                        : ContentHero(
-                            tag: post.link,
-                            content: FittedContent(
-                              fit: BoxFit.cover,
-                              aspectRatio: post.width / post.height,
+          builder: (context, _) =>
+              ChangeNotifierProvider<RefreshNoteController>(
+                create: (_) => RefreshNoteController(),
+                builder: (context, _) => QueryBuilder(
+                  query: client.posts.useGet(id: postId),
+                  builder: (context, state) {
+                    final Post? post = state.data;
+                    final List<String> artists = filterArtists(
+                      post?.tags['artist'] ?? const [],
+                    );
+                    final CommentParamsController params = context
+                        .watch<CommentParamsController>();
+                    final CommentOrder order = params.value.order;
+                    return Scaffold(
+                      body: CommentPageQueryBuilder(
+                        builder: (context, comments, query) =>
+                            LargeTitleScrollView(
+                              onRefresh: () => refreshComments(
+                                query,
+                                context.read<RefreshNoteController>(),
+                              ),
+                              title: 'Comments',
+                              subtitle: Text(
+                                post == null
+                                    ? loadingWords
+                                    : commentsWords(post, order: order),
+                              ),
+                              actions: [
+                                CommentTitleAction(
+                                  label: commentOrderName(order),
+                                  trailing: Icon(
+                                    Icons.arrow_drop_down,
+                                    size: 20,
+                                    color: dimTextColor(context),
+                                  ),
+                                  onPressed: () =>
+                                      showCommentOrderSheet(context, params),
+                                ),
+                                if (client.hasLogin)
+                                  CommentTitleAction(
+                                    label: 'Write',
+                                    onPressed: () async {
+                                      if (await writeComment(
+                                        context: context,
+                                        postId: postId,
+                                      )) {
+                                        await query.invalidate();
+                                      }
+                                    },
+                                  ),
+                              ],
+                              background: post == null
+                                  ? null
+                                  : ContentHero(
+                                      tag: post.link,
+                                      content: FittedContent(
+                                        fit: BoxFit.cover,
+                                        aspectRatio: post.width / post.height,
+                                      ),
+                                      child: PostImageWidget(
+                                        post: post,
+                                        size: PostImageSize.sample,
+                                        fit: BoxFit.cover,
+                                        showProgress: false,
+                                        withLowRes: false,
+                                      ),
+                                    ),
+                              slivers: [
+                                SliverPadding(
+                                  padding: EdgeInsets.only(
+                                    bottom: MediaQuery.paddingOf(
+                                      context,
+                                    ).bottom,
+                                  ),
+                                  sliver: SliverCommentList(
+                                    artists: artists,
+                                    media:
+                                        post?.sample ??
+                                        post?.preview ??
+                                        post?.file,
+                                  ),
+                                ),
+                              ],
                             ),
-                            child: PostImageWidget(
-                              post: post,
-                              size: PostImageSize.sample,
-                              fit: BoxFit.cover,
-                              showProgress: false,
-                              withLowRes: false,
-                            ),
-                          ),
-                    slivers: [
-                      SliverPadding(
-                        padding: EdgeInsets.only(
-                          bottom: MediaQuery.paddingOf(context).bottom,
-                        ),
-                        sliver: SliverCommentList(
-                          artists: artists,
-                          media: post?.sample ?? post?.preview ?? post?.file,
-                        ),
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
+              ),
         ),
       ),
     );

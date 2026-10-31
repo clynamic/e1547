@@ -258,6 +258,33 @@ void main() {
       expect(find.text('Newest first'), findsOneWidget);
     });
 
+    displayTest('pulling the thread down says when nothing is new', (
+      tester,
+    ) async {
+      await seed(tester, count: 3);
+      await show(tester);
+
+      final TestGesture gesture = await tester.startGesture(
+        tester.getCenter(find.text('Comment 1')),
+      );
+      for (int i = 0; i < 6; i++) {
+        await gesture.moveBy(const Offset(0, 60));
+        await tester.pump();
+      }
+      await gesture.up();
+      await env.settle(tester, animating: true);
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(
+        tester.getTopLeft(find.text('Up to date')).dy,
+        greaterThanOrEqualTo(
+          largeTitleExpanded(tester.element(find.text('Comments'))),
+        ),
+      );
+      await tester.pump(refreshNoteDuration);
+      await env.settle(tester, animating: true);
+    });
+
     displayTest('the avatar and name of a commenter open their page', (
       tester,
     ) async {
