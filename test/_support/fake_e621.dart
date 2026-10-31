@@ -321,6 +321,24 @@ class FakeE621 {
         final wanted = ids.group(1)!.split(',').map(int.parse).toSet();
         posts = posts.where((e) => wanted.contains(e['id'])).toList();
       }
+      final parent = RegExp(r'^parent:(\d+)$').firstMatch(tag);
+      if (parent != null) {
+        final int id = int.parse(parent.group(1)!);
+        posts = posts
+            .where((e) => (e['relationships'] as Map?)?['parent_id'] == id)
+            .toList();
+      }
+    }
+    if (tags.contains('order:id')) {
+      posts = [...posts]
+        ..sort((a, b) => (a['id']! as int).compareTo(b['id']! as int));
+    }
+    for (final String tag in tags) {
+      final ids = RegExp(r'^id:([\d,]+)$').firstMatch(tag);
+      if (ids != null) {
+        final wanted = ids.group(1)!.split(',').map(int.parse).toSet();
+        posts = posts.where((e) => wanted.contains(e['id'])).toList();
+      }
       final uploader = RegExp(r'^user:(.+)$').firstMatch(tag);
       if (uploader != null) {
         final Object? id = [
