@@ -4,5 +4,7 @@ export 'donations.dart';
 export 'grid.dart';
 export 'handedness.dart';
 export 'icon.dart';
+export 'rows.dart';
 export 'settings.dart';
 export 'text.dart';
+export 'viewing.dart';

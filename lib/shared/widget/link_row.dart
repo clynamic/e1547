@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 class LinkRow extends StatelessWidget {
   const LinkRow({
     super.key,
-    required this.icon,
     required this.title,
+    this.icon,
     this.iconColor,
     this.iconSize = 24,
     this.subtitle,
@@ -17,7 +17,7 @@ class LinkRow extends StatelessWidget {
     this.onLongPress,
   });
 
-  final IconData icon;
+  final IconData? icon;
   final Color? iconColor;
   final double iconSize;
   final Widget title;
@@ -47,11 +47,12 @@ class LinkRow extends StatelessWidget {
               child: Row(
                 spacing: 16,
                 children: [
-                  Icon(
-                    icon,
-                    size: iconSize,
-                    color: iconColor ?? dimTextColor(context),
-                  ),
+                  if (icon case final icon?)
+                    Icon(
+                      icon,
+                      size: iconSize,
+                      color: iconColor ?? dimTextColor(context),
+                    ),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
