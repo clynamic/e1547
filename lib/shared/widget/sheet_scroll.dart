@@ -15,7 +15,10 @@ class SheetScroll extends StatefulWidget {
 }
 
 class _SheetScrollState extends State<SheetScroll> {
+  bool fromEdge = false;
+
   late final SheetDrag drag = SheetDrag(
+    fromEdge: () => fromEdge,
     sheet: () => context
         .findAncestorWidgetOfExactType<BottomSheet>()
         ?.animationController,
@@ -26,6 +29,14 @@ class _SheetScrollState extends State<SheetScroll> {
             ?.height ??
         0,
   );
+
+  bool _onStart(ScrollStartNotification notification) {
+    if (notification.dragDetails != null) {
+      fromEdge =
+          notification.metrics.pixels <= notification.metrics.minScrollExtent;
+    }
+    return false;
+  }
 
   bool _onEnd(ScrollEndNotification notification) {
     final AnimationController? sheet = drag.sheet();
@@ -43,25 +54,33 @@ class _SheetScrollState extends State<SheetScroll> {
   @override
   Widget build(BuildContext context) {
     final ScrollBehavior behavior = ScrollConfiguration.of(context);
-    return NotificationListener<ScrollEndNotification>(
-      onNotification: _onEnd,
-      child: ScrollConfiguration(
-        behavior: behavior.copyWith(
-          physics: SheetScrollPhysics(
-            drag: drag,
-          ).applyTo(behavior.getScrollPhysics(context)),
+    return NotificationListener<ScrollStartNotification>(
+      onNotification: _onStart,
+      child: NotificationListener<ScrollEndNotification>(
+        onNotification: _onEnd,
+        child: ScrollConfiguration(
+          behavior: behavior.copyWith(
+            physics: SheetScrollPhysics(
+              drag: drag,
+            ).applyTo(behavior.getScrollPhysics(context)),
+          ),
+          child: widget.child,
         ),
-        child: widget.child,
       ),
     );
   }
 }
 
 class SheetDrag {
-  const SheetDrag({required this.sheet, required this.extent});
+  const SheetDrag({
+    required this.sheet,
+    required this.extent,
+    required this.fromEdge,
+  });
 
   final AnimationController? Function() sheet;
   final double Function() extent;
+  final bool Function() fromEdge;
 
   bool get lowered => (sheet()?.value ?? 1) < 1;
 
@@ -98,7 +117,9 @@ class SheetScrollPhysics extends ScrollPhysics {
     if (position.axis != Axis.vertical) {
       return super.applyPhysicsToUserOffset(position, offset);
     }
-    if (offset > 0 && position.pixels <= position.minScrollExtent) {
+    if (offset > 0 &&
+        position.pixels <= position.minScrollExtent &&
+        drag.fromEdge()) {
       drag.push(offset);
       return 0;
     }

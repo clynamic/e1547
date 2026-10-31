@@ -51,6 +51,7 @@ class _SliverHexagonRefreshState extends State<SliverHexagonRefresh>
   );
   bool refreshing = false;
   bool armed = false;
+  bool fromEdge = false;
   double? measured;
 
   void _onHeaderSize(Size size) {
@@ -100,6 +101,12 @@ class _SliverHexagonRefreshState extends State<SliverHexagonRefresh>
 
   void _onPointer(PointerEvent event) {
     if (event is PointerDownEvent) {
+      if (pointers == 0) {
+        final ScrollPosition? position = this.position;
+        final bool edge =
+            position != null && position.pixels <= position.minScrollExtent;
+        if (edge != fromEdge && mounted) setState(() => fromEdge = edge);
+      }
       pointers++;
       if (note != null) _closeNote();
     } else if (event is PointerUpEvent || event is PointerCancelEvent) {
@@ -120,7 +127,7 @@ class _SliverHexagonRefreshState extends State<SliverHexagonRefresh>
 
   void _onScroll() {
     final ScrollPosition? position = this.position;
-    if (position == null || refreshing || pointers == 0) return;
+    if (position == null || refreshing || pointers == 0 || !fromEdge) return;
     armed = position.minScrollExtent - position.pixels >= hexagonRefreshTrigger;
   }
 
@@ -167,6 +174,7 @@ class _SliverHexagonRefreshState extends State<SliverHexagonRefresh>
           final header => header,
         },
         refreshing: refreshing,
+        pulling: fromEdge || refreshing,
         note: switch (note) {
           final RefreshNoteBuilder note => note(context, _refresh),
           null => null,
@@ -182,6 +190,7 @@ class _HexagonHeaderDelegate extends SliverPersistentHeaderDelegate {
     required this.held,
     required this.header,
     required this.refreshing,
+    required this.pulling,
     required this.note,
   });
 
@@ -189,6 +198,7 @@ class _HexagonHeaderDelegate extends SliverPersistentHeaderDelegate {
   final double held;
   final Widget? header;
   final bool refreshing;
+  final bool pulling;
   final Widget? note;
 
   @override
@@ -216,6 +226,18 @@ class _HexagonHeaderDelegate extends SliverPersistentHeaderDelegate {
       return Stack(
         clipBehavior: Clip.none,
         children: [
+          Positioned(
+            key: const ValueKey('header'),
+            top: 0,
+            left: 0,
+            right: 0,
+            height: extent,
+            child: OverflowBox(
+              alignment: Alignment.topCenter,
+              maxHeight: double.infinity,
+              child: header ?? const SizedBox.shrink(),
+            ),
+          ),
           if (note != null && space > 0)
             Positioned(
               left: 0,
@@ -224,7 +246,7 @@ class _HexagonHeaderDelegate extends SliverPersistentHeaderDelegate {
               height: space,
               child: ClipRect(child: Center(child: note)),
             )
-          else if (space > 0)
+          else if (space > 0 && (pulling || held > 0))
             Positioned(
               left: 0,
               right: 0,
@@ -240,17 +262,6 @@ class _HexagonHeaderDelegate extends SliverPersistentHeaderDelegate {
                 ),
               ),
             ),
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: extent,
-            child: OverflowBox(
-              alignment: Alignment.topCenter,
-              maxHeight: double.infinity,
-              child: header ?? const SizedBox.shrink(),
-            ),
-          ),
         ],
       );
     },

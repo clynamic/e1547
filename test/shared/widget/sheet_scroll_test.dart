@@ -82,4 +82,22 @@ void main() {
       greaterThan(100),
     );
   });
+
+  testWidgets('a drag that starts below the top stops there, sheet open', (
+    tester,
+  ) async {
+    await open(tester);
+    final double top = tester.getTopLeft(find.text('line 0')).dy;
+    await tester.drag(find.text('line 4'), const Offset(0, -200));
+    await tester.pumpAndSettle();
+
+    await tester.timedDrag(
+      find.text('line 8'),
+      const Offset(0, 500),
+      const Duration(milliseconds: 600),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(find.text('line 0')).dy, top);
+  });
 }

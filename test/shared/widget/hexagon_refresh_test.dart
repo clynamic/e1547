@@ -5,12 +5,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class CountedHeader extends StatefulWidget {
+  const CountedHeader({super.key});
+
+  static int created = 0;
+
+  @override
+  State<CountedHeader> createState() => _CountedHeaderState();
+}
+
+class _CountedHeaderState extends State<CountedHeader> {
+  @override
+  void initState() {
+    super.initState();
+    CountedHeader.created++;
+  }
+
+  @override
+  Widget build(BuildContext context) => const Text('header');
+}
+
 void main() {
   Future<void> pumpList(
     WidgetTester tester,
     Future<void> Function() onRefresh, {
     RefreshNoteController? note,
     NavBarReselectController? reselect,
+    Widget header = const Text('header'),
   }) => tester.pumpWidget(
     MaterialApp(
       home: ListenableProvider<RefreshNoteController?>.value(
@@ -26,7 +47,7 @@ void main() {
                   SliverHexagonRefresh(
                     onRefresh: onRefresh,
                     headerExtent: 72,
-                    header: const Text('header'),
+                    header: header,
                   ),
                   SliverList.list(
                     children: [
@@ -127,6 +148,29 @@ void main() {
     expect(find.text('nothing new'), findsNothing);
   });
 
+  testWidgets('a drag that starts below the top crosses it unrefreshed', (
+    tester,
+  ) async {
+    int refreshes = 0;
+    await pumpList(tester, () async => refreshes++);
+    await tester.drag(find.text('header'), const Offset(0, -300));
+    await tester.pumpAndSettle();
+
+    final TestGesture finger = await tester.startGesture(
+      tester.getCenter(find.byType(CustomScrollView)),
+    );
+    for (int step = 0; step < 12; step++) {
+      await finger.moveBy(const Offset(0, 60));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    expect(find.byType(HexagonalLoadingIndicator), findsNothing);
+    await finger.up();
+    await tester.pumpAndSettle();
+
+    expect(refreshes, 0);
+  });
+
   testWidgets('a pull past the line refreshes once it is let go', (
     tester,
   ) async {
@@ -176,7 +220,7 @@ void main() {
     expect(refreshes, 0);
   });
 
-  testWidgets('a short pull raises the hexagon from behind the header', (
+  testWidgets('a short pull raises the hexagon up from the edge of the list', (
     tester,
   ) async {
     await pumpList(tester, () async {});
@@ -328,5 +372,57 @@ void main() {
     await reselect.reselect();
 
     expect(refreshed, ['second', 'second']);
+  });
+
+  testWidgets('the header keeps its state while the hexagon shows', (
+    tester,
+  ) async {
+    CountedHeader.created = 0;
+    await pumpList(tester, () async {}, header: const CountedHeader());
+    expect(CountedHeader.created, 1);
+
+    final TestGesture gesture = await tester.startGesture(
+      tester.getCenter(find.text('header')),
+    );
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+    expect(find.byType(HexagonalLoadingIndicator), findsOneWidget);
+
+    await gesture.moveBy(const Offset(0, -40));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(CountedHeader.created, 1);
+  });
+
+  testWidgets('a short pull shows the hexagon over a solid header', (
+    tester,
+  ) async {
+    await pumpList(
+      tester,
+      () async {},
+      header: const ColoredBox(
+        color: Colors.black,
+        child: SizedBox(height: 72, child: Text('header')),
+      ),
+    );
+
+    final TestGesture gesture = await tester.startGesture(
+      tester.getCenter(find.text('header')),
+    );
+    await gesture.moveBy(const Offset(0, 10));
+    await gesture.moveBy(const Offset(0, 10));
+    await tester.pump();
+
+    final Rect hexagon = tester.getRect(find.byType(HexagonalLoadingIndicator));
+    expect(hexagon.center.dy, lessThan(72));
+    expect(
+      find.byType(HexagonalLoadingIndicator).hitTestable(),
+      findsOneWidget,
+    );
+
+    await gesture.up();
+    await tester.pumpAndSettle();
   });
 }
