@@ -142,7 +142,7 @@ class PostSearchTitle extends StatelessWidget {
                       ),
                     )
                   else
-                    const SkeletonLine(fontSize: 14, widthFactor: 0.4),
+                    const LoadingWords(fontSize: 14),
                 ],
               );
             },

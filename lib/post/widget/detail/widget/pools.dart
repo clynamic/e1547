@@ -107,7 +107,7 @@ class PostPoolEntry extends StatelessWidget {
                               style: TextStyle(fontSize: 12, color: dim),
                             )
                           else
-                            const SkeletonLine(fontSize: 12, widthFactor: 0.4),
+                            const LoadingWords(fontSize: 12),
                         ],
                       ),
                     ),

@@ -66,7 +66,7 @@ class LinkRow extends StatelessWidget {
                           child: title,
                         ),
                         if (loading)
-                          const SkeletonLine(fontSize: 13, widthFactor: 0.4)
+                          const LoadingWords(fontSize: 13)
                         else if (subtitle case final subtitle?)
                           Text(
                             subtitle,

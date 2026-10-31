@@ -127,6 +127,15 @@ void main() {
 
     await tester.pumpWidget(env.app(const LibraryPage()));
     final Map<String, List<Rect>> loading = rows();
+    final Rect summary = tester.getRect(find.byType(LibrarySummary));
+    expect(
+      find.descendant(
+        of: find.byType(LibrarySummary),
+        matching: find.text('… favorites'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(SkeletonLine), findsNothing);
     await env.settle(tester);
 
     expect(
@@ -134,5 +143,8 @@ void main() {
       everyElement(isFalse),
     );
     expect(rows(), loading);
+    final Rect loaded = tester.getRect(find.byType(LibrarySummary));
+    expect((loaded.top, loaded.height), (summary.top, summary.height));
+    expect(find.textContaining('favorite'), findsWidgets);
   });
 }

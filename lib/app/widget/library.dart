@@ -122,16 +122,18 @@ class LibrarySummary extends StatelessWidget {
     final Client client = context.watch<Client>();
     final String? username = client.identity.username;
     final String? news = unseenWords(follows);
-    Widget lines(int? favorites) => Text(
-      [
-        if (favorites != null) countWords(favorites, 'favorite'),
-        if (news != null) '$news in your saved searches',
-      ].join('\n'),
+    Widget lines(String? favorites) => Text(
+      [?favorites, if (news != null) '$news in your saved searches'].join('\n'),
     );
     if (username == null) return lines(null);
     return QueryBuilder(
       query: client.users.useGetByName(name: username),
-      builder: (context, user) => lines(user.data?.stats?.favoriteCount),
+      builder: (context, user) =>
+          lines(switch (user.data?.stats?.favoriteCount) {
+            final int count => countWords(count, 'favorite'),
+            null when user.data == null && !user.isError => '… favorites',
+            null => null,
+          }),
     );
   }
 }
