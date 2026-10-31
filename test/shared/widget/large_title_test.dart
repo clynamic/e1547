@@ -3,12 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  Future<ScrollPosition> pumpPage(WidgetTester tester) async {
+  Future<ScrollPosition> pumpPage(
+    WidgetTester tester, {
+    Future<void> Function()? onRefresh,
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: LargeTitleScrollView(
             title: 'Page',
+            onRefresh: onRefresh,
             slivers: [
               SliverList.list(
                 children: [
@@ -155,27 +159,38 @@ void main() {
     );
   });
 
-  testWidgets('the title moves from the middle of the area into the bar', (
-    tester,
-  ) async {
-    final ScrollPosition position = await pumpPage(tester);
-    final double width =
-        tester.view.physicalSize.width / tester.view.devicePixelRatio;
-    final Rect open = tester.getRect(find.text('Page'));
+  for (final bool refreshes in [false, true]) {
+    testWidgets(
+      'the title moves from the middle of the area into the bar${refreshes ? ' of a page that refreshes' : ''}',
+      (tester) async {
+        final ScrollPosition position = await pumpPage(
+          tester,
+          onRefresh: refreshes ? () async {} : null,
+        );
+        final double width =
+            tester.view.physicalSize.width / tester.view.devicePixelRatio;
+        final Rect open = tester.getRect(find.text('Page'));
 
-    expect(open.center.dx, closeTo(width / 2, 1));
+        expect(open.center.dx, closeTo(width / 2, 1));
 
-    position.jumpTo(largeTitleRange(tester.element(find.text('Page'))));
-    await tester.pump();
-    final Rect closed = tester.getRect(find.text('Page'));
+        position.jumpTo(largeTitleRange(tester.element(find.text('Page'))));
+        await tester.pump();
+        final Rect closed = tester.getRect(find.text('Page'));
 
-    expect(closed.left, 16);
-    expect(closed.center.dy, closeTo(largeTitleBarHeight / 2, 1));
-    expect(
-      open.height / closed.height,
-      closeTo(largeTitleExpandedFontSize / largeTitleBarFontSize, 0.01),
+        expect(closed.left, 16);
+        expect(closed.center.dy, closeTo(largeTitleBarHeight / 2, 1));
+        expect(
+          open.height / closed.height,
+          closeTo(largeTitleExpandedFontSize / largeTitleBarFontSize, 0.01),
+        );
+
+        position.jumpTo(position.pixels + 1000);
+        await tester.pump();
+
+        expect(tester.getRect(find.text('Page')), closed);
+      },
     );
-  });
+  }
 
   testWidgets('the title reads regular in the area and medium in the bar', (
     tester,
@@ -341,5 +356,100 @@ void main() {
 
     expect(back('Root'), findsNothing);
     expect(back('Pushed'), findsOneWidget);
+  });
+
+  testWidgets('a pull opens under the title area and refreshes past the line', (
+    tester,
+  ) async {
+    int refreshes = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LargeTitleScrollView(
+            title: 'Page',
+            onRefresh: () async => refreshes++,
+            slivers: [
+              SliverList.list(
+                children: [
+                  for (int i = 0; i < 40; i++)
+                    SizedBox(height: 100, child: Text('row $i')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final double area =
+        tester.view.physicalSize.height /
+        tester.view.devicePixelRatio *
+        largeTitleShare;
+    final Rect title = tester.getRect(find.text('Page'));
+
+    final TestGesture gesture = await tester.startGesture(
+      tester.getCenter(find.text('row 0')),
+    );
+    for (int i = 0; i < 6; i++) {
+      await gesture.moveBy(const Offset(0, 60));
+      await tester.pump();
+    }
+
+    expect(tester.getRect(find.text('Page')), title);
+    expect(
+      tester.getTopLeft(find.byType(HexagonalLoadingIndicator).first).dy,
+      greaterThanOrEqualTo(area),
+    );
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(refreshes, 1);
+  });
+
+  testWidgets('a fling back to the top shows no pull and refreshes nothing', (
+    tester,
+  ) async {
+    int refreshes = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LargeTitleScrollView(
+            title: 'Page',
+            onRefresh: () async => refreshes++,
+            slivers: [
+              SliverList.list(
+                children: [
+                  for (int i = 0; i < 40; i++)
+                    SizedBox(height: 100, child: Text('row $i')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final ScrollPosition position = tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position;
+    position.jumpTo(1200);
+    await tester.pump();
+
+    await tester.fling(
+      find.byType(CustomScrollView),
+      const Offset(0, 600),
+      8000,
+    );
+    bool shown = false;
+    bool overscrolled = false;
+    for (int i = 0; i < 120; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      overscrolled |= position.pixels < 0;
+      shown |= find.byType(HexagonalLoadingIndicator).evaluate().isNotEmpty;
+    }
+    await tester.pumpAndSettle();
+
+    expect(overscrolled, isTrue);
+    expect(shown, isFalse);
+    expect(refreshes, 0);
   });
 }

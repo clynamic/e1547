@@ -33,11 +33,13 @@ class SliverHexagonRefresh extends StatefulWidget {
     required this.onRefresh,
     this.header,
     this.headerExtent = 0,
+    this.pinned,
   });
 
   final Future<void> Function() onRefresh;
   final Widget? header;
   final double? headerExtent;
+  final SliverPersistentHeaderDelegate? pinned;
 
   @override
   State<SliverHexagonRefresh> createState() => _SliverHexagonRefreshState();
@@ -163,8 +165,10 @@ class _SliverHexagonRefreshState extends State<SliverHexagonRefresh>
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: hold,
     builder: (context, child) => SliverPersistentHeader(
+      pinned: widget.pinned != null,
       delegate: _HexagonHeaderDelegate(
         extent: widget.headerExtent ?? measured ?? 0,
+        pinned: widget.pinned,
         held: Curves.easeOutCubic.transform(hold.value) * hexagonRefreshExtent,
         header: switch (widget.header) {
           final Widget header when widget.headerExtent == null => SizeReporter(
@@ -187,6 +191,7 @@ class _SliverHexagonRefreshState extends State<SliverHexagonRefresh>
 class _HexagonHeaderDelegate extends SliverPersistentHeaderDelegate {
   _HexagonHeaderDelegate({
     required this.extent,
+    required this.pinned,
     required this.held,
     required this.header,
     required this.refreshing,
@@ -195,6 +200,7 @@ class _HexagonHeaderDelegate extends SliverPersistentHeaderDelegate {
   });
 
   final double extent;
+  final SliverPersistentHeaderDelegate? pinned;
   final double held;
   final Widget? header;
   final bool refreshing;
@@ -202,10 +208,10 @@ class _HexagonHeaderDelegate extends SliverPersistentHeaderDelegate {
   final Widget? note;
 
   @override
-  double get minExtent => extent + held;
+  double get minExtent => (pinned?.minExtent ?? extent) + held;
 
   @override
-  double get maxExtent => extent + held;
+  double get maxExtent => (pinned?.maxExtent ?? extent) + held;
 
   @override
   OverScrollHeaderStretchConfiguration get stretchConfiguration =>
@@ -218,11 +224,12 @@ class _HexagonHeaderDelegate extends SliverPersistentHeaderDelegate {
     bool overlapsContent,
   ) => LayoutBuilder(
     builder: (context, constraints) {
-      final double pull = (constraints.maxHeight - extent - held).clamp(
+      final double pull = (constraints.maxHeight - maxExtent).clamp(
         0,
         double.infinity,
       );
       final double space = pull + held;
+      final double height = constraints.maxHeight - space;
       return Stack(
         clipBehavior: Clip.none,
         children: [
@@ -231,18 +238,25 @@ class _HexagonHeaderDelegate extends SliverPersistentHeaderDelegate {
             top: 0,
             left: 0,
             right: 0,
-            height: extent,
-            child: OverflowBox(
-              alignment: Alignment.topCenter,
-              maxHeight: double.infinity,
-              child: header ?? const SizedBox.shrink(),
-            ),
+            height: height,
+            child: switch (pinned) {
+              final pinned? => pinned.build(
+                context,
+                shrinkOffset.clamp(0, pinned.maxExtent - pinned.minExtent),
+                overlapsContent,
+              ),
+              null => OverflowBox(
+                alignment: Alignment.topCenter,
+                maxHeight: double.infinity,
+                child: header ?? const SizedBox.shrink(),
+              ),
+            },
           ),
           if (note != null && space > 0)
             Positioned(
               left: 0,
               right: 0,
-              top: extent,
+              top: height,
               height: space,
               child: ClipRect(child: Center(child: note)),
             )

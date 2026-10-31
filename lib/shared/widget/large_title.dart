@@ -29,6 +29,7 @@ class LargeTitleScrollView extends StatelessWidget {
     this.mark,
     this.background,
     this.actions = const [],
+    this.onRefresh,
   });
 
   final String title;
@@ -37,29 +38,36 @@ class LargeTitleScrollView extends StatelessWidget {
   final Widget? background;
   final List<Widget> actions;
   final List<Widget> slivers;
+  final Future<void> Function()? onRefresh;
 
   @override
-  Widget build(BuildContext context) => CustomScrollView(
-    primary: true,
-    physics: LargeTitleSnapPhysics(range: () => largeTitleRange(context)),
-    slivers: [
-      SliverPersistentHeader(
-        pinned: true,
-        delegate: _LargeTitleDelegate(
-          top: MediaQuery.paddingOf(context).top,
-          expanded: largeTitleExpanded(context),
-          title: title,
-          subtitle: subtitle,
-          mark: mark,
-          background: background,
-          back: ModalRoute.of(context)?.impliesAppBarDismissal ?? false,
-          actions: actions,
-        ),
+  Widget build(BuildContext context) {
+    final _LargeTitleDelegate header = _LargeTitleDelegate(
+      top: MediaQuery.paddingOf(context).top,
+      expanded: largeTitleExpanded(context),
+      title: title,
+      subtitle: subtitle,
+      mark: mark,
+      background: background,
+      back: ModalRoute.of(context)?.impliesAppBarDismissal ?? false,
+      actions: actions,
+    );
+    return CustomScrollView(
+      primary: true,
+      physics: LargeTitleSnapPhysics(
+        range: () => largeTitleRange(context),
+        parent: onRefresh == null ? null : refreshPhysics,
       ),
-      ...slivers,
-      SliverCollapseRoom(range: largeTitleRange(context)),
-    ],
-  );
+      slivers: [
+        if (onRefresh case final onRefresh?)
+          SliverHexagonRefresh(onRefresh: onRefresh, pinned: header)
+        else
+          SliverPersistentHeader(pinned: true, delegate: header),
+        ...slivers,
+        SliverCollapseRoom(range: largeTitleRange(context)),
+      ],
+    );
+  }
 }
 
 double largeTitleExpanded(BuildContext context) =>
@@ -136,7 +144,9 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
     BuildContext context,
     double shrinkOffset,
     bool overlapsContent,
-  ) {
+  ) => _title(context, shrinkOffset);
+
+  Widget _title(BuildContext context, double shrinkOffset) {
     final ThemeData theme = Theme.of(context);
     final double range = maxExtent - minExtent;
     final double collapsed = range <= 0
