@@ -46,34 +46,7 @@ class IdentitiesPage extends StatelessWidget {
                 PopupMenuTile(
                   title: 'Remove',
                   icon: Icons.delete,
-                  value: () => showDialog(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: const Text('Remove account?'),
-                      content: const Text(
-                        'All its data will be permanently removed, including history and follows.',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: Navigator.of(context).maybePop,
-                          child: const Text('CANCEL'),
-                        ),
-                        ElevatedButton(
-                          child: const Text('REMOVE'),
-                          onPressed: () {
-                            Navigator.of(context).maybePop();
-                            final storage = context.read<AppStorage>();
-                            context.read<IdentityClient>().remove(identity);
-                            removeIdentityQueries(
-                              cache: storage.queryCache,
-                              database: storage.sqlite,
-                              identity: identity.id,
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
+                  value: () => confirmRemoveIdentity(context, identity),
                 ),
               ],
             ),
@@ -169,3 +142,35 @@ class IdentitiesPage extends StatelessWidget {
     );
   }
 }
+
+Future<void> confirmRemoveIdentity(
+  BuildContext context,
+  Identity identity,
+) => showDialog(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: const Text('Remove account?'),
+    content: const Text(
+      'All its data will be permanently removed, including history and follows.',
+    ),
+    actions: [
+      TextButton(
+        onPressed: Navigator.of(context).maybePop,
+        child: const Text('CANCEL'),
+      ),
+      ElevatedButton(
+        child: const Text('REMOVE'),
+        onPressed: () {
+          Navigator.of(context).maybePop();
+          final storage = context.read<AppStorage>();
+          context.read<IdentityClient>().remove(identity);
+          removeIdentityQueries(
+            cache: storage.queryCache,
+            database: storage.sqlite,
+            identity: identity.id,
+          );
+        },
+      ),
+    ],
+  ),
+);

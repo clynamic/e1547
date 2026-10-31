@@ -17,6 +17,6 @@ enum ShellTab {
     ShellTab.browse => const BrowsePage(),
     ShellTab.search => const SearchPage(),
     ShellTab.library => const LibraryPage(),
-    ShellTab.you => const SettingsPage(),
+    ShellTab.you => const YouPage(),
   };
 }

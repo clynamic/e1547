@@ -305,39 +305,6 @@ class SheetSwitch extends StatelessWidget {
   );
 }
 
-class SheetAction extends StatelessWidget {
-  const SheetAction({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.onTap,
-    this.color,
-  });
-
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 56),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Row(
-          spacing: 16,
-          children: [
-            Icon(icon, size: 22, color: color ?? dimTextColor(context)),
-            Text(title, style: TextStyle(fontSize: 16, color: color)),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 class SavedSearchEditDialog extends StatefulWidget {
   const SavedSearchEditDialog({super.key, required this.follow});
 

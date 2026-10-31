@@ -12,6 +12,8 @@ class LinkRow extends StatelessWidget {
     this.loading = false,
     this.badge,
     this.chevron = false,
+    this.trailing,
+    this.minHeight = 60,
     this.below,
     this.onTap,
     this.onLongPress,
@@ -25,6 +27,8 @@ class LinkRow extends StatelessWidget {
   final bool loading;
   final String? badge;
   final bool chevron;
+  final Widget? trailing;
+  final double minHeight;
   final Widget? below;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -41,7 +45,7 @@ class LinkRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 60),
+            constraints: BoxConstraints(minHeight: minHeight),
             child: Padding(
               padding: EdgeInsets.fromLTRB(16, 8, chevron ? 8 : 16, 8),
               child: Row(
@@ -77,6 +81,7 @@ class LinkRow extends StatelessWidget {
                     ),
                   ),
                   if (badge case final badge?) NewBadge(label: badge),
+                  ?trailing,
                   if (chevron)
                     SizedBox(
                       width: 32,
@@ -118,6 +123,34 @@ class NewBadge extends StatelessWidget {
           fontSize: 12,
           fontWeight: FontWeight.w700,
           color: theme.colorScheme.onPrimary,
+        ),
+      ),
+    );
+  }
+}
+
+class PillBadge extends StatelessWidget {
+  const PillBadge({super.key, required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color primary = Theme.of(context).colorScheme.primary;
+    return Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: primary.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+          color: primary,
         ),
       ),
     );
