@@ -272,9 +272,12 @@ class _AdaptiveScaffoldState extends State<AdaptiveScaffold> {
         return _AdaptiveScaffoldBody(
           appBar: widget.appBar,
           body: Row(children: bodyChildren),
-          floatingActionButton: isSkeleton(context)
-              ? null
-              : widget.floatingActionButton,
+          floatingActionButton: switch (widget.floatingActionButton) {
+            final Widget fab when !isSkeleton(context) => NavBarFollow(
+              child: fab,
+            ),
+            _ => null,
+          },
           floatingActionButtonLocation: _InsetFabLocation(
             widget.floatingActionButtonLocation ??
                 Handedness.of(context).floatingActionButtonLocation,

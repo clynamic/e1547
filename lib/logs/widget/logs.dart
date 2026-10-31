@@ -376,14 +376,16 @@ class _LogPageState extends State<LogPage> {
             ).floatingActionButtonLocation,
             floatingActionButton: items.isEmpty
                 ? null
-                : ShareAnchor(
-                    builder: (context) => FloatingActionButton(
-                      onPressed: () => Share.asFile(
-                        context,
-                        items.map((e) => jsonEncode(e.toJson())).join('\n'),
-                        '${logFileDateFormat.format(DateTime.now())}$logFileExtension',
+                : NavBarFollow(
+                    child: ShareAnchor(
+                      builder: (context) => FloatingActionButton(
+                        onPressed: () => Share.asFile(
+                          context,
+                          items.map((e) => jsonEncode(e.toJson())).join('\n'),
+                          '${logFileDateFormat.format(DateTime.now())}$logFileExtension',
+                        ),
+                        child: const Icon(Icons.file_download),
                       ),
-                      child: const Icon(Icons.file_download),
                     ),
                   ),
             endDrawer: LogsDrawer(

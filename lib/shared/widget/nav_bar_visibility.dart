@@ -129,6 +129,31 @@ class NavBarSlide extends StatelessWidget {
   );
 }
 
+class NavBarFollow extends StatelessWidget {
+  const NavBarFollow({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final NavBarVisibility? visibility = NavBarVisibilityScope.maybeOf(context);
+    final double space = NavBarInset.of(context);
+    if (visibility == null || space == 0) return child;
+    return ListenableBuilder(
+      listenable: visibility,
+      builder: (context, child) => TweenAnimationBuilder<double>(
+        tween: Tween(end: min(visibility.offset, space)),
+        duration: visibility.settling ? navBarSettleDuration : Duration.zero,
+        curve: Curves.easeOutCubic,
+        builder: (context, offset, child) =>
+            Transform.translate(offset: Offset(0, offset), child: child),
+        child: child,
+      ),
+      child: child,
+    );
+  }
+}
+
 class NavBarVisibilityScope extends InheritedWidget {
   const NavBarVisibilityScope({
     super.key,

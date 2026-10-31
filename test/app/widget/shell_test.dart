@@ -97,6 +97,10 @@ void main() {
     if (tab == ShellTab.library) {
       return AdaptiveScaffold(
         endDrawer: const Drawer(child: Text('drawer')),
+        floatingActionButton: FloatingActionButton(
+          onPressed: () {},
+          child: const Text('fab'),
+        ),
         body: page,
       );
     }
@@ -338,6 +342,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(barTop(tester), shown);
+  });
+
+  testWidgets('a floating button drops with the bar and returns with it', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    await tester.tap(tab(ShellTab.library));
+    await tester.pumpAndSettle();
+    final double shown = tester.getTopLeft(find.text('fab')).dy;
+    final Finder list = find.byType(ListView).hitTestable().first;
+
+    await tester.drag(list, const Offset(0, -400));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.getTopLeft(find.text('fab')).dy,
+      shown + navBarHeight + navBarBottomMargin,
+    );
+
+    await tester.drag(list, const Offset(0, 300));
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(find.text('fab')).dy, shown);
   });
 
   testWidgets('a hidden bar stays hidden when a page without a dock comes and '
