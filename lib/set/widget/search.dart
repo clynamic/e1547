@@ -27,8 +27,8 @@ void openPostSet(BuildContext context, PostSet set) =>
       ),
     );
 
-class PublicPostSetFilter extends FilterController<PostSet> {
-  PublicPostSetFilter({this.userId});
+class VisiblePostSetFilter extends FilterController<PostSet> {
+  VisiblePostSetFilter({this.userId});
 
   final int? userId;
 
@@ -36,7 +36,7 @@ class PublicPostSetFilter extends FilterController<PostSet> {
   Object idOf(PostSet item) => item.id;
 
   @override
-  bool filter(PostSet item) => item.public && item.creatorId != userId;
+  bool filter(PostSet item) => item.public || item.creatorId == userId;
 }
 
 class PostSetRow extends StatelessWidget {

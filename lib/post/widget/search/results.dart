@@ -54,6 +54,7 @@ class _PostResultsState extends State<PostResults> {
         items: state.data?.pages.expand((e) => e).toList(),
         keyOf: (post) => post.id,
         child: PostSearchDock(
+          shown: !widget.dimmed,
           child: LimitedWidthLayout(
             child: ListenableBuilder(
               listenable: context.watch<Settings>().tileSize,

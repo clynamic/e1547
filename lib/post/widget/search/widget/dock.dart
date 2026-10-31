@@ -5,9 +5,10 @@ import 'package:e1547/tag/tag.dart';
 import 'package:flutter/material.dart';
 
 class PostSearchDock extends StatelessWidget {
-  const PostSearchDock({super.key, required this.child});
+  const PostSearchDock({super.key, required this.child, this.shown = true});
 
   final Widget child;
+  final bool shown;
 
   @override
   Widget build(BuildContext context) {
@@ -21,7 +22,7 @@ class PostSearchDock extends StatelessWidget {
       full: selecting,
       builder: selecting
           ? (_) => PostSelectionBar(selection: selection)
-          : params != null && params.canSearch
+          : shown && params != null && params.canSearch
           ? (_) => PostDock(
               params: params,
               filter: filter,

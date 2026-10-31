@@ -12,11 +12,13 @@ class SearchPools extends StatelessWidget {
   Widget build(BuildContext context) => PoolsHistoryConnector(
     child: PoolPageQueryBuilder(
       builder: (context, state, query) => NavBarDock(
-        builder: (_) => PoolDock(
-          params: context.read<PoolParamsController>(),
-          onOpen: (transition) =>
-              showPoolSearchSheet(context, transition: transition),
-        ),
+        builder: dimmed
+            ? null
+            : (_) => PoolDock(
+                params: context.read<PoolParamsController>(),
+                onOpen: (transition) =>
+                    showPoolSearchSheet(context, transition: transition),
+              ),
         child: LimitedWidthLayout(
           child: TileLayout(
             child: RefreshShortcuts(

@@ -15,21 +15,13 @@ class SearchSets extends StatelessWidget {
     final Client client = context.watch<Client>();
     final PostSetParamsController params = context
         .watch<PostSetParamsController>();
-    final String? me = client.identity.username;
     final InfiniteQuery<List<int>, int> everyone = client.sets.usePage(
       query: params.value.toQuery(),
     );
-    final Query<List<PostSet>>? own = me == null
-        ? null
-        : client.sets.useSearch(
-            query: params.value.copyWith(creator: me).toQuery(),
-          );
-    Future<void> refresh() async {
-      await Future.wait([everyone.invalidate(), ?own?.invalidate()]);
-    }
+    Future<void> refresh() => everyone.invalidate();
 
-    return FilterControllerProvider<PublicPostSetFilter, PostSet>(
-      create: (_) => PublicPostSetFilter(userId: client.traits.value.userId),
+    return FilterControllerProvider<VisiblePostSetFilter, PostSet>(
+      create: (_) => VisiblePostSetFilter(userId: client.traits.value.userId),
       keys: (_) => [client],
       child: PagedQueryBuilder(
         query: everyone,
@@ -38,11 +30,15 @@ class SearchSets extends StatelessWidget {
           state: state,
           builder: (context, state) {
             return NavBarDock(
-              builder: (_) => PostSetDock(
-                params: params,
-                onOpen: (transition) =>
-                    showPostSetSearchSheet(context, transition: transition),
-              ),
+              builder: dimmed
+                  ? null
+                  : (_) => PostSetDock(
+                      params: params,
+                      onOpen: (transition) => showPostSetSearchSheet(
+                        context,
+                        transition: transition,
+                      ),
+                    ),
               child: LimitedWidthLayout(
                 child: TileLayout(
                   child: RefreshShortcuts(
@@ -54,32 +50,17 @@ class SearchSets extends StatelessWidget {
                         ...top(refresh),
                         SliverDim(
                           dimmed: dimmed,
-                          sliver: SliverMainAxisGroup(
-                            slivers: [
-                              if (own != null)
-                                SliverToBoxAdapter(
-                                  child: OwnPostSets(query: own),
-                                ),
-                              SliverToBoxAdapter(
-                                child: SearchSection(
-                                  'Public · '
-                                  '${postSetParamsWords(params.value)}',
-                                ),
-                              ),
-                              SliverPadding(
-                                padding: EdgeInsets.fromLTRB(
-                                  8,
-                                  0,
-                                  8,
-                                  MediaQuery.paddingOf(context).bottom +
-                                      defaultListPadding.bottom,
-                                ),
-                                sliver: SliverPostSetGrid(
-                                  state: state,
-                                  query: everyone,
-                                ),
-                              ),
-                            ],
+                          sliver: SliverBottomInsetPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              8,
+                              8,
+                              8,
+                              defaultListPadding.bottom,
+                            ),
+                            sliver: SliverPostSetGrid(
+                              state: state,
+                              query: everyone,
+                            ),
                           ),
                         ),
                       ],
@@ -93,57 +74,4 @@ class SearchSets extends StatelessWidget {
       ),
     );
   }
-}
-
-class OwnPostSets extends StatelessWidget {
-  const OwnPostSets({super.key, required this.query});
-
-  final Query<List<PostSet>> query;
-
-  @override
-  Widget build(BuildContext context) => QueryBuilder(
-    query: query,
-    builder: (context, state) {
-      final List<PostSet> sets = state.data ?? const [];
-      if (sets.isEmpty) return const SizedBox(height: 8);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SearchSection('Yours', first: true),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              children: [
-                for (final PostSet set in sets)
-                  PostSetRow(set: set, onTap: () => openPostSet(context, set)),
-              ],
-            ),
-          ),
-        ],
-      );
-    },
-  );
-}
-
-class SearchSection extends StatelessWidget {
-  const SearchSection(this.label, {super.key, this.first = false});
-
-  final String label;
-  final bool first;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: first
-        ? const EdgeInsets.fromLTRB(16, 8, 16, 6)
-        : const EdgeInsets.fromLTRB(16, 16, 16, 8),
-    child: Text(
-      label.toUpperCase(),
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w500,
-        letterSpacing: 0.4,
-        color: dimTextColor(context),
-      ),
-    ),
-  );
 }

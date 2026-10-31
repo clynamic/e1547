@@ -60,11 +60,11 @@ void main() {
       );
     });
 
-    test('the public list leaves out private sets and your own', () {
-      final PublicPostSetFilter filter = PublicPostSetFilter(userId: 3);
+    test('the set list shows public sets and your own private ones', () {
+      final VisiblePostSetFilter filter = VisiblePostSetFilter(userId: 3);
       expect(filter.filter(sampleSet()), isTrue);
       expect(filter.filter(sampleSet(public: false)), isFalse);
-      expect(filter.filter(sampleSet(creator: 3)), isFalse);
+      expect(filter.filter(sampleSet(creator: 3, public: false)), isTrue);
     });
   });
 
@@ -242,6 +242,27 @@ void main() {
       expect(find.text('Pool name'), findsOneWidget);
     });
 
+    displayTest('the dock steps aside while the kinds are open', (
+      tester,
+    ) async {
+      for (final (SearchKind kind, Type dock) in [
+        (SearchKind.posts, PostDock),
+        (SearchKind.pools, PoolDock),
+        (SearchKind.sets, PostSetDock),
+      ]) {
+        await showPage(tester, kind: kind);
+        expect(find.byType(dock), findsOneWidget, reason: kind.label);
+
+        await tester.tap(find.text(kind.label).first);
+        await env.settle(tester);
+        expect(find.byType(dock), findsNothing, reason: kind.label);
+
+        await tester.tap(find.text(kind.label).first);
+        await env.settle(tester);
+        expect(find.byType(dock), findsOneWidget, reason: kind.label);
+      }
+    });
+
     displayTest('Pools lists each pool with its kind and size', (tester) async {
       await showPage(tester, kind: SearchKind.pools);
 
@@ -317,23 +338,20 @@ void main() {
       expect(find.textContaining('by curator'), findsNWidgets(2));
     });
 
-    displayTest('Sets lists yours, then the public sets of others', (
+    displayTest('Sets lists public sets with your private ones among them', (
       tester,
     ) async {
       await tester.runAsync(signIn);
       await showPage(tester, kind: SearchKind.sets);
-
-      expect(find.text('YOURS'), findsOneWidget);
-      expect(find.text('reference'), findsOneWidget);
-      expect(find.text('4 posts · private'), findsOneWidget);
-      expect(find.text('PUBLIC · RECENTLY UPDATED'), findsOneWidget);
       expect(find.text('ref sheets'), findsOneWidget);
       expect(find.text('den archive'), findsOneWidget);
-      expect(find.text('hidden drafts'), findsNothing);
-      expect(
-        tester.getTopLeft(find.text('reference')).dy,
-        lessThan(tester.getTopLeft(find.text('ref sheets')).dy),
+      await tester.scrollUntilVisible(
+        find.text('reference'),
+        200,
+        scrollable: find.byType(Scrollable).first,
       );
+      expect(find.text('reference'), findsOneWidget);
+      expect(find.text('hidden drafts'), findsNothing);
     });
 
     displayTest('each public set shows its first post as a cover', (
@@ -358,7 +376,6 @@ void main() {
     displayTest('a signed out reader sees only public sets', (tester) async {
       await showPage(tester, kind: SearchKind.sets);
 
-      expect(find.text('YOURS'), findsNothing);
       expect(find.text('reference'), findsNothing);
       expect(find.text('ref sheets'), findsOneWidget);
     });

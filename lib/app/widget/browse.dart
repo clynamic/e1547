@@ -178,9 +178,9 @@ class BrowseFeedSubtitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (feed) {
-    BrowseFeed.latest => const Text('Every post, newest first'),
+    BrowseFeed.latest => const SizedBox.shrink(),
     BrowseFeed.popular => const Text('Highest scored in a period'),
-    BrowseFeed.hot => const Text('order:rank'),
+    BrowseFeed.hot => const Text('Scoring well right now'),
     BrowseFeed.timeline => QueryBuilder(
       query: context.watch<Client>().follows.useAll(
         query: FollowsQuery(types: [FollowType.update, FollowType.notify]),

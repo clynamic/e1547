@@ -27,16 +27,16 @@ class PickerHeader extends StatelessWidget {
       child: SizedBox(
         height: pickerHeaderHeight,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+          padding: const EdgeInsets.fromLTRB(8, 14, 8, 10),
           child: Material(
             type: MaterialType.transparency,
             borderRadius: BorderRadius.circular(
-              AppStyle.of(context).largeRadius,
+              AppStyle.of(context).smallRadius,
             ),
             child: InkWell(
               onTap: onToggle,
               borderRadius: BorderRadius.circular(
-                AppStyle.of(context).largeRadius,
+                AppStyle.of(context).smallRadius,
               ),
               child: Row(
                 children: [
@@ -60,15 +60,14 @@ class PickerHeader extends StatelessWidget {
                               ),
                             ),
                             if (onToggle != null)
-                              AnimatedRotation(
-                                turns: picking ? 0.5 : 0,
-                                duration: defaultAnimationDuration,
-                                child: Icon(
-                                  Icons.expand_more,
-                                  color: picking
-                                      ? theme.colorScheme.primary
-                                      : dimTextColor(context),
-                                ),
+                              Icon(
+                                picking
+                                    ? Icons.arrow_drop_up
+                                    : Icons.arrow_drop_down,
+                                size: 28,
+                                color: picking
+                                    ? theme.colorScheme.primary
+                                    : dimTextColor(context),
                               ),
                           ],
                         ),
@@ -216,9 +215,7 @@ class PickerCard extends StatelessWidget {
                       child: Icon(
                         icon,
                         size: 26,
-                        color: selected
-                            ? accent
-                            : dimTextColor(context, highTextOpacity),
+                        color: selected ? accent : dimTextColor(context),
                       ),
                     ),
                   ),
