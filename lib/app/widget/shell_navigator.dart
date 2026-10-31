@@ -60,7 +60,7 @@ class _ShellNavigatorState extends State<ShellNavigator> {
           controller: heroes,
           child: Navigator(
             key: widget.navigatorKey,
-            observers: [observer, logger, overlays, gate],
+            observers: [observer, logger, overlays, gate, widget.docks],
             onGenerateRoute: (settings) => MaterialPageRoute(
               settings: settings,
               builder: (context) => NavBarReselect(

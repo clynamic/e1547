@@ -30,6 +30,26 @@ void main() {
               ),
               TextButton(
                 onPressed: () => Navigator.of(context).push(
+                  PageRouteBuilder<void>(
+                    pageBuilder: (context, animation, secondary) =>
+                        Scaffold(body: Text('${tab.label} plain')),
+                  ),
+                ),
+                child: Text('plain ${tab.label}'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  PageRouteBuilder<void>(
+                    pageBuilder: (context, animation, secondary) => NavBarDock(
+                      builder: (context) => const Text('pushed dock'),
+                      child: Scaffold(body: Text('${tab.label} docked')),
+                    ),
+                  ),
+                ),
+                child: Text('docked ${tab.label}'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (context) => NavBarCovered(
                       child: Scaffold(
@@ -516,15 +536,49 @@ void main() {
   testWidgets('a pushed page without a dock leaves only the tabs', (
     tester,
   ) async {
-    await pumpShell(tester);
+    final ShellController shell = await pumpShell(tester);
     await tester.tap(tab(ShellTab.search));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('open Search'));
+    for (final String page in ['open Search', 'plain Search']) {
+      await tester.tap(find.text(page));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(NavBar),
+          matching: find.text('search dock'),
+        ),
+        findsNothing,
+        reason: page,
+      );
+      expect(find.byType(NavBarTab), findsNWidgets(ShellTab.values.length));
+
+      shell.navigator!.pop();
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('the page on top shows its own dock until it leaves', (
+    tester,
+  ) async {
+    final ShellController shell = await pumpShell(tester);
+    await tester.tap(tab(ShellTab.search));
+    await tester.pumpAndSettle();
+    Finder docked(String text) =>
+        find.descendant(of: find.byType(NavBar), matching: find.text(text));
+
+    await tester.tap(find.text('docked Search'));
     await tester.pumpAndSettle();
 
-    expect(find.text('search dock'), findsNothing);
-    expect(find.byType(NavBarTab), findsNWidgets(ShellTab.values.length));
+    expect(docked('pushed dock'), findsOneWidget);
+    expect(docked('search dock'), findsNothing);
+
+    shell.navigator!.pop();
+    await tester.pumpAndSettle();
+
+    expect(docked('search dock'), findsOneWidget);
+    expect(docked('pushed dock'), findsNothing);
   });
 
   testWidgets('a docked page gets room for the dock below its content', (
