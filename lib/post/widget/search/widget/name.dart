@@ -30,12 +30,16 @@ class NameSearchSheet<P> extends StatefulWidget {
   State<NameSearchSheet<P>> createState() => _NameSearchSheetState<P>();
 }
 
-class _NameSearchSheetState<P> extends State<NameSearchSheet<P>> {
+class _NameSearchSheetState<P> extends State<NameSearchSheet<P>>
+    with FocusOnArrival {
   late final TextEditingController text = TextEditingController(
     text: widget.name,
   );
   final FocusNode focus = FocusNode();
   late P params = widget.params;
+
+  @override
+  FocusNode get arrivalFocus => focus;
   bool filters = false;
 
   @override

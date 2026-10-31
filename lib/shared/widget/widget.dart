@@ -17,6 +17,7 @@ export 'drawer.dart';
 export 'expandable.dart';
 export 'favicon.dart';
 export 'floating_sheet.dart';
+export 'focus_arrival.dart';
 export 'gallery.dart';
 export 'grouped.dart';
 export 'header.dart';

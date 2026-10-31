@@ -84,12 +84,15 @@ class PostSearchSheet extends StatefulWidget {
   State<PostSearchSheet> createState() => _PostSearchSheetState();
 }
 
-class _PostSearchSheetState extends State<PostSearchSheet> {
+class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
   late final QueryFieldController controller = QueryFieldController(
     query: widget.query,
   );
   final FocusNode focus = FocusNode();
   final Map<String, TagPreview> previews = {};
+
+  @override
+  FocusNode get arrivalFocus => focus;
   PostSearchSheetTab tab = PostSearchSheetTab.recent;
   bool catalog = false;
   MetaKind? building;

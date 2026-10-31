@@ -430,7 +430,10 @@ void main() {
       expect(stripe.color, TagCategory.species.colorFor(Brightness.light));
     });
 
-    Future<PostParamsController> openFromPage(WidgetTester tester) async {
+    Future<PostParamsController> openFromPage(
+      WidgetTester tester, {
+      bool settled = true,
+    }) async {
       final PostParamsController params = PostParamsController(
         initial: const PostParams(tags: 'riolu'),
       );
@@ -454,9 +457,28 @@ void main() {
         ),
       );
       await tester.tap(find.text('open'));
-      await env.settle(tester);
+      if (settled) await env.settle(tester);
       return params;
     }
+
+    bool fieldFocused(WidgetTester tester) => tester
+        .widget<EditableText>(find.byType(EditableText))
+        .focusNode
+        .hasFocus;
+
+    displayTest('the query field takes focus once the sheet has opened', (
+      tester,
+    ) async {
+      await openFromPage(tester, settled: false);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(fieldFocused(tester), isFalse);
+
+      await env.settle(tester);
+
+      expect(fieldFocused(tester), isTrue);
+    });
 
     displayTest('a changed search opens a new page above the old one', (
       tester,

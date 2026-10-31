@@ -380,6 +380,27 @@ void main() {
       expect(find.text('ref sheets'), findsOneWidget);
     });
 
+    displayTest('the name field takes focus once its sheet has opened', (
+      tester,
+    ) async {
+      await env.showSheet(
+        tester,
+        (context) => PostSetSearchSheet(
+          params: const PostSetParams(),
+          onSubmit: (_) {},
+          onOpen: (_) {},
+        ),
+      );
+
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .focusNode
+            .hasFocus,
+        isTrue,
+      );
+    });
+
     displayTest('typing a set name suggests your sets first', (tester) async {
       await tester.runAsync(signIn);
       final List<PostSet> opened = [];
