@@ -82,7 +82,7 @@ class AccountClient {
     }
 
     traits.value = traits.value.copyWith(
-      // TODO: also store "id"
+      userId: result.id,
       denylist: result.blacklistedTags?.split('\n').trim() ?? [],
       // TODO: also store "perPage"
       // TODO: this shouldn't be file but sample

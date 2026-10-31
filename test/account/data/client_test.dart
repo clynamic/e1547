@@ -21,4 +21,17 @@ void main() {
     expect(request.method, 'HEAD');
     expect(request.query, {'limit': '1'});
   });
+
+  test('pulling the account keeps the reader id and blacklist', () async {
+    env.fake.state.user['blacklisted_tags'] = 'tag_1\ntag_2';
+    await env.signIn(
+      username: env.fake.state.user['name']! as String,
+      credentials: true,
+    );
+
+    await env.client.accounts.pull();
+
+    expect(env.traits.value.userId, env.fake.state.user['id']);
+    expect(env.traits.value.denylist, ['tag_1', 'tag_2']);
+  });
 }
