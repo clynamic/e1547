@@ -43,6 +43,7 @@ export 'navigation.dart';
 export 'ontap.dart';
 export 'padding.dart';
 export 'pagination.dart';
+export 'parallax.dart';
 export 'picker.dart';
 export 'popups.dart';
 export 'prompt.dart';

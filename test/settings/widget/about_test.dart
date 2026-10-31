@@ -398,6 +398,31 @@ void main() {
     expect(find.text('Up to date'), findsOneWidget);
   });
 
+  testWidgets('the banner scrolls at half the speed of the page', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final Settings settings = await Settings.getInstance();
+    await tester.pumpWidget(
+      Provider<Settings>.value(
+        value: settings,
+        child: const MaterialApp(home: AboutPage()),
+      ),
+    );
+    await tester.pump();
+    final double resting = tester.getTopLeft(find.byType(AboutBanner)).dy;
+    final double row = tester.getTopLeft(find.text('Rate it')).dy;
+
+    tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position
+        .jumpTo(100);
+    await tester.pump();
+
+    expect(tester.getTopLeft(find.text('Rate it')).dy, row - 100);
+    expect(tester.getTopLeft(find.byType(AboutBanner)).dy, resting - 50);
+  });
+
   testWidgets('Back sits at the foot of the banner and stops in the bar', (
     tester,
   ) async {

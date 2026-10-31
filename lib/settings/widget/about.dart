@@ -82,7 +82,10 @@ class _AboutPageState extends State<AboutPage> {
                     onRefresh: refresh,
                     header: SizedBox(
                       height: aboutHeaderHeight + top,
-                      child: const AboutBanner(),
+                      child: Parallax(
+                        scroll: scroll,
+                        child: const AboutBanner(),
+                      ),
                     ),
                     headerExtent: aboutHeaderHeight + top,
                   ),
