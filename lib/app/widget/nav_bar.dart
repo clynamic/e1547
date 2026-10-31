@@ -12,7 +12,9 @@ const double navBarDockHeight = 56;
 
 const double navBarFadeHeight = 64;
 
-const double navBarFullHeight = 64;
+const double navBarFullHeight = 56;
+
+const double navBarShadowSpace = 24;
 
 class NavBar extends StatelessWidget {
   const NavBar({
@@ -98,8 +100,7 @@ class NavBar extends StatelessWidget {
                                       Divider(
                                         height: 1,
                                         thickness: 1,
-                                        color: theme.colorScheme.onSurface
-                                            .withValues(alpha: 0.07),
+                                        color: AppStyle.of(context).line,
                                       ),
                                     ],
                                   )

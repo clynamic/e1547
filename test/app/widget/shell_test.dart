@@ -340,6 +340,32 @@ void main() {
     expect(barTop(tester), shown);
   });
 
+  testWidgets('a hidden bar stays hidden when a page without a dock comes and '
+      'goes', (tester) async {
+    await pumpShell(tester);
+    await tester.tap(tab(ShellTab.search));
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byType(ListView).hitTestable().first,
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
+    expect(barTop(tester), greaterThanOrEqualTo(screenHeight(tester)));
+
+    Navigator.of(
+      tester.element(find.byType(ListView).hitTestable().first),
+    ).push(
+      MaterialPageRoute<void>(
+        builder: (context) => const Scaffold(body: Text('undocked')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    expect(barTop(tester), greaterThanOrEqualTo(screenHeight(tester)));
+  });
+
   testWidgets('a short scroll up leaves the bar hidden', (tester) async {
     await pumpShell(tester);
 
@@ -349,6 +375,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(barTop(tester), greaterThanOrEqualTo(screenHeight(tester)));
+  });
+
+  testWidgets('the bar moves pixel for pixel with the scroll, docked or not', (
+    tester,
+  ) async {
+    for (final ShellTab open in [ShellTab.browse, ShellTab.search]) {
+      await tester.pumpWidget(const SizedBox());
+      await pumpShell(tester);
+      await tester.tap(tab(open));
+      await tester.pumpAndSettle();
+      final Finder list = find.byType(ListView).hitTestable().first;
+      ScrollPosition position() => tester
+          .state<ScrollableState>(
+            find.descendant(of: list, matching: find.byType(Scrollable)).first,
+          )
+          .position;
+
+      final TestGesture gesture = await tester.startGesture(
+        tester.getCenter(list),
+      );
+      await gesture.moveBy(const Offset(0, -40));
+      await tester.pump();
+      final double top = barTop(tester);
+      final double scrolled = position().pixels;
+      await gesture.moveBy(const Offset(0, -30));
+      await tester.pump();
+
+      expect(position().pixels - scrolled, 30, reason: open.label);
+      expect(barTop(tester) - top, 30, reason: open.label);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('the bar follows the finger and settles at the nearer edge', (

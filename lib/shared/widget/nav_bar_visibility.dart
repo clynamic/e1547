@@ -7,9 +7,18 @@ const double navBarRevealDistance = 96;
 const Duration navBarSettleDuration = standardDuration;
 
 class NavBarVisibility extends ChangeNotifier {
-  NavBarVisibility({required this.height});
+  NavBarVisibility({required double height}) : _height = height;
 
-  final double height;
+  double _height;
+
+  double get height => _height;
+
+  set height(double value) {
+    if (value == _height) return;
+    final bool gone = _hidden >= _height;
+    _height = value;
+    _hidden = gone ? value : _hidden.clamp(0, value);
+  }
 
   double _hidden = 0;
   double _climb = 0;
@@ -25,6 +34,8 @@ class NavBarVisibility extends ChangeNotifier {
   }
 
   double get hidden => _hidden / height;
+
+  double get offset => _hidden;
 
   bool get settling => _settling;
 
@@ -106,10 +117,12 @@ class NavBarSlide extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
-    builder: (context, child) => AnimatedSlide(
-      offset: Offset(0, controller.hidden * 1.4),
+    builder: (context, child) => TweenAnimationBuilder<double>(
+      tween: Tween(end: controller.offset),
       duration: controller.settling ? navBarSettleDuration : Duration.zero,
       curve: Curves.easeOutCubic,
+      builder: (context, offset, child) =>
+          Transform.translate(offset: Offset(0, offset), child: child),
       child: IgnorePointer(ignoring: controller.hidden >= 1, child: child),
     ),
     child: child,

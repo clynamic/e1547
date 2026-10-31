@@ -161,6 +161,13 @@ class _AppShellState extends State<AppShell> {
             );
           }
           const double space = navBarHeight + navBarBottomMargin;
+          visibility.height =
+              navBarBottomMargin +
+              (full
+                  ? navBarFullHeight
+                  : navBarHeight + (dock == null ? 0 : navBarDockHeight + 1)) +
+              MediaQuery.viewPaddingOf(context).bottom +
+              navBarShadowSpace;
           return Stack(
             children: [
               Positioned.fill(
