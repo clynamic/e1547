@@ -25,7 +25,6 @@ void main() {
                       for (final int item in data.items)
                         TileSelectionOverlay<int>(
                           item: item,
-                          marker: const Icon(Icons.favorite),
                           child: Center(child: Text('tile $item')),
                         ),
                     ],

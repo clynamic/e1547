@@ -283,12 +283,10 @@ class TileSelectionOverlay<T> extends StatefulWidget {
     super.key,
     required this.item,
     required this.child,
-    this.marker,
   });
 
   final T item;
   final Widget child;
-  final Widget? marker;
 
   @override
   State<TileSelectionOverlay<T>> createState() =>
@@ -378,8 +376,6 @@ class _TileSelectionOverlayState<T> extends State<TileSelectionOverlay<T>> {
                             ),
                           ),
                         ),
-                        if (widget.marker case final marker?)
-                          Positioned(right: 8, bottom: 8, child: marker),
                       ],
                     ),
                   ),

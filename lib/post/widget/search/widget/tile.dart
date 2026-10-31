@@ -47,9 +47,6 @@ class PostImageTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: TileSelectionOverlay<Post>(
         item: post,
-        marker: post.isFavorited
-            ? const Icon(Icons.favorite, size: 18, color: Colors.pinkAccent)
-            : null,
         child: Stack(
           fit: StackFit.passthrough,
           clipBehavior: Clip.none,
