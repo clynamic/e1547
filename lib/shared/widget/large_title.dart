@@ -57,19 +57,7 @@ class LargeTitleScrollView extends StatelessWidget {
         ),
       ),
       ...slivers,
-      SliverLayoutBuilder(
-        builder: (context, constraints) {
-          final double overflow =
-              constraints.precedingScrollExtent -
-              constraints.viewportMainAxisExtent;
-          final double range = largeTitleRange(context);
-          return SliverToBoxAdapter(
-            child: SizedBox(
-              height: overflow > 0 && overflow < range ? range - overflow : 0,
-            ),
-          );
-        },
-      ),
+      SliverCollapseRoom(range: largeTitleRange(context)),
     ],
   );
 }
@@ -383,4 +371,24 @@ class _LargeTitleLayout extends MultiChildLayoutDelegate {
       top != oldDelegate.top ||
       expanded != oldDelegate.expanded ||
       leading != oldDelegate.leading;
+}
+
+class SliverCollapseRoom extends StatelessWidget {
+  const SliverCollapseRoom({super.key, required this.range});
+
+  final double range;
+
+  @override
+  Widget build(BuildContext context) => SliverLayoutBuilder(
+    builder: (context, constraints) {
+      final double overflow =
+          constraints.precedingScrollExtent -
+          constraints.viewportMainAxisExtent;
+      return SliverToBoxAdapter(
+        child: SizedBox(
+          height: overflow > 0 && overflow < range ? range - overflow : 0,
+        ),
+      );
+    },
+  );
 }

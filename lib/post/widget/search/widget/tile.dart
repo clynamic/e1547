@@ -17,6 +17,7 @@ class PostImageTile extends StatelessWidget {
     this.withLowRes,
     this.onTap,
     this.bottomBar,
+    this.badge,
   });
 
   final Post post;
@@ -26,6 +27,7 @@ class PostImageTile extends StatelessWidget {
   final bool? showProgress;
   final bool? withLowRes;
   final Widget? bottomBar;
+  final Widget? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +80,8 @@ class PostImageTile extends StatelessWidget {
               ],
             ),
             Positioned(top: 0, right: 0, child: PostImageTag(post: post)),
+            if (badge case final badge?)
+              Positioned(right: 6, bottom: 6, child: badge),
             if (onTap != null)
               Material(
                 type: MaterialType.transparency,
@@ -237,17 +241,34 @@ class PostTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    return PostImageTile(
+  Widget build(BuildContext context) => ValueListenableBuilder<TileInfo>(
+    valueListenable: context.watch<Settings>().tileInfo,
+    builder: (context, info, child) => PostImageTile(
       post: post,
       onTap: onTap ?? () => defaultPushPostDetail(context, post),
-      bottomBar: ValueListenableBuilder<bool>(
-        valueListenable: context.watch<Settings>().showPostInfo,
-        builder: (context, value, child) =>
-            value ? PostInfoBar(post: post) : const SizedBox(),
-      ),
-    );
-  }
+      bottomBar: info == TileInfo.all ? PostInfoBar(post: post) : null,
+      badge: info == TileInfo.favorites && post.isFavorited
+          ? const FavoritePlate()
+          : null,
+    ),
+  );
+}
+
+class FavoritePlate extends StatelessWidget {
+  const FavoritePlate({super.key, this.size = 28});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: const BoxDecoration(
+      color: Colors.black54,
+      shape: BoxShape.circle,
+    ),
+    child: Icon(Icons.favorite, size: size * 4 / 7, color: Colors.pinkAccent),
+  );
 }
 
 class PostComicTile extends StatelessWidget {

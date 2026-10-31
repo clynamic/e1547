@@ -22,10 +22,10 @@ String appThemeName(AppTheme theme) => switch (theme) {
 
 String appearanceWords({
   required AppTheme theme,
-  required int tileSize,
+  required int columns,
   required Handedness hand,
 }) =>
-    '${appThemeName(theme)} · ${GridSize.nearest(tileSize).name} grid · '
+    '${appThemeName(theme)} · ${numberWord(columns).toLowerCase()} to a row · '
     '${hand.name} hand';
 
 String viewingWords({required bool upvote, required bool muted}) {
@@ -274,7 +274,10 @@ class YouRows extends StatelessWidget {
             title: const Text('Appearance'),
             subtitle: appearanceWords(
               theme: settings.theme.value,
-              tileSize: settings.tileSize.value,
+              columns: tileColumns(
+                MediaQuery.sizeOf(context).width,
+                settings.tileSize.value,
+              ),
               hand: settings.handedness.value,
             ),
             minHeight: 64,

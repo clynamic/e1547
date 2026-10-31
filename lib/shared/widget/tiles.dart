@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 
 enum GridQuilt { square, vertical }
 
+enum TileInfo { off, favorites, all }
+
 class TileLayoutData extends InheritedWidget {
   const TileLayoutData({
     super.key,

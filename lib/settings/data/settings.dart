@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:notified_preferences/notified_preferences.dart';
 
 class Settings extends NotifiedSettings {
-  Settings(super.preferences);
+  Settings(super.preferences) : _preferences = preferences;
+
+  final SharedPreferences _preferences;
 
   static Future<Settings> getInstance() async =>
       Settings(await SharedPreferences.getInstance());
@@ -62,9 +64,12 @@ class Settings extends NotifiedSettings {
     key: 'filterUnseenFollows',
     initialValue: false,
   );
-  late final ValueNotifier<bool> showPostInfo = createSetting<bool>(
-    key: 'showPostInfo',
-    initialValue: false,
+  late final ValueNotifier<TileInfo> tileInfo = createEnumSetting(
+    key: 'tileInfo',
+    initialValue: _preferences.getBool('showPostInfo') ?? false
+        ? TileInfo.all
+        : TileInfo.off,
+    values: TileInfo.values,
   );
   late final ValueNotifier<List<String>> collapsedPostSections =
       createSetting<List<String>>(

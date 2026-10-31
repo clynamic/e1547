@@ -1,14 +1,36 @@
-enum GridSize {
-  small(100),
-  medium(130),
-  large(200);
+import 'dart:math';
 
-  const GridSize(this.tileSize);
+const int minTileColumns = 2;
 
-  final int tileSize;
+int tileColumns(double width, int tileSize) =>
+    max(1, (width / tileSize).round());
 
-  static GridSize nearest(int tileSize) => values.reduce(
-    (a, b) =>
-        (a.tileSize - tileSize).abs() <= (b.tileSize - tileSize).abs() ? a : b,
-  );
+int maxTileColumns(double width) => max(minTileColumns, (width / 100).round());
+
+int tileSizeFor(double width, int columns) => (width / columns).round();
+
+const List<String> _numberWords = [
+  'Zero',
+  'One',
+  'Two',
+  'Three',
+  'Four',
+  'Five',
+  'Six',
+  'Seven',
+  'Eight',
+  'Nine',
+  'Ten',
+  'Eleven',
+  'Twelve',
+];
+
+String numberWord(int number) =>
+    number < _numberWords.length ? _numberWords[number] : '$number';
+
+String tileColumnWords(int columns, {required int most}) {
+  final String count = numberWord(columns);
+  if (columns <= minTileColumns) return '$count, as large as they go';
+  if (columns >= most) return '$count, as small as they go';
+  return count;
 }

@@ -12,22 +12,14 @@ import '../../_support/environment.dart';
 import '../../_support/harness.dart';
 
 void main() {
-  test('appearance names the theme, the nearest grid and the hand', () {
+  test('appearance names the theme, the tiles to a row and the hand', () {
     expect(
-      appearanceWords(
-        theme: AppTheme.blue,
-        tileSize: 120,
-        hand: Handedness.left,
-      ),
-      'Navy · medium grid · left hand',
+      appearanceWords(theme: AppTheme.blue, columns: 3, hand: Handedness.left),
+      'Navy · three to a row · left hand',
     );
     expect(
-      appearanceWords(
-        theme: AppTheme.dark,
-        tileSize: 200,
-        hand: Handedness.right,
-      ),
-      'Dark · large grid · right hand',
+      appearanceWords(theme: AppTheme.dark, columns: 2, hand: Handedness.right),
+      'Dark · two to a row · right hand',
     );
   });
 
