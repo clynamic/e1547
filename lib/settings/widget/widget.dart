@@ -1,4 +1,5 @@
 export 'about.dart';
+export 'appearance.dart';
 export 'database.dart';
 export 'donations.dart';
 export 'grid.dart';
