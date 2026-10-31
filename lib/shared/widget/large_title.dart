@@ -9,6 +9,10 @@ const double largeTitleFootHeight = 48;
 const double largeTitleBarFontSize = 20;
 const double largeTitleExpandedFontSize = 34;
 const double largeTitleBackSpace = 56;
+const double largeTitleMarkSize = 80;
+const double largeTitleBarMarkSize = 28;
+const double largeTitleMarkGap = 12;
+const double largeTitleBarMarkGap = 10;
 
 double largeTitleScale(double collapsed) => lerpDouble(
   largeTitleExpandedFontSize / largeTitleBarFontSize,
@@ -22,11 +26,13 @@ class LargeTitleScrollView extends StatelessWidget {
     required this.title,
     required this.slivers,
     this.subtitle,
+    this.mark,
     this.actions = const [],
   });
 
   final String title;
   final Widget? subtitle;
+  final Widget? mark;
   final List<Widget> actions;
   final List<Widget> slivers;
 
@@ -42,6 +48,7 @@ class LargeTitleScrollView extends StatelessWidget {
           expanded: largeTitleExpanded(context),
           title: title,
           subtitle: subtitle,
+          mark: mark,
           back: ModalRoute.of(context)?.impliesAppBarDismissal ?? false,
           actions: actions,
         ),
@@ -112,6 +119,7 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
     required this.expanded,
     required this.title,
     required this.subtitle,
+    required this.mark,
     required this.back,
     required this.actions,
   });
@@ -120,6 +128,7 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
   final double expanded;
   final String title;
   final Widget? subtitle;
+  final Widget? mark;
   final bool back;
   final List<Widget> actions;
 
@@ -182,6 +191,22 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
                 ),
               ),
             ),
+            if (mark case final mark?)
+              LayoutId(
+                id: _LargeTitleSlot.mark,
+                child: Transform.scale(
+                  scale: lerpDouble(
+                    1,
+                    largeTitleBarMarkSize / largeTitleMarkSize,
+                    collapsed,
+                  ),
+                  alignment: Alignment.topLeft,
+                  child: SizedBox.square(
+                    dimension: largeTitleMarkSize,
+                    child: mark,
+                  ),
+                ),
+              ),
             if (subtitle case final subtitle?)
               LayoutId(
                 id: _LargeTitleSlot.subtitle,
@@ -221,7 +246,7 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(covariant _LargeTitleDelegate oldDelegate) => true;
 }
 
-enum _LargeTitleSlot { title, subtitle, row }
+enum _LargeTitleSlot { mark, title, subtitle, row }
 
 class _LargeTitleLayout extends MultiChildLayoutDelegate {
   _LargeTitleLayout({
@@ -257,15 +282,42 @@ class _LargeTitleLayout extends MultiChildLayoutDelegate {
       _LargeTitleSlot.row,
       BoxConstraints.tightFor(width: width, height: largeTitleFootHeight),
     );
+    final bool marked = hasChild(_LargeTitleSlot.mark);
+    if (marked) {
+      layoutChild(
+        _LargeTitleSlot.mark,
+        BoxConstraints.tight(const Size.square(largeTitleMarkSize)),
+      );
+    }
+    final double markSpace = marked
+        ? largeTitleMarkSize + largeTitleMarkGap
+        : 0;
     final double zoneTop = top + 24;
     final double zoneBottom = expanded - largeTitleFootHeight;
     final double pair =
-        title.height * wide + (subtitle.height > 0 ? 8 + subtitle.height : 0);
+        markSpace +
+        title.height * wide +
+        (subtitle.height > 0 ? 8 + subtitle.height : 0);
     final double pairTop = (zoneTop + zoneBottom) / 2 - pair / 2 - shrink;
-    final Offset open = Offset((width - title.width * wide) / 2, pairTop);
+    final double barCenter = size.height - largeTitleBarHeight / 2;
+    if (marked) {
+      final Offset markOpen = Offset((width - largeTitleMarkSize) / 2, pairTop);
+      final Offset markClosed = Offset(
+        leading,
+        barCenter - largeTitleBarMarkSize / 2,
+      );
+      positionChild(
+        _LargeTitleSlot.mark,
+        Offset.lerp(markOpen, markClosed, collapsed)!,
+      );
+    }
+    final Offset open = Offset(
+      (width - title.width * wide) / 2,
+      pairTop + markSpace,
+    );
     final Offset closed = Offset(
-      leading,
-      size.height - (largeTitleBarHeight + title.height) / 2,
+      leading + (marked ? largeTitleBarMarkSize + largeTitleBarMarkGap : 0),
+      barCenter - title.height / 2,
     );
     positionChild(_LargeTitleSlot.title, Offset.lerp(open, closed, collapsed)!);
     if (hasChild(_LargeTitleSlot.subtitle)) {
@@ -273,7 +325,7 @@ class _LargeTitleLayout extends MultiChildLayoutDelegate {
         _LargeTitleSlot.subtitle,
         Offset(
           (width - subtitle.width) / 2,
-          pairTop + title.height * scale + 8,
+          pairTop + markSpace + title.height * scale + 8,
         ),
       );
     }

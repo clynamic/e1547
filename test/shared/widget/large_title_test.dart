@@ -218,6 +218,52 @@ void main() {
     expect(tester.getTopRight(find.byType(IconButton).last).dx, width - 4);
   });
 
+  testWidgets('a mark sits above the title, then beside it in the bar', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: LargeTitleScrollView(
+            title: 'Page',
+            mark: const ColoredBox(key: Key('mark'), color: Colors.red),
+            slivers: [
+              SliverList.list(
+                children: [
+                  for (int i = 0; i < 40; i++) const SizedBox(height: 100),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final double width =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    Rect mark() => tester.getRect(find.byKey(const Key('mark')));
+
+    expect(mark().center.dx, closeTo(width / 2, 1));
+    expect(mark().width, largeTitleMarkSize);
+    expect(
+      mark().bottom + largeTitleMarkGap,
+      closeTo(tester.getRect(find.text('Page')).top, 1),
+    );
+
+    tester
+        .state<ScrollableState>(find.byType(Scrollable))
+        .position
+        .jumpTo(largeTitleRange(tester.element(find.text('Page'))));
+    await tester.pump();
+
+    expect(mark().left, 16);
+    expect(mark().width, closeTo(largeTitleBarMarkSize, 0.01));
+    expect(
+      tester.getRect(find.text('Page')).left,
+      16 + largeTitleBarMarkSize + largeTitleBarMarkGap,
+    );
+    expect(mark().center.dy, closeTo(largeTitleBarHeight / 2, 1));
+  });
+
   testWidgets('only a page with one beneath it offers Back', (tester) async {
     final GlobalKey<NavigatorState> navigator = GlobalKey();
     Widget page(String title) => Scaffold(
