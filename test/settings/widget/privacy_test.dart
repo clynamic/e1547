@@ -7,35 +7,12 @@ import 'package:notified_preferences/notified_preferences.dart';
 
 import '../../_support/harness.dart';
 
-class FakeLocalAuth extends LocalAuthPlatform {
-  FakeLocalAuth({required this.enrolled});
-
-  final List<BiometricType> enrolled;
-
-  @override
-  Future<bool> authenticate({
-    required String localizedReason,
-    required Iterable<AuthMessages> authMessages,
-    AuthenticationOptions options = const AuthenticationOptions(),
-  }) async => true;
-
-  @override
-  Future<bool> deviceSupportsBiometrics() async => enrolled.isNotEmpty;
-
-  @override
-  Future<List<BiometricType>> getEnrolledBiometrics() async => enrolled;
-
-  @override
-  Future<bool> isDeviceSupported() async => true;
-
-  @override
-  Future<bool> stopAuthentication() async => true;
-}
+import '../../_support/local_auth.dart';
 
 void main() {
-  late Settings settings;
-
   setUpAll(initializeTestApp);
+
+  late Settings settings;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});

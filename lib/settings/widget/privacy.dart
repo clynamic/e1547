@@ -45,15 +45,9 @@ class PrivacySettingsPage extends StatelessWidget {
         case UnlockMethod.both:
           if (await pin()) settings.biometricAuth.value = true;
         case UnlockMethod.fingerprint:
-          final ScaffoldMessengerState messenger = ScaffoldMessenger.of(
-            context,
-          );
-          final FingerprintOutcome outcome = await askFingerprint();
-          if (outcome == FingerprintOutcome.unlocked) {
+          if (await askFingerprint() == FingerprintOutcome.unlocked) {
             settings.appPin.value = null;
             settings.biometricAuth.value = true;
-          } else if (outcome.words case final String words) {
-            messenger.showSnackBar(SnackBar(content: Text(words)));
           }
       }
     }
