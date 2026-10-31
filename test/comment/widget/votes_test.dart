@@ -20,17 +20,17 @@ void main() {
     body: 'a comment',
     createdAt: DateTime(2026),
     updatedAt: DateTime(2026),
-    creatorId: 1,
-    creatorName: 'tester',
+    creatorId: 2,
+    creatorName: 'commenter',
     score: 0,
     vote: null,
     warning: null,
     hidden: false,
   );
 
-  for (final (IconData icon, String verb) in [
-    (Icons.arrow_upward, 'upvote'),
-    (Icons.arrow_downward, 'downvote'),
+  for (final (IconData icon, String verb, Color active) in [
+    (Icons.arrow_upward, 'upvote', Colors.deepOrange),
+    (Icons.arrow_downward, 'downvote', Colors.blue),
   ]) {
     displayTest('a failed comment $verb shows an error and stays off', (
       tester,
@@ -42,7 +42,7 @@ void main() {
       await env.settle(tester);
 
       expect(find.text('Failed to $verb comment #999999'), findsOneWidget);
-      expect(tester.widget<Icon>(find.byIcon(icon)).color, isNull);
+      expect(tester.widget<Icon>(find.byIcon(icon)).color, isNot(active));
     });
   }
 

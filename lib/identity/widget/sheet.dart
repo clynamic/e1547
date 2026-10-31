@@ -9,7 +9,7 @@ Future<void> showAccountsSheet(BuildContext context) =>
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
-      backgroundColor: wellColor(Theme.of(context)),
+      backgroundColor: AppStyle.of(context).well,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppStyle.of(context).largeRadius),
@@ -116,7 +116,7 @@ class AccountRow extends StatelessWidget {
     onLongPress: () => showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
-      backgroundColor: wellColor(Theme.of(context)),
+      backgroundColor: AppStyle.of(context).well,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppStyle.of(context).largeRadius),

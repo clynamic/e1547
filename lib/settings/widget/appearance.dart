@@ -259,7 +259,7 @@ class HandRow extends StatelessWidget {
                               height: 112,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
-                                color: wellColor(theme),
+                                color: AppStyle.of(context).well,
                                 borderRadius: BorderRadius.circular(12),
                                 border: hand == selected
                                     ? Border.all(color: accent, width: 2)

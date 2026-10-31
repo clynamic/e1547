@@ -189,7 +189,7 @@ class PostBlacklistEntry extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: 26,
     decoration: BoxDecoration(
-      color: wellColor(Theme.of(context)),
+      color: AppStyle.of(context).well,
       borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
     ),
     clipBehavior: Clip.antiAlias,

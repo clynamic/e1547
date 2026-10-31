@@ -209,7 +209,7 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final bool left = Handedness.of(context) == Handedness.left;
-    final Color well = wellColor(theme);
+    final Color well = AppStyle.of(context).well;
     return ListenableBuilder(
       listenable: controller,
       builder: (context, child) => QueryBuilder(

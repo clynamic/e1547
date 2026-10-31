@@ -10,11 +10,6 @@ import 'package:flutter/material.dart';
 
 const int commentPreviewCount = 5;
 
-String commentPreviewText(String body) => body
-    .replaceAll(RegExp(r'\[quote\][\s\S]*?\[/quote\]'), '')
-    .replaceAll(RegExp(r'\s+'), ' ')
-    .trim();
-
 void openPostComments(BuildContext context, Post post) =>
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -144,6 +139,11 @@ class PostCommentPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color dim = dimTextColor(context);
+    void openUser() => Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => UserLoadingPage(comment.creatorId),
+      ),
+    );
     return InkWell(
       onTap: onTap,
       child: Row(
@@ -157,35 +157,39 @@ class PostCommentPreview extends StatelessWidget {
             borderRadius: BorderRadius.circular(
               AppStyle.of(context).smallRadius,
             ),
+            onTap: openUser,
           ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 2,
               children: [
-                Text.rich(
-                  TextSpan(
-                    text: comment.creatorName,
-                    children: [
-                      TextSpan(
-                        text: [
-                          '',
-                          DateFormatting.age(comment.createdAt),
-                          if (comment.score > 0) '▲ ${comment.score}',
-                        ].join(' · '),
-                        style: TextStyle(
-                          fontWeight: FontWeight.w400,
-                          color: dim,
+                Row(
+                  children: [
+                    Flexible(
+                      child: GestureDetector(
+                        onTap: openUser,
+                        child: Text(
+                          comment.creatorName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
+                    ),
+                    Text(
+                      [
+                        '',
+                        DateFormatting.age(comment.createdAt),
+                        if (comment.score > 0) '▲ ${comment.score}',
+                      ].join(' · '),
+                      maxLines: 1,
+                      style: TextStyle(fontSize: 13, color: dim),
+                    ),
+                  ],
                 ),
                 Text(
                   commentPreviewText(comment.body),

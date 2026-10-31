@@ -1,11 +1,6 @@
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
-Color wellColor(ThemeData theme) => Color.alphaBlend(
-  theme.colorScheme.onSurface.withValues(alpha: 0.05),
-  theme.cardColor,
-);
-
 class SheetPanel extends StatelessWidget {
   const SheetPanel({
     super.key,

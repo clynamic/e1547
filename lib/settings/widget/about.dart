@@ -311,7 +311,7 @@ class AboutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: color ?? wellColor(Theme.of(context)),
+    color: color ?? AppStyle.of(context).well,
     borderRadius: BorderRadius.circular(12),
     clipBehavior: Clip.antiAlias,
     child: child,

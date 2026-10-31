@@ -191,7 +191,7 @@ class PickedPool extends StatelessWidget {
             ),
             if (onOpen case final open?)
               Material(
-                color: wellColor(theme),
+                color: AppStyle.of(context).well,
                 borderRadius: BorderRadius.circular(
                   AppStyle.of(context).smallRadius,
                 ),

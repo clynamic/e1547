@@ -1,7 +1,9 @@
+import 'package:e1547/comment/comment.dart';
 import 'package:e1547/pool/pool.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
+import 'package:e1547/user/user.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -610,6 +612,19 @@ void main() {
       );
     },
   );
+
+  displayTest('a comment preview opens its commenter from the avatar', (
+    tester,
+  ) async {
+    await show(tester, PostCommentsSection(post: commentedPost(1)));
+
+    await tester.tap(find.byType(UserSummaryAvatar));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(UserLoadingPage), findsOneWidget);
+    expect(find.byType(PostCommentsPage), findsNothing);
+  });
 
   displayTest('comment avatars ask for their users in one request', (
     tester,

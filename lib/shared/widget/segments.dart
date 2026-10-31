@@ -22,7 +22,7 @@ class Segments<T> extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: wellColor(theme),
+        color: AppStyle.of(context).well,
         borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
       ),
       child: Row(

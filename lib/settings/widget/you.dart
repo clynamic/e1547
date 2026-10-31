@@ -119,7 +119,7 @@ class GuestMark extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: wellColor(Theme.of(context)),
+      color: AppStyle.of(context).well,
     ),
     child: Icon(
       Icons.person,
@@ -138,7 +138,7 @@ class SignInCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(left: 16, top: 8, right: 16, bottom: 12),
     child: Material(
-      color: wellColor(Theme.of(context)),
+      color: AppStyle.of(context).well,
       borderRadius: BorderRadius.circular(AppStyle.of(context).largeRadius),
       child: InkWell(
         borderRadius: BorderRadius.circular(AppStyle.of(context).largeRadius),

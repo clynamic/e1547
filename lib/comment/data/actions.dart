@@ -4,6 +4,11 @@ import 'package:e1547/markup/markup.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
+String commentPreviewText(String body) => body
+    .replaceAll(RegExp(r'\[quote\][\s\S]*?\[/quote\]'), '')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
+
 Future<bool> replyComment({
   required BuildContext context,
   required Comment comment,

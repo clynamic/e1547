@@ -19,6 +19,7 @@ class DText extends StatefulWidget {
     this.overflow = TextOverflow.clip,
     this.textAlign = TextAlign.start,
     this.softWrap = true,
+    this.selectable = true,
   });
 
   final TextStyle? style;
@@ -27,6 +28,7 @@ class DText extends StatefulWidget {
   final String value;
   final TextAlign textAlign;
   final bool softWrap;
+  final bool selectable;
 
   @override
   State<DText> createState() => _DTextState();
@@ -81,19 +83,18 @@ class _DTextState extends State<DText> {
       );
     }
 
-    return LinkPreviewProvider(
-      child: SelectionArea(
-        child: SpoilerProvider(
-          builder: (context, child) => DTextBody(
-            content: _content!,
-            style: widget.style,
-            maxLines: widget.maxLines,
-            overflow: widget.overflow,
-            textAlign: widget.textAlign,
-            softWrap: widget.softWrap,
-          ),
-        ),
+    final Widget body = SpoilerProvider(
+      builder: (context, child) => DTextBody(
+        content: _content!,
+        style: widget.style,
+        maxLines: widget.maxLines,
+        overflow: widget.overflow,
+        textAlign: widget.textAlign,
+        softWrap: widget.softWrap,
       ),
+    );
+    return LinkPreviewProvider(
+      child: widget.selectable ? SelectionArea(child: body) : body,
     );
   }
 }

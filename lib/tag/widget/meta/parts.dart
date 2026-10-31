@@ -31,7 +31,9 @@ class MetaOption extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final Color accent = theme.colorScheme.primary;
     return Material(
-      color: selected ? accent.withValues(alpha: 0.16) : wellColor(theme),
+      color: selected
+          ? accent.withValues(alpha: 0.16)
+          : AppStyle.of(context).well,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         side: BorderSide(color: selected ? accent : Colors.transparent),
@@ -81,10 +83,9 @@ class MetaField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final Color dim = dimTextColor(context);
     return Material(
-      color: wellColor(theme),
+      color: AppStyle.of(context).well,
       borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
       child: InkWell(
         onTap: onTap,

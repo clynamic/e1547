@@ -60,7 +60,7 @@ class DonorAvatar extends StatelessWidget {
     height: 40,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: wellColor(Theme.of(context)),
+      color: AppStyle.of(context).well,
     ),
     clipBehavior: Clip.antiAlias,
     child: switch (donor.avatar) {

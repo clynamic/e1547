@@ -89,7 +89,6 @@ class MetaCatalog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     return GridView.count(
       crossAxisCount: 3,
       shrinkWrap: true,
@@ -101,7 +100,7 @@ class MetaCatalog extends StatelessWidget {
       children: [
         for (final MetaKind kind in MetaKind.values)
           Material(
-            color: wellColor(theme),
+            color: AppStyle.of(context).well,
             borderRadius: BorderRadius.circular(
               AppStyle.of(context).smallRadius,
             ),

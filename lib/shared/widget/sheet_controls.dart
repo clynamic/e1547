@@ -224,12 +224,14 @@ class SheetAction extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.color,
+    this.subtitle,
   });
 
   final IconData icon;
   final String title;
   final VoidCallback onTap;
   final Color? color;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -237,12 +239,29 @@ class SheetAction extends StatelessWidget {
     child: ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         child: Row(
           spacing: 16,
           children: [
             Icon(icon, size: 22, color: color ?? dimTextColor(context)),
-            Text(title, style: TextStyle(fontSize: 16, color: color)),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: TextStyle(fontSize: 16, color: color)),
+                  if (subtitle case final subtitle?)
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: dimTextColor(context),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

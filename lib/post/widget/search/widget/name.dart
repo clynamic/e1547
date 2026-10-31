@@ -73,9 +73,8 @@ class _NameSearchSheetState<P> extends State<NameSearchSheet<P>>
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final bool left = Handedness.of(context) == Handedness.left;
-    final Color well = wellColor(theme);
+    final Color well = AppStyle.of(context).well;
     return ListenableBuilder(
       listenable: Listenable.merge([text, focus]),
       builder: (context, child) {

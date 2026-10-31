@@ -340,11 +340,12 @@ class QueryChipAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final Color color = dimTextColor(context, highTextOpacity);
     return Expanded(
       child: Material(
-        color: active ? color.withValues(alpha: 0.16) : wellColor(theme),
+        color: active
+            ? color.withValues(alpha: 0.16)
+            : AppStyle.of(context).well,
         borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         child: InkWell(
           onTap: onTap,
