@@ -27,37 +27,39 @@ class PostFamilySection extends StatelessWidget {
         if (children.isNotEmpty)
           '${children.length} ${children.length == 1 ? 'child' : 'children'}',
       ].join(' · '),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            for (final (int id, String label, bool child) in family)
-              SizedBox(
-                width: 88,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 4,
-                  children: [
-                    PostThumbnail(
-                      id: id,
-                      height: 88,
-                      onTap: child
-                          ? () => pushPostGallery(
-                              context,
-                              params: PostParams(
-                                tags: 'parent:${post.id} order:id',
-                              ),
-                              initialPostId: id,
-                            )
-                          : null,
-                    ),
-                    Text(label, style: TextStyle(fontSize: 12, color: dim)),
-                  ],
+      child: ScrollEdgeFade(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              for (final (int id, String label, bool child) in family)
+                SizedBox(
+                  width: 88,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      PostThumbnail(
+                        id: id,
+                        height: 88,
+                        onTap: child
+                            ? () => pushPostGallery(
+                                context,
+                                params: PostParams(
+                                  tags: 'parent:${post.id} order:id',
+                                ),
+                                initialPostId: id,
+                              )
+                            : null,
+                      ),
+                      Text(label, style: TextStyle(fontSize: 12, color: dim)),
+                    ],
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
