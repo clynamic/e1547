@@ -41,6 +41,7 @@ class ViewingSettingsPage extends StatelessWidget {
       body: ListenableBuilder(
         listenable: Listenable.merge([
           settings.upvoteFavs,
+          settings.swipeToClose,
           settings.muteVideos,
           settings.videoResolution,
           settings.downloadPath,
@@ -66,6 +67,12 @@ class ViewingSettingsPage extends StatelessWidget {
                       value: settings.upvoteFavs.value,
                       onChanged: (value) => settings.upvoteFavs.value = value,
                     ),
+                    SwitchRow(
+                      title: 'Swipe to close',
+                      subtitle: 'Drag a post down to close it',
+                      value: settings.swipeToClose.value,
+                      onChanged: (value) => settings.swipeToClose.value = value,
+                    ),
                     const SettingsLabel('Video'),
                     SwitchRow(
                       title: 'Start muted',
@@ -86,7 +93,7 @@ class ViewingSettingsPage extends StatelessWidget {
                       LinkRow(
                         title: const Text('Save to'),
                         subtitle: downloadPath != null
-                            ? Uri.decodeComponent(Uri.parse(downloadPath).path)
+                            ? FileDownloader.displayPath(downloadPath)
                             : null,
                         chevron: true,
                         onTap: () async {
