@@ -312,7 +312,7 @@ class YouRows extends StatelessWidget {
             ),
             minHeight: 64,
             chevron: true,
-            onTap: () => open((context) => const SettingsPage()),
+            onTap: () => open((context) => const PrivacySettingsPage()),
           ),
           LinkRow(
             icon: Icons.info,

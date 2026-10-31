@@ -6,6 +6,7 @@ export 'donations.dart';
 export 'grid.dart';
 export 'handedness.dart';
 export 'icon.dart';
+export 'privacy.dart';
 export 'rows.dart';
 export 'settings.dart';
 export 'text.dart';
