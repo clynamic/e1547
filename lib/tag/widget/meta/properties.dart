@@ -1,3 +1,4 @@
+import 'package:e1547/shared/shared.dart';
 import 'package:e1547/tag/tag.dart';
 import 'package:flutter/material.dart';
 
@@ -24,7 +25,7 @@ class PropertiesBuilder extends StatelessWidget {
             Expanded(child: Text(property.label)),
             SizedBox(
               width: 150,
-              child: MetaSegments<bool?>(
+              child: Segments<bool?>(
                 values: const [null, true, false],
                 label: (e) => switch (e) {
                   null => 'Any',

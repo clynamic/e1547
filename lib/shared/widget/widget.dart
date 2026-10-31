@@ -48,6 +48,7 @@ export 'range.dart';
 export 'refreshing.dart';
 export 'scaffold.dart';
 export 'scroll.dart';
+export 'segments.dart';
 export 'selection.dart';
 export 'share.dart';
 export 'sheet_controls.dart';

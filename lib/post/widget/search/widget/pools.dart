@@ -49,7 +49,7 @@ class _PoolSetBuilderState extends State<PoolSetBuilder> {
         spacing: 10,
         children: [
           if (widget.me != null)
-            MetaSegments<bool>(
+            Segments<bool>(
               values: const [false, true],
               label: (value) => value ? 'Sets' : 'Pools',
               selected: sets,

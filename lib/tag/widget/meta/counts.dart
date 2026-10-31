@@ -76,7 +76,7 @@ class _CountsBuilderState extends State<CountsBuilder> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        MetaSegments<CountKind>(
+        Segments<CountKind>(
           values: CountKind.values,
           label: (e) => e.label,
           selected: kind,

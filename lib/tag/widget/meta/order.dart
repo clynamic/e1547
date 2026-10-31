@@ -1,3 +1,4 @@
+import 'package:e1547/shared/shared.dart';
 import 'package:e1547/tag/tag.dart';
 import 'package:flutter/material.dart';
 
@@ -42,7 +43,7 @@ class OrderBuilder extends StatelessWidget {
           ],
         ),
         if (order.directed)
-          MetaSegments<bool>(
+          Segments<bool>(
             values: const [false, true],
             label: (e) => e ? 'Lowest first' : 'Highest first',
             selected: lowest,
