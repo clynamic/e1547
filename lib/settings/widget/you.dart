@@ -331,29 +331,15 @@ class YouRows extends StatelessWidget {
             chevron: true,
             onTap: () => open((context) => const AboutPage()),
           ),
-          Builder(
-            builder: (context) {
-              final LogErrors? errors = context.watch<LogErrors?>();
-              final DateTime now = DateTime.now();
-              final int today =
-                  errors?.errors
-                      .where(
-                        (e) =>
-                            e.time.year == now.year &&
-                            e.time.month == now.month &&
-                            e.time.day == now.day,
-                      )
-                      .length ??
-                  0;
-              return LinkRow(
-                icon: Icons.storage,
-                title: const Text('Advanced'),
-                subtitle: advancedWords(today),
-                minHeight: 64,
-                chevron: true,
-                onTap: () => open((context) => const SettingsPage()),
-              );
-            },
+          LinkRow(
+            icon: Icons.storage,
+            title: const Text('Advanced'),
+            subtitle: advancedWords(
+              errorsOn(DateTime.now(), context.watch<LogErrors?>()),
+            ),
+            minHeight: 64,
+            chevron: true,
+            onTap: () => open((context) => const AdvancedSettingsPage()),
           ),
         ],
       ),

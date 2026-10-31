@@ -30,6 +30,15 @@ class FileCacheRepository extends DatabaseAccessor<GeneratedDatabase>
             ..where((tbl) => tbl.cache.equals(cache) & tbl.key.equals(key)))
           .getSingleOrNull();
 
+  Stream<int> totalLength(String cache) {
+    final Expression<int> total = fileCacheTable.length.sum();
+    return (selectOnly(fileCacheTable)
+          ..where(fileCacheTable.cache.equals(cache))
+          ..addColumns([total]))
+        .map((row) => row.read(total) ?? 0)
+        .watchSingle();
+  }
+
   Future<List<FileCacheTableData>> all(String cache) =>
       (select(fileCacheTable)..where((tbl) => tbl.cache.equals(cache))).get();
 

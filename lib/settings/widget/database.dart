@@ -102,7 +102,7 @@ class DatabaseInfoDisplay extends StatelessWidget {
 class DatabaseExportTile extends StatelessWidget {
   const DatabaseExportTile({super.key});
 
-  Future<void> _exportDatabase(BuildContext context) async {
+  static Future<void> run(BuildContext context) async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
 
@@ -167,7 +167,7 @@ class DatabaseExportTile extends StatelessWidget {
         'Save a backup copy of your database',
         overflow: TextOverflow.ellipsis,
       ),
-      onTap: () => _exportDatabase(context),
+      onTap: () => run(context),
     );
   }
 }
@@ -175,7 +175,7 @@ class DatabaseExportTile extends StatelessWidget {
 class DatabaseImportTile extends StatelessWidget {
   const DatabaseImportTile({super.key});
 
-  Future<void> _importDatabase(BuildContext context) async {
+  static Future<void> run(BuildContext context) async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
 
@@ -240,36 +240,37 @@ class DatabaseImportTile extends StatelessWidget {
     }
   }
 
-  Future<bool> _showImportWarning(BuildContext context) => showDialog<bool>(
-    context: context,
-    builder: (context) => Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
-        child: AlertDialog(
-          title: const Text('Import Database'),
-          content: const Text(
-            'This will replace your current database. \n'
-            'All data will be lost. This cannot be undone!',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('CANCEL'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
+  static Future<bool> _showImportWarning(BuildContext context) =>
+      showDialog<bool>(
+        context: context,
+        builder: (context) => Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: AlertDialog(
+              title: const Text('Import Database'),
+              content: const Text(
+                'This will replace your current database. \n'
+                'All data will be lost. This cannot be undone!',
               ),
-              child: const Text('IMPORT'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('CANCEL'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(true),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                  child: const Text('IMPORT'),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
-    ),
-  ).then((value) => value ?? false);
+      ).then((value) => value ?? false);
 
-  Future<void> _showRestartDialog(BuildContext context) => showDialog(
+  static Future<void> _showRestartDialog(BuildContext context) => showDialog(
     context: context,
     barrierDismissible: false,
     builder: (context) => AlertDialog(
@@ -293,7 +294,13 @@ class DatabaseImportTile extends StatelessWidget {
         'Replace current database with imported one',
         overflow: TextOverflow.ellipsis,
       ),
-      onTap: () => _importDatabase(context),
+      onTap: () => run(context),
     );
   }
 }
+
+Future<void> exportDatabase(BuildContext context) =>
+    DatabaseExportTile.run(context);
+
+Future<void> importDatabase(BuildContext context) =>
+    DatabaseImportTile.run(context);
