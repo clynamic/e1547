@@ -265,14 +265,20 @@ class PostResultsHidden extends StatelessWidget {
 }
 
 class RefreshFailedNote extends StatelessWidget {
-  const RefreshFailedNote({super.key, required this.error, this.onRetry});
+  const RefreshFailedNote({
+    super.key,
+    required this.error,
+    this.onRetry,
+    this.host,
+  });
 
   final Object? error;
   final VoidCallback? onRetry;
+  final String? host;
 
   @override
   Widget build(BuildContext context) {
-    final String host = hostWords(context);
+    final String host = this.host ?? hostWords(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       spacing: 12,

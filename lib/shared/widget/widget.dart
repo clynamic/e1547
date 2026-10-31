@@ -25,6 +25,7 @@ export 'height_limit.dart';
 export 'hero.dart';
 export 'hexagon_refresh.dart';
 export 'hexagonal_loading.dart';
+export 'honeycomb.dart';
 export 'image_load.dart';
 export 'indexed_stack.dart';
 export 'large_title.dart';

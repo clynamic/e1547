@@ -1,5 +1,4 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:e1547/identity/data/client.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
@@ -50,46 +49,27 @@ extension DonorSortingExtension on List<Donor> {
   }
 }
 
-class Donors extends StatelessWidget {
-  const Donors({super.key, required this.donors});
+class DonorAvatar extends StatelessWidget {
+  const DonorAvatar({super.key, required this.donor});
 
-  final List<Donor> donors;
+  final Donor donor;
 
   @override
-  Widget build(BuildContext context) {
-    String? username = context.watch<IdentityClient>().identity.username;
-    return Column(
-      children: [
-        ...donors.sortByDonation().map(
-          (summary) => ListTile(
-            selected: username != null && summary.handles['e621'] == username,
-            leading: Container(
-              decoration: const BoxDecoration(shape: BoxShape.circle),
-              clipBehavior: Clip.antiAlias,
-              width: 40,
-              height: 40,
-              child: summary.avatar != null
-                  ? CachedNetworkImage(
-                      imageUrl: summary.avatar!,
-                      fit: BoxFit.cover,
-                      errorWidget: (context, url, error) =>
-                          const Icon(Icons.person),
-                    )
-                  : const Icon(Icons.person),
-            ),
-            title: Text(summary.name),
-            subtitle: Text(summary.formattedAmounts()),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(4),
-          child: Text(
-            'Not on the list? contact us!',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-        const SizedBox(height: 8),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    width: 40,
+    height: 40,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: wellColor(Theme.of(context)),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: switch (donor.avatar) {
+      final String avatar => CachedNetworkImage(
+        imageUrl: avatar,
+        fit: BoxFit.cover,
+        errorWidget: (context, url, error) => const Icon(Icons.person),
+      ),
+      null => const Icon(Icons.person),
+    },
+  );
 }
