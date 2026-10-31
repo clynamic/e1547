@@ -7,6 +7,7 @@ import 'package:e1547/shared/shared.dart';
 import 'package:e1547/tag/tag.dart';
 
 final Expando<QueryLoader<int, Post>> _postLoaders = Expando();
+
 bool isOwnFavoritesName(String? name, String? username) =>
     name != null &&
     (name.toLowerCase() == 'me' ||
