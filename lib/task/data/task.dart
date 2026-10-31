@@ -32,6 +32,7 @@ abstract class TaskMetadata with _$TaskMetadata {
     String? previewUrl,
     String? fileUrl,
     String? fileName,
+    String? subject,
   }) = _TaskMetadata;
 
   factory TaskMetadata.fromJson(Map<String, dynamic> json) =>

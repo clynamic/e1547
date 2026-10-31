@@ -60,7 +60,7 @@ class ViewingSettingsPage extends StatelessWidget {
               SliverBottomInsetPadding(
                 sliver: SliverList.list(
                   children: [
-                    const SettingsLabel('Posts'),
+                    const SectionLabel('Posts'),
                     SwitchRow(
                       title: 'Upvote what you favorite',
                       subtitle: 'A favorite counts as an upvote too',
@@ -73,7 +73,7 @@ class ViewingSettingsPage extends StatelessWidget {
                       value: settings.swipeToClose.value,
                       onChanged: (value) => settings.swipeToClose.value = value,
                     ),
-                    const SettingsLabel('Video'),
+                    const SectionLabel('Video'),
                     SwitchRow(
                       title: 'Start muted',
                       subtitle:
@@ -89,7 +89,7 @@ class ViewingSettingsPage extends StatelessWidget {
                       onPick: (value) => settings.videoResolution.value = value,
                     ),
                     if (!Platform.isIOS) ...[
-                      const SettingsLabel('Downloads'),
+                      const SectionLabel('Downloads'),
                       LinkRow(
                         title: const Text('Save to'),
                         subtitle: downloadPath != null

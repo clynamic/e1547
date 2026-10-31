@@ -57,12 +57,6 @@ void main() {
     );
   });
 
-  test('tasks name what runs and what failed', () {
-    expect(tasksWords(running: 0, failed: 0), 'Nothing running');
-    expect(tasksWords(running: 2, failed: 1), '2 running · 1 failed');
-    expect(tasksWords(running: 0, failed: 1), '1 failed');
-  });
-
   test('advanced adds the errors of today when there are any', () {
     expect(advancedWords(0), 'Logs · backup');
     expect(advancedWords(3), 'Logs · backup · 3 errors today');

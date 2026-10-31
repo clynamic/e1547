@@ -53,14 +53,6 @@ String privacyWords({
     'shows in recent apps',
 ].join(' · ');
 
-String tasksWords({required int running, required int failed}) {
-  if (running == 0 && failed == 0) return 'Nothing running';
-  return [
-    if (running > 0) '$running running',
-    if (failed > 0) '$failed failed',
-  ].join(' · ');
-}
-
 String advancedWords(int errorsToday) => [
   'Logs',
   'backup',

@@ -11,6 +11,7 @@ _TaskMetadata _$TaskMetadataFromJson(Map<String, dynamic> json) =>
       previewUrl: json['preview_url'] as String?,
       fileUrl: json['file_url'] as String?,
       fileName: json['file_name'] as String?,
+      subject: json['subject'] as String?,
     );
 
 Map<String, dynamic> _$TaskMetadataToJson(_TaskMetadata instance) =>
@@ -18,4 +19,5 @@ Map<String, dynamic> _$TaskMetadataToJson(_TaskMetadata instance) =>
       'preview_url': instance.previewUrl,
       'file_url': instance.fileUrl,
       'file_name': instance.fileName,
+      'subject': instance.subject,
     };

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:e1547/client/client.dart';
 import 'package:e1547/logs/logs.dart';
 import 'package:e1547/post/post.dart';
@@ -9,6 +10,13 @@ import 'package:e1547/shared/shared.dart';
 import 'package:e1547/task/task.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+
+String taskFailureWords(Object error) => switch (error) {
+  DioException(response: null) => 'The site did not answer',
+  DioException() => 'The site answered with an error',
+  FileDownloadException() => 'The file could not be saved',
+  _ => 'Something went wrong',
+};
 
 enum TaskKind { none, download, favorite, unfavorite, mixed, done }
 
@@ -260,7 +268,7 @@ class TasksController extends ChangeNotifier {
       if (_disposed) return;
       final TaskStatus? current = await repository.readStatus(task.id);
       if (current == TaskStatus.running) {
-        await repository.markFailed(task.id, e.toString());
+        await repository.markFailed(task.id, taskFailureWords(e));
       }
     } finally {
       _runningIds.remove(task.id);

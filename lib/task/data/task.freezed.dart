@@ -346,7 +346,7 @@ $TaskMetadataCopyWith<$Res>? get metadata {
 /// @nodoc
 mixin _$TaskMetadata {
 
- String? get previewUrl; String? get fileUrl; String? get fileName;
+ String? get previewUrl; String? get fileUrl; String? get fileName; String? get subject;
 /// Create a copy of TaskMetadata
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -359,16 +359,16 @@ $TaskMetadataCopyWith<TaskMetadata> get copyWith => _$TaskMetadataCopyWithImpl<T
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TaskMetadata&&(identical(other.previewUrl, previewUrl) || other.previewUrl == previewUrl)&&(identical(other.fileUrl, fileUrl) || other.fileUrl == fileUrl)&&(identical(other.fileName, fileName) || other.fileName == fileName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TaskMetadata&&(identical(other.previewUrl, previewUrl) || other.previewUrl == previewUrl)&&(identical(other.fileUrl, fileUrl) || other.fileUrl == fileUrl)&&(identical(other.fileName, fileName) || other.fileName == fileName)&&(identical(other.subject, subject) || other.subject == subject));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,previewUrl,fileUrl,fileName);
+int get hashCode => Object.hash(runtimeType,previewUrl,fileUrl,fileName,subject);
 
 @override
 String toString() {
-  return 'TaskMetadata(previewUrl: $previewUrl, fileUrl: $fileUrl, fileName: $fileName)';
+  return 'TaskMetadata(previewUrl: $previewUrl, fileUrl: $fileUrl, fileName: $fileName, subject: $subject)';
 }
 
 
@@ -379,7 +379,7 @@ abstract mixin class $TaskMetadataCopyWith<$Res>  {
   factory $TaskMetadataCopyWith(TaskMetadata value, $Res Function(TaskMetadata) _then) = _$TaskMetadataCopyWithImpl;
 @useResult
 $Res call({
- String? previewUrl, String? fileUrl, String? fileName
+ String? previewUrl, String? fileUrl, String? fileName, String? subject
 });
 
 
@@ -396,11 +396,12 @@ class _$TaskMetadataCopyWithImpl<$Res>
 
 /// Create a copy of TaskMetadata
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? previewUrl = freezed,Object? fileUrl = freezed,Object? fileName = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? previewUrl = freezed,Object? fileUrl = freezed,Object? fileName = freezed,Object? subject = freezed,}) {
   return _then(_self.copyWith(
 previewUrl: freezed == previewUrl ? _self.previewUrl : previewUrl // ignore: cast_nullable_to_non_nullable
 as String?,fileUrl: freezed == fileUrl ? _self.fileUrl : fileUrl // ignore: cast_nullable_to_non_nullable
 as String?,fileName: freezed == fileName ? _self.fileName : fileName // ignore: cast_nullable_to_non_nullable
+as String?,subject: freezed == subject ? _self.subject : subject // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -413,12 +414,13 @@ as String?,
 @JsonSerializable()
 
 class _TaskMetadata implements TaskMetadata {
-  const _TaskMetadata({this.previewUrl, this.fileUrl, this.fileName});
+  const _TaskMetadata({this.previewUrl, this.fileUrl, this.fileName, this.subject});
   factory _TaskMetadata.fromJson(Map<String, dynamic> json) => _$TaskMetadataFromJson(json);
 
 @override final  String? previewUrl;
 @override final  String? fileUrl;
 @override final  String? fileName;
+@override final  String? subject;
 
 /// Create a copy of TaskMetadata
 /// with the given fields replaced by the non-null parameter values.
@@ -433,16 +435,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TaskMetadata&&(identical(other.previewUrl, previewUrl) || other.previewUrl == previewUrl)&&(identical(other.fileUrl, fileUrl) || other.fileUrl == fileUrl)&&(identical(other.fileName, fileName) || other.fileName == fileName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _TaskMetadata&&(identical(other.previewUrl, previewUrl) || other.previewUrl == previewUrl)&&(identical(other.fileUrl, fileUrl) || other.fileUrl == fileUrl)&&(identical(other.fileName, fileName) || other.fileName == fileName)&&(identical(other.subject, subject) || other.subject == subject));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,previewUrl,fileUrl,fileName);
+int get hashCode => Object.hash(runtimeType,previewUrl,fileUrl,fileName,subject);
 
 @override
 String toString() {
-  return 'TaskMetadata(previewUrl: $previewUrl, fileUrl: $fileUrl, fileName: $fileName)';
+  return 'TaskMetadata(previewUrl: $previewUrl, fileUrl: $fileUrl, fileName: $fileName, subject: $subject)';
 }
 
 
@@ -453,7 +455,7 @@ abstract mixin class _$TaskMetadataCopyWith<$Res> implements $TaskMetadataCopyWi
   factory _$TaskMetadataCopyWith(_TaskMetadata value, $Res Function(_TaskMetadata) _then) = __$TaskMetadataCopyWithImpl;
 @override @useResult
 $Res call({
- String? previewUrl, String? fileUrl, String? fileName
+ String? previewUrl, String? fileUrl, String? fileName, String? subject
 });
 
 
@@ -470,11 +472,12 @@ class __$TaskMetadataCopyWithImpl<$Res>
 
 /// Create a copy of TaskMetadata
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? previewUrl = freezed,Object? fileUrl = freezed,Object? fileName = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? previewUrl = freezed,Object? fileUrl = freezed,Object? fileName = freezed,Object? subject = freezed,}) {
   return _then(_TaskMetadata(
 previewUrl: freezed == previewUrl ? _self.previewUrl : previewUrl // ignore: cast_nullable_to_non_nullable
 as String?,fileUrl: freezed == fileUrl ? _self.fileUrl : fileUrl // ignore: cast_nullable_to_non_nullable
 as String?,fileName: freezed == fileName ? _self.fileName : fileName // ignore: cast_nullable_to_non_nullable
+as String?,subject: freezed == subject ? _self.subject : subject // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

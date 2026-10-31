@@ -2,23 +2,8 @@ import 'package:e1547/shared/shared.dart';
 import 'package:e1547/task/task.dart';
 import 'package:flutter/material.dart';
 
-String _groupOf(Task task) {
-  if (task.status.isActive) return 'active';
-  if (task.status == TaskStatus.failed) return 'failed';
-  return 'done';
-}
-
-int _groupOrder(String group) => switch (group) {
-  'active' => 0,
-  'failed' => 1,
-  _ => 2,
-};
-
-int _groupComparator(String a, String b) =>
-    _groupOrder(a).compareTo(_groupOrder(b));
-
 int _itemComparator(Task a, Task b) {
-  if (_groupOf(a) == 'active') {
+  if (a.status.isActive) {
     final int byTime = a.createdAt.compareTo(b.createdAt);
     if (byTime != 0) return byTime;
     return a.id.compareTo(b.id);
@@ -26,6 +11,13 @@ int _itemComparator(Task a, Task b) {
   final int byTime = b.createdAt.compareTo(a.createdAt);
   if (byTime != 0) return byTime;
   return b.id.compareTo(a.id);
+}
+
+Map<int, int> tasksAhead(Iterable<Task> tasks) {
+  final List<Task> pending =
+      tasks.where((task) => task.status == TaskStatus.pending).toList()
+        ..sort(_itemComparator);
+  return {for (int i = 0; i < pending.length; i++) pending[i].id: i};
 }
 
 class TasksListView extends StatelessWidget {
@@ -45,16 +37,14 @@ class SliverTasksList extends StatelessWidget {
     final SelectionLayoutData<Task> layoutData = SelectionLayout.of<Task>(
       context,
     );
-    return PagedSliverGroupedListView<int, Task, String>(
+    final Map<int, int> ahead = tasksAhead(controller.items ?? const []);
+    return PagedSliverGroupedListView<int, Task, TaskGroup>(
       state: controller.state,
       fetchNextPage: () {},
-      groupBy: _groupOf,
-      groupComparator: _groupComparator,
+      groupBy: (task) => taskGroupOf(task.status),
+      groupComparator: (a, b) => a.index.compareTo(b.index),
       itemComparator: _itemComparator,
-      groupSeparatorBuilder: (value) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: SectionHeader(title: value),
-      ),
+      groupSeparatorBuilder: (value) => SectionLabel(taskGroupLabel(value)),
       builderDelegate: defaultPagedChildBuilderDelegate<Task>(
         onRetry: () {},
         onEmpty: const Text('No tasks'),
@@ -63,6 +53,7 @@ class SliverTasksList extends StatelessWidget {
           task: task,
           controller: context.read<TasksController>(),
           layoutData: layoutData,
+          ahead: ahead[task.id],
         ),
       ),
     );

@@ -57,7 +57,7 @@ class AdvancedSettingsPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                  const SettingsLabel('Your data'),
+                  const SectionLabel('Your data'),
                   LinkRow(
                     title: const Text('Back up'),
                     subtitle:
@@ -70,10 +70,10 @@ class AdvancedSettingsPage extends StatelessWidget {
                     chevron: true,
                     onTap: () => importDatabase(context),
                   ),
-                  const SettingsLabel('Space'),
+                  const SectionLabel('Space'),
                   const ImageCacheRow(),
                   if (settings.showDev.value) ...[
-                    const SettingsLabel('Developer'),
+                    const SectionLabel('Developer'),
                     SwitchRow(
                       title: 'Developer mode',
                       subtitle: 'On since seven taps on the mark in About',
