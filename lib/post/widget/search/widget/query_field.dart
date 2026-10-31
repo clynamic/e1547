@@ -149,6 +149,7 @@ class QueryChip extends StatelessWidget {
     required this.term,
     required this.selected,
     this.onTap,
+    this.onLongPress,
     this.preview,
     this.category,
     this.dense = false,
@@ -159,6 +160,7 @@ class QueryChip extends StatelessWidget {
   final TagCategory? category;
   final bool selected;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final bool dense;
 
   @override
@@ -204,25 +206,38 @@ class QueryChip extends StatelessWidget {
       preview: preview,
       category: category,
     );
-    return Material(
-      color: selected
-          ? theme.colorScheme.primary.withValues(alpha: 0.16)
-          : theme.colorScheme.onSurface.withValues(alpha: 0.06),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
-        side: BorderSide(
-          color: selected ? theme.colorScheme.primary : Colors.transparent,
+    return PressBuilder(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      onSecondaryTap: onLongPress,
+      builder: (context, pressed) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: selected
+              ? theme.colorScheme.primary.withValues(
+                  alpha: pressed ? 0.24 : 0.16,
+                )
+              : theme.colorScheme.onSurface.withValues(
+                  alpha: pressed ? 0.12 : 0.06,
+                ),
+          borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
+          border: Border.all(
+            color: selected ? theme.colorScheme.primary : Colors.transparent,
+          ),
         ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
         child: SizedBox(
           height: dense ? 26 : 28,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(width: 3, color: stripe),
+              Container(
+                width: 3,
+                decoration: BoxDecoration(
+                  color: stripe,
+                  borderRadius: BorderRadius.horizontal(
+                    left: Radius.circular(AppStyle.of(context).smallRadius),
+                  ),
+                ),
+              ),
               if (icon != null)
                 Padding(
                   padding: const EdgeInsets.only(left: 5),

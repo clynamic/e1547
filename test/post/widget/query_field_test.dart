@@ -27,7 +27,10 @@ void main() {
         matching: find.byType(Container),
       ),
     );
-    expect(stripe.color, TagCategory.species.colorFor(Brightness.light));
+    expect(
+      (stripe.decoration! as BoxDecoration).color,
+      TagCategory.species.colorFor(Brightness.light),
+    );
   });
 
   testWidgets('typed text sits level with the chips', (tester) async {

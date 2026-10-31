@@ -65,18 +65,15 @@ class PostTagChip extends StatelessWidget {
   final TagCategory category;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onLongPress: () => showTagSearchPrompt(context: context, tag: tag),
-    onSecondaryTap: () => showTagSearchPrompt(context: context, tag: tag),
-    child: QueryChip(
-      term: tag,
-      category: category,
-      selected: false,
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (context) => PostsPage(params: PostParams(tags: tag)),
-        ),
+  Widget build(BuildContext context) => QueryChip(
+    term: tag,
+    category: category,
+    selected: false,
+    onTap: () => Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => PostsPage(params: PostParams(tags: tag)),
       ),
     ),
+    onLongPress: () => showTagSearchPrompt(context: context, tag: tag),
   );
 }

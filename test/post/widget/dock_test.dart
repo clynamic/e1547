@@ -427,7 +427,10 @@ void main() {
           matching: find.byType(Container),
         ),
       );
-      expect(stripe.color, TagCategory.species.colorFor(Brightness.light));
+      expect(
+        (stripe.decoration! as BoxDecoration).color,
+        TagCategory.species.colorFor(Brightness.light),
+      );
     });
 
     Future<PostParamsController> openFromPage(

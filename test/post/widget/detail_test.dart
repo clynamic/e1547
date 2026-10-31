@@ -359,6 +359,24 @@ void main() {
     );
   });
 
+  displayTest('holding a tag opens its actions', (tester) async {
+    await show(
+      tester,
+      PostTagsSection(
+        post: samplePost(
+          tags: const {
+            'species': ['riolu'],
+          },
+        ),
+      ),
+    );
+
+    await tester.longPress(find.widgetWithText(QueryChip, 'riolu'));
+    await env.settle(tester, animating: true);
+
+    expect(find.byType(TagListActions), findsOneWidget);
+  });
+
   displayTest('a collapsed section stays collapsed on the next post', (
     tester,
   ) async {
