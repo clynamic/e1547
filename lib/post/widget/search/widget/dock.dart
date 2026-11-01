@@ -177,8 +177,7 @@ class QueryChipRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final List<String> terms = query.split(RegExp(r'\s+'))
-      ..removeWhere((e) => e.isEmpty);
+    final List<String> terms = splitQueryTerms(query.split(RegExp(r'\s+')));
     if (terms.isEmpty) {
       return Text(
         'Search',
@@ -198,12 +197,23 @@ class QueryChipRow extends StatelessWidget {
               spacing: 4,
               children: [
                 for (final String term in terms)
-                  QueryChip(
-                    term: term,
-                    dense: true,
-                    preview: previews.of(term),
-                    selected: false,
-                  ),
+                  if (groupMembers(term).isNotEmpty)
+                    QueryGroupFrame(
+                      term: term,
+                      chip: (member, name) => QueryChip(
+                        term: name,
+                        dense: true,
+                        preview: previews.of(name),
+                        selected: false,
+                      ),
+                    )
+                  else
+                    QueryChip(
+                      term: term,
+                      dense: true,
+                      preview: previews.of(term),
+                      selected: false,
+                    ),
               ],
             ),
           ),
@@ -221,8 +231,7 @@ class QueryLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final List<String> tokens = query.split(RegExp(r'\s+'))
-      ..removeWhere((e) => e.isEmpty);
+    final List<String> tokens = splitQueryTerms(query.split(RegExp(r'\s+')));
     if (tokens.isEmpty) {
       return Text(
         'Search',
@@ -262,13 +271,14 @@ class QueryToken extends StatelessWidget {
     final String prefix = termPrefix(token);
     final String term = token.substring(prefix.length);
     final int? pool = poolIdOf(term);
+    final String mark = groupExcluded(token) ? '' : prefix;
     Widget label(String name) => Text.rich(
       TextSpan(
         children: [
-          if (prefix.isNotEmpty)
+          if (mark.isNotEmpty)
             TextSpan(
-              text: termPrefixLabel(prefix),
-              style: TextStyle(color: termPrefixColor(prefix)),
+              text: termPrefixLabel(mark),
+              style: TextStyle(color: termPrefixColor(mark)),
             ),
           if (pool != null)
             WidgetSpan(
@@ -302,7 +312,10 @@ class QueryToken extends StatelessWidget {
             ),
           ),
         ),
-        if (pool == null) label(term.replaceAll('_', ' ')) else label('#$pool'),
+        if (pool != null)
+          label('#$pool')
+        else
+          label(groupMemberWords(token) ?? term.replaceAll('_', ' ')),
       ],
     );
   }

@@ -7,7 +7,12 @@ import 'package:flutter/widgets.dart';
 String tagPreviewKey(String term) => tagWithoutPrefix(term).toLowerCase();
 
 List<String> tagPreviewNames(Iterable<String> terms) => {
-  for (final String term in terms)
+  for (final String term in terms.expand(
+    (e) => switch (groupMembers(e)) {
+      [] => [e],
+      final members => members,
+    },
+  ))
     if (tagPreviewKey(term) case final String name
         when name.isNotEmpty &&
             !name.contains(':') &&

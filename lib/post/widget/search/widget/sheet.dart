@@ -136,6 +136,16 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
     }
   }
 
+  void _tapMember(int index, int member) {
+    final String name = groupMembers(controller.terms[index])[member];
+    final MetaKind? kind = metaKindOf(name);
+    if (kind != null) {
+      _openPanel(kind);
+    } else {
+      controller.selectMember(index, member);
+    }
+  }
+
   @override
   void dispose() {
     focus.removeListener(_onFocus);
@@ -164,10 +174,20 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
 
   Widget body(int? unknown) {
     if (controller.selected case final int index) {
+      if (controller.selectedMember case final int member) {
+        return QueryChipActions(
+          term: groupMembers(controller.terms[index])[member],
+          onChange: (term) =>
+              controller.leave(index, member, excluded: term.startsWith('-')),
+          onLeave: () => controller.leave(index, member),
+          onRemove: () => controller.removeMember(index, member),
+        );
+      }
       return QueryChipActions(
         term: controller.terms[index],
         onChange: (term) => controller.replace(index, term),
         onRemove: () => controller.remove(index),
+        onGroup: () => controller.group(index),
       );
     }
     if (controller.typed.isNotEmpty) {
@@ -312,6 +332,7 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
                       focusNode: focus,
                       onSubmit: submit,
                       onChipTap: _tapChip,
+                      onMemberTap: _tapMember,
                       previews: previews,
                       color: well,
                     ),

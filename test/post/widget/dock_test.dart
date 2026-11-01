@@ -40,6 +40,26 @@ void main() {
 
       expect(find.text('Search'), findsOneWidget);
     });
+
+    testWidgets('a group in a search row reads as words', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: QueryLine(
+              query: 'riolu ( ~solo ~duo ) -( ~sketch ~comic ) ~( fox duo )',
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('any of solo, duo', findRichText: true), findsOneWidget);
+      expect(
+        find.text('none of sketch, comic', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('~all of fox, duo', findRichText: true), findsOneWidget);
+      expect(find.text('(', findRichText: true), findsNothing);
+    });
   });
 
   group('PostSearchSheet', () {
@@ -121,6 +141,161 @@ void main() {
       await env.settle(tester);
 
       expect(submitted, ['riolu solo']);
+    });
+
+    List<String> members(WidgetTester tester) => [
+      for (final QueryChip chip in tester.widgetList<QueryChip>(
+        find.descendant(
+          of: find.byType(QueryGroupFrame),
+          matching: find.byType(QueryChip),
+        ),
+      ))
+        chip.term,
+    ];
+
+    Future<void> groupRiolu(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(QueryChip, 'riolu'));
+      await env.settle(tester);
+      await tester.tap(find.text('Any of'));
+      await env.settle(tester);
+      await tester.enterText(find.byType(TextField), 'lucario ');
+      await env.settle(tester);
+    }
+
+    displayTest('Any of on a chip opens a group that takes the next term', (
+      tester,
+    ) async {
+      final List<String> submitted = await openSheet(tester);
+
+      await groupRiolu(tester);
+
+      expect(find.text('any of'), findsOneWidget);
+      expect(members(tester), ['riolu', 'lucario']);
+
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await env.settle(tester);
+
+      expect(submitted, ['( ~riolu ~lucario )']);
+    });
+
+    displayTest('a typed bracket opens a group that holds what is typed until '
+        'it closes', (tester) async {
+      final List<String> submitted = await openSheet(tester);
+
+      await tester.enterText(find.byType(TextField), '( ');
+      await env.settle(tester);
+      expect(find.text('all of'), findsOneWidget);
+      expect(members(tester), isEmpty);
+
+      for (final String word in ['solo ', '-duo ', ') ', 'feral']) {
+        await tester.enterText(find.byType(TextField), word);
+        await env.settle(tester);
+      }
+      expect(members(tester), ['solo', '-duo']);
+
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await env.settle(tester);
+
+      expect(submitted, ['riolu ( solo -duo ) feral']);
+    });
+
+    displayTest('a group typed with ~ is marked as one of the ~ choices', (
+      tester,
+    ) async {
+      await openSheet(tester);
+
+      await tester.enterText(find.byType(TextField), '~( ');
+      await env.settle(tester);
+      await tester.enterText(find.byType(TextField), 'solo ');
+      await env.settle(tester);
+
+      expect(find.text('~ all of', findRichText: true), findsOneWidget);
+    });
+
+    displayTest('a member tapped can leave its group', (tester) async {
+      final List<String> submitted = await openSheet(tester);
+      await groupRiolu(tester);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(QueryGroupFrame),
+          matching: find.widgetWithText(QueryChip, 'lucario'),
+        ),
+      );
+      await env.settle(tester);
+      expect(find.text('Any of'), findsNothing);
+      await tester.tap(find.text('Leave group'));
+      await env.settle(tester);
+
+      expect(find.byType(QueryGroupFrame), findsNothing);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await env.settle(tester);
+      expect(submitted, ['riolu lucario']);
+    });
+
+    displayTest('a group excluded on its label reads none of', (tester) async {
+      final List<String> submitted = await openSheet(tester);
+      await groupRiolu(tester);
+
+      await tester.tap(find.text('any of'));
+      await env.settle(tester);
+      await tester.tap(find.text('Exclude'));
+      await env.settle(tester);
+
+      expect(find.text('none of'), findsOneWidget);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await env.settle(tester);
+      expect(submitted, ['-( ~riolu ~lucario )']);
+    });
+
+    displayTest('Or on a group label makes it one of the ~ choices, in place '
+        'of Exclude', (tester) async {
+      final List<String> submitted = await openSheet(tester);
+      await groupRiolu(tester);
+      await tester.tap(find.text('any of'));
+      await env.settle(tester);
+      await tester.tap(find.text('Exclude'));
+      await env.settle(tester);
+
+      await tester.tap(find.text('Or'));
+      await env.settle(tester);
+
+      expect(find.text('~ any of', findRichText: true), findsOneWidget);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await env.settle(tester);
+      expect(submitted, ['~( ~riolu ~lucario )']);
+    });
+
+    displayTest('Or on a ~ group takes its ~ away', (tester) async {
+      final List<String> submitted = await openSheet(tester);
+      await tester.enterText(find.byType(TextField), '~( ');
+      await env.settle(tester);
+      await tester.enterText(find.byType(TextField), 'solo ');
+      await env.settle(tester);
+      await tester.tap(find.text('~ all of', findRichText: true));
+      await env.settle(tester);
+
+      await tester.tap(find.text('Or'));
+      await env.settle(tester);
+
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await env.settle(tester);
+      expect(submitted, ['riolu ( solo )']);
+    });
+
+    displayTest('the dock row draws a group as one frame', (tester) async {
+      await tester.pumpWidget(
+        env.app(
+          const Scaffold(body: QueryChipRow(query: 'riolu ( ~solo ~duo )')),
+        ),
+      );
+      await env.settle(tester);
+
+      expect(members(tester), ['solo', 'duo']);
+      expect(
+        tester.widgetList<QueryChip>(find.byType(QueryChip)).map((e) => e.term),
+        ['riolu', 'solo', 'duo'],
+      );
     });
 
     displayTest('Recent lists each search once, newest nearest the field', (

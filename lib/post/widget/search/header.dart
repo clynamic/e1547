@@ -49,15 +49,30 @@ class PostSearchHeader extends StatelessWidget {
                 builder: (context, child) => Wrap(
                   spacing: 6,
                   runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     for (final (int index, String term) in terms.indexed)
-                      QueryChip(
-                        term: term,
-                        dense: true,
-                        selected: index == selected,
-                        preview: previews.of(term),
-                        onTap: () => onChip(index),
-                      ),
+                      if (groupMembers(term).isNotEmpty)
+                        QueryGroupFrame(
+                          term: term,
+                          selected: index == selected,
+                          onTap: () => onChip(index),
+                          chip: (member, name) => QueryChip(
+                            term: name,
+                            dense: true,
+                            selected: false,
+                            preview: previews.of(name),
+                            onTap: () => onChip(index),
+                          ),
+                        )
+                      else
+                        QueryChip(
+                          term: term,
+                          dense: true,
+                          selected: index == selected,
+                          preview: previews.of(term),
+                          onTap: () => onChip(index),
+                        ),
                     if (filter.denying && filter.blockedCount > 0)
                       HiddenChip(
                         count: filter.blockedCount,
@@ -202,7 +217,9 @@ class PostTagPanel extends StatelessWidget {
                     ),
                     Flexible(
                       child: Text(
-                        metaWords(name) ?? name.replaceAll('_', ' '),
+                        metaWords(name) ??
+                            groupMemberWords(term) ??
+                            name.replaceAll('_', ' '),
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 14),
                       ),

@@ -14,6 +14,7 @@ class QueryField extends StatelessWidget {
     this.focusNode,
     this.onSubmit,
     this.onChipTap,
+    this.onMemberTap,
     this.color,
   });
 
@@ -22,6 +23,7 @@ class QueryField extends StatelessWidget {
   final FocusNode? focusNode;
   final VoidCallback? onSubmit;
   final ValueChanged<int>? onChipTap;
+  final void Function(int index, int member)? onMemberTap;
   final Color? color;
 
   @override
@@ -58,13 +60,41 @@ class QueryField extends StatelessWidget {
                   children: [
                     for (final (int index, String term)
                         in controller.terms.indexed)
-                      QueryChip(
-                        term: term,
-                        preview: previews[tagPreviewKey(term)],
-                        selected: controller.selected == index,
-                        onTap: () => onChipTap != null
-                            ? onChipTap!(index)
-                            : controller.select(index),
+                      if (groupMembers(term).isNotEmpty)
+                        QueryGroupFrame(
+                          term: term,
+                          selected:
+                              controller.selected == index &&
+                              controller.selectedMember == null,
+                          open: controller.open == index,
+                          onTap: () => onChipTap != null
+                              ? onChipTap!(index)
+                              : controller.select(index),
+                          chip: (member, name) => QueryChip(
+                            term: name,
+                            preview: previews[tagPreviewKey(name)],
+                            selected:
+                                controller.selected == index &&
+                                controller.selectedMember == member,
+                            onTap: () => onMemberTap != null
+                                ? onMemberTap!(index, member)
+                                : controller.selectMember(index, member),
+                          ),
+                        )
+                      else
+                        QueryChip(
+                          term: term,
+                          preview: previews[tagPreviewKey(term)],
+                          selected: controller.selected == index,
+                          onTap: () => onChipTap != null
+                              ? onChipTap!(index)
+                              : controller.select(index),
+                        ),
+                    if (controller.pending case final String prefix)
+                      QueryGroupFrame(
+                        term: '$prefix( )',
+                        open: true,
+                        chip: (member, name) => const SizedBox.shrink(),
                       ),
                     QueryFieldInput(
                       controller: controller,
@@ -281,23 +311,135 @@ class QueryChip extends StatelessWidget {
   }
 }
 
+class QueryGroupFrame extends StatelessWidget {
+  const QueryGroupFrame({
+    super.key,
+    required this.term,
+    required this.chip,
+    this.onTap,
+    this.selected = false,
+    this.open = false,
+  });
+
+  final String term;
+  final Widget Function(int member, String name) chip;
+  final VoidCallback? onTap;
+  final bool selected;
+  final bool open;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool excluded = groupExcluded(term);
+    final Color edge = selected || open
+        ? theme.colorScheme.primary
+        : excluded
+        ? Theme.of(context).colorScheme.error.withValues(alpha: 0.6)
+        : AppStyle.of(context).outline;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: edge),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 2, 4),
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      if (groupPrefix(term) == '~')
+                        TextSpan(
+                          text: '~ ',
+                          style: TextStyle(color: termPrefixColor('~')),
+                        ),
+                      TextSpan(text: groupLabel(term)),
+                    ],
+                  ),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.3,
+                    color: excluded
+                        ? Theme.of(context).colorScheme.error
+                        : dimTextColor(context),
+                  ),
+                ),
+              ),
+            ),
+            for (final (int member, String name) in groupMembers(term).indexed)
+              chip(member, name),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class QueryChipActions extends StatelessWidget {
   const QueryChipActions({
     super.key,
     required this.term,
     required this.onChange,
     required this.onRemove,
+    this.onGroup,
+    this.onLeave,
   });
 
   final String term;
   final ValueChanged<String> onChange;
   final VoidCallback onRemove;
+  final VoidCallback? onGroup;
+  final VoidCallback? onLeave;
 
   @override
   Widget build(BuildContext context) {
     final String name = tagWithoutPrefix(term);
     final bool excluded = term.startsWith('-');
-    final bool any = term.startsWith('~');
+    final List<String> members = groupMembers(term);
+    if (members.isNotEmpty) {
+      final bool none = groupExcluded(term);
+      final bool or = groupPrefix(term) == '~';
+      return Align(
+        alignment: Alignment.bottomCenter,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            spacing: 6,
+            children: [
+              QueryChipAction(
+                label: 'Exclude',
+                icon: none ? Icons.check : Icons.remove,
+                active: none,
+                onTap: () => onChange(
+                  groupOf(groupTerms(term), prefix: none ? '' : '-'),
+                ),
+              ),
+              QueryChipAction(
+                label: 'Or',
+                icon: or ? Icons.check : Icons.alt_route,
+                active: or,
+                onTap: () =>
+                    onChange(groupOf(groupTerms(term), prefix: or ? '' : '~')),
+              ),
+              QueryChipAction(
+                label: 'Remove',
+                icon: Icons.close,
+                onTap: onRemove,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(
@@ -311,12 +453,18 @@ class QueryChipActions extends StatelessWidget {
               active: excluded,
               onTap: () => onChange(excluded ? name : '-$name'),
             ),
-            QueryChipAction(
-              label: 'Any of',
-              icon: any ? Icons.check : Icons.keyboard_double_arrow_up,
-              active: any,
-              onTap: () => onChange(any ? name : '~$name'),
-            ),
+            if (onLeave case final onLeave?)
+              QueryChipAction(
+                label: 'Leave group',
+                icon: Icons.logout,
+                onTap: onLeave,
+              )
+            else if (onGroup case final onGroup?)
+              QueryChipAction(
+                label: 'Any of',
+                icon: Icons.keyboard_double_arrow_up,
+                onTap: onGroup,
+              ),
             if (!name.contains(':'))
               QueryChipAction(
                 label: 'Wiki',

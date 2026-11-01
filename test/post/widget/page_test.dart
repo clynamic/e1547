@@ -108,6 +108,34 @@ void main() {
     expect((found.last as HiddenChip).count, 2);
   });
 
+  displayTest('the header lines its chips and the hidden count up on the '
+      'middle of a group', (tester) async {
+    await show(tester, 'tag_1 tag_22 ~( tag_1 ~tag_22 )');
+
+    final double middle = tester
+        .getCenter(
+          find.descendant(
+            of: find.byType(PostSearchHeader),
+            matching: find.byType(QueryGroupFrame),
+          ),
+        )
+        .dy;
+    for (final Finder chip in [
+      find.descendant(
+        of: find.byType(PostSearchHeader),
+        matching: find.byWidgetPredicate(
+          (e) => e is QueryChip && e.term == 'tag_22',
+        ),
+      ),
+      find.descendant(
+        of: find.byType(PostSearchHeader),
+        matching: find.byType(HiddenChip),
+      ),
+    ]) {
+      expect(tester.getCenter(chip.first).dy, middle);
+    }
+  });
+
   displayTest(
     'a tapped chip unfolds its actions in the scroll over dimmed results',
     (tester) async {
