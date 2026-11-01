@@ -189,3 +189,64 @@ class _DTextEditorBarState extends State<DTextEditorBar> {
     );
   }
 }
+
+final RegExp _dtextMarkup = RegExp(
+  r'(\[\[)([^\]\n]*)(\]\])|(\{\{)([^}\n]*)(\}\})|(")([^"\n]+)(":\S*)|\[/?[a-zA-Z]+(?:=[^\]\n]*)?\]',
+);
+
+class DTextEditingController extends TextEditingController {
+  DTextEditingController({super.text});
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    final TextStyle mark = TextStyle(
+      color: dimTextColor(context, lowTextOpacity),
+    );
+    final TextStyle link = TextStyle(
+      color: Theme.of(context).colorScheme.secondary,
+    );
+    final List<TextSpan> spans = [];
+    int last = 0;
+    for (final RegExpMatch match in _dtextMarkup.allMatches(text)) {
+      if (match.start > last) {
+        spans.add(TextSpan(text: text.substring(last, match.start)));
+      }
+      final int? open = [1, 4, 7].where((e) => match[e] != null).firstOrNull;
+      if (open case final open?) {
+        spans.addAll([
+          TextSpan(text: match[open], style: mark),
+          TextSpan(text: match[open + 1], style: link),
+          TextSpan(text: match[open + 2], style: mark),
+        ]);
+      } else {
+        spans.add(TextSpan(text: match[0], style: mark));
+      }
+      last = match.end;
+    }
+    if (last < text.length) spans.add(TextSpan(text: text.substring(last)));
+    return TextSpan(style: style, children: spans);
+  }
+}
+
+extension DTextFormatting on TextEditingController {
+  void enclose(String start, String end, {bool past = false}) {
+    final TextSelection range = selection.isValid
+        ? selection
+        : TextSelection.collapsed(offset: text.length);
+    final String inner = range.textInside(text);
+    value = TextEditingValue(
+      text: text.replaceRange(range.start, range.end, '$start$inner$end'),
+      selection: TextSelection.collapsed(
+        offset:
+            range.start +
+            start.length +
+            inner.length +
+            (past && inner.isNotEmpty ? end.length : 0),
+      ),
+    );
+  }
+}

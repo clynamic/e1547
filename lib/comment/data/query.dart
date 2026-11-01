@@ -30,7 +30,7 @@ extension CommentQuerying on CommentClient {
             page(page: key, query: query).then(commentCache.savePage),
       );
 
-  Mutation<void, String> useCreate({required int postId}) => Mutation(
+  Mutation<Comment, String> useCreate({required int postId}) => Mutation(
     mutationFn: (content) => create(postId: postId, content: content),
     onSuccess: (data, content) {
       queryCache.invalidateKey(

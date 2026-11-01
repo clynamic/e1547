@@ -56,71 +56,77 @@ class CommentTile extends StatelessWidget {
         builder: (context) => UserLoadingPage(comment.creatorId),
       ),
     );
-    return InkWell(
-      onLongPress: hasActions
-          ? () => showCommentSheet(context, comment: comment)
+    final bool posted = context.watch<PostedComment?>()?.value == comment.id;
+    return Ink(
+      color: posted
+          ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.06)
           : null,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 12,
-          children: [
-            UserSummaryAvatar(
-              userId: comment.creatorId,
-              media: media,
-              radius: commentAvatarSize / 2,
-              borderRadius: BorderRadius.circular(
-                AppStyle.of(context).smallRadius,
+      child: InkWell(
+        onLongPress: hasActions
+            ? () => showCommentSheet(context, comment: comment)
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 12,
+            children: [
+              UserSummaryAvatar(
+                userId: comment.creatorId,
+                media: media,
+                radius: commentAvatarSize / 2,
+                borderRadius: BorderRadius.circular(
+                  AppStyle.of(context).smallRadius,
+                ),
+                onTap: openUser,
               ),
-              onTap: openUser,
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 6,
-                children: [
-                  Row(
-                    spacing: 6,
-                    children: [
-                      Flexible(
-                        child: GestureDetector(
-                          onTap: openUser,
-                          child: Text(
-                            comment.creatorName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 6,
+                  children: [
+                    Row(
+                      spacing: 6,
+                      children: [
+                        Flexible(
+                          child: GestureDetector(
+                            onTap: openUser,
+                            child: Text(
+                              comment.creatorName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      Flexible(
-                        child: Text(
-                          commentMeta(
-                            comment,
-                            username: client.identity.username,
-                            artists: artists,
+                        Flexible(
+                          child: Text(
+                            commentMeta(
+                              comment,
+                              username: client.identity.username,
+                              artists: artists,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 13, color: dim),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 13, color: dim),
                         ),
-                      ),
-                    ],
-                  ),
-                  DefaultTextStyle.merge(
-                    style: const TextStyle(fontSize: 15),
-                    child: DText(comment.body, selectable: false),
-                  ),
-                  CommentWarnings(comment: comment),
-                  if (hasActions) CommentActions(comment: comment),
-                ],
+                      ],
+                    ),
+                    DefaultTextStyle.merge(
+                      style: const TextStyle(fontSize: 15),
+                      child: DText(comment.body, selectable: false),
+                    ),
+                    CommentWarnings(comment: comment),
+                    if (hasActions) CommentActions(comment: comment),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

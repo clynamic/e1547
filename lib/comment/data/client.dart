@@ -28,14 +28,15 @@ class CommentClient {
             (response.data as List).map<Comment>(E621Comment.fromJson).toList(),
       );
 
-  Future<void> create({required int postId, required String content}) =>
-      dio.post(
+  Future<Comment> create({required int postId, required String content}) => dio
+      .post(
         '/comments.json',
         data: FormData.fromMap({
           'comment[body]': content,
           'comment[post_id]': postId,
         }),
-      );
+      )
+      .then((response) => E621Comment.fromJson(response.data));
 
   Future<void> update({
     required int id,
