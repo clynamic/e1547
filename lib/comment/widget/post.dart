@@ -42,82 +42,173 @@ String commentOrderName(CommentOrder order) => switch (order) {
   CommentOrder.newest => 'Newest first',
 };
 
-Future<void> showCommentOrderSheet(
-  BuildContext context,
-  CommentParamsController params,
-) => showModalBottomSheet<void>(
-  context: context,
-  useRootNavigator: true,
-  backgroundColor: AppStyle.of(context).well,
-  shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(
-      top: Radius.circular(AppStyle.of(context).largeRadius),
-    ),
-  ),
-  builder: (sheet) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SheetGrip(padding: EdgeInsets.all(12)),
-          for (final CommentOrder order in const [
-            CommentOrder.oldest,
-            CommentOrder.newest,
-          ])
-            CommentOrderRow(
-              order: order,
-              selected: params.value.order == order,
-              onTap: () {
-                Navigator.of(sheet).pop();
-                params.update((p) => p.copyWith(order: order));
-              },
-            ),
-        ],
-      ),
-    ),
-  ),
-);
+const double commentOrderExtent = 64;
 
-class CommentOrderRow extends StatelessWidget {
-  const CommentOrderRow({
+class CommentOrderPicking extends ValueNotifier<bool> {
+  CommentOrderPicking() : super(false);
+}
+
+class CommentOrderSegments extends StatelessWidget {
+  const CommentOrderSegments({
     super.key,
     required this.order,
-    required this.selected,
-    required this.onTap,
+    required this.onPick,
   });
 
   final CommentOrder order;
-  final bool selected;
-  final VoidCallback onTap;
+  final ValueChanged<CommentOrder> onPick;
 
   @override
   Widget build(BuildContext context) {
-    final Color? color = selected
-        ? Theme.of(context).colorScheme.primary
-        : null;
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 52),
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppStyle.of(context).well,
+          borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
+        ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.all(3),
           child: Row(
-            spacing: 14,
+            spacing: 4,
             children: [
-              Expanded(
-                child: Text(
-                  commentOrderName(order),
-                  style: TextStyle(fontSize: 16, color: color),
+              for (final CommentOrder value in const [
+                CommentOrder.oldest,
+                CommentOrder.newest,
+              ])
+                Expanded(
+                  child: Material(
+                    color: value == order
+                        ? theme.colorScheme.primary.withValues(alpha: 0.16)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(
+                      AppStyle.of(context).smallRadius,
+                    ),
+                    child: InkWell(
+                      onTap: () => onPick(value),
+                      borderRadius: BorderRadius.circular(
+                        AppStyle.of(context).smallRadius,
+                      ),
+                      child: SizedBox(
+                        height: 40,
+                        child: Center(
+                          child: Text(
+                            commentOrderName(value),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: value == order
+                                  ? FontWeight.w500
+                                  : FontWeight.w400,
+                              color: value == order
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurface.withValues(
+                                      alpha: 0.7,
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              if (selected) Icon(Icons.check, size: 22, color: color),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+class SliverCommentOrder extends StatefulWidget {
+  const SliverCommentOrder({
+    super.key,
+    required this.open,
+    required this.order,
+    required this.onPick,
+  });
+
+  final bool open;
+  final CommentOrder order;
+  final ValueChanged<CommentOrder> onPick;
+
+  @override
+  State<SliverCommentOrder> createState() => _SliverCommentOrderState();
+}
+
+class _SliverCommentOrderState extends State<SliverCommentOrder>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController unfold = AnimationController(
+    vsync: this,
+    duration: defaultAnimationDuration,
+    value: widget.open ? 1 : 0,
+  );
+
+  @override
+  void didUpdateWidget(covariant SliverCommentOrder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.open != oldWidget.open) {
+      if (widget.open) {
+        unfold.forward();
+      } else {
+        unfold.reverse();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    unfold.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: unfold,
+    builder: (context, child) => SliverPersistentHeader(
+      pinned: true,
+      delegate: _CommentOrderDelegate(
+        extent:
+            Curves.easeOutCubic.transform(unfold.value) * commentOrderExtent,
+        child: child!,
+      ),
+    ),
+    child: CommentOrderSegments(order: widget.order, onPick: widget.onPick),
+  );
+}
+
+class _CommentOrderDelegate extends SliverPersistentHeaderDelegate {
+  _CommentOrderDelegate({required this.extent, required this.child});
+
+  final double extent;
+  final Widget child;
+
+  @override
+  double get minExtent => extent;
+
+  @override
+  double get maxExtent => extent;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => ColoredBox(
+    color: Theme.of(context).scaffoldBackgroundColor,
+    child: ClipRect(
+      child: OverflowBox(
+        alignment: Alignment.bottomCenter,
+        minHeight: commentOrderExtent,
+        maxHeight: commentOrderExtent,
+        child: child,
+      ),
+    ),
+  );
+
+  @override
+  bool shouldRebuild(covariant _CommentOrderDelegate oldDelegate) =>
+      extent != oldDelegate.extent || child != oldDelegate.child;
 }
 
 class CommentTitleAction extends StatelessWidget {
@@ -177,6 +268,9 @@ class PostCommentsPage extends StatelessWidget {
               ChangeNotifierProvider<PostedComment>(
                 create: (_) => PostedComment(),
               ),
+              ChangeNotifierProvider<CommentOrderPicking>(
+                create: (_) => CommentOrderPicking(),
+              ),
             ],
             builder: (context, _) => QueryBuilder(
               query: client.posts.useGet(id: postId),
@@ -188,70 +282,99 @@ class PostCommentsPage extends StatelessWidget {
                 final CommentParamsController params = context
                     .watch<CommentParamsController>();
                 final CommentOrder order = params.value.order;
+                final CommentOrderPicking picking = context
+                    .watch<CommentOrderPicking>();
                 return Scaffold(
-                  body: CommentPageQueryBuilder(
-                    builder: (context, comments, query) => PostedCommentReveal(
-                      comments: comments.data?.pages.expand((e) => e).toList(),
-                      child: LargeTitleScrollView(
-                        onRefresh: () => refreshComments(
-                          query,
-                          context.read<RefreshNoteController>(),
-                        ),
-                        title: 'Comments',
-                        subtitle: Text(
-                          post == null
-                              ? loadingWords
-                              : commentsWords(post, order: order),
-                        ),
-                        actions: [
-                          CommentTitleAction(
-                            label: commentOrderName(order),
-                            trailing: Icon(
-                              Icons.arrow_drop_down,
-                              size: 20,
-                              color: dimTextColor(context),
-                            ),
-                            onPressed: () =>
-                                showCommentOrderSheet(context, params),
-                          ),
-                          if (client.hasLogin)
-                            CommentTitleAction(
-                              label: 'Write',
-                              onPressed: () => writeComment(
-                                context: context,
-                                postId: postId,
+                  body: GestureDetector(
+                    onTap: picking.value ? () => picking.value = false : null,
+                    child: CommentPageQueryBuilder(
+                      builder: (context, comments, query) =>
+                          PostedCommentReveal(
+                            comments: comments.data?.pages
+                                .expand((e) => e)
+                                .toList(),
+                            child: LargeTitleScrollView(
+                              onRefresh: () => refreshComments(
+                                query,
+                                context.read<RefreshNoteController>(),
                               ),
-                            ),
-                        ],
-                        background: post == null
-                            ? null
-                            : ContentHero(
-                                tag: post.link,
-                                content: FittedContent(
-                                  fit: BoxFit.cover,
-                                  aspectRatio: post.width / post.height,
-                                ),
-                                child: PostImageWidget(
-                                  post: post,
-                                  size: PostImageSize.sample,
-                                  fit: BoxFit.cover,
-                                  showProgress: false,
-                                  withLowRes: false,
-                                ),
+                              title: 'Comments',
+                              subtitle: Text(
+                                post == null
+                                    ? loadingWords
+                                    : commentsWords(post, order: order),
                               ),
-                        slivers: [
-                          SliverPadding(
-                            padding: EdgeInsets.only(
-                              bottom: MediaQuery.paddingOf(context).bottom,
-                            ),
-                            sliver: SliverCommentList(
-                              artists: artists,
-                              media:
-                                  post?.sample ?? post?.preview ?? post?.file,
+                              actions: [
+                                CommentTitleAction(
+                                  label: commentOrderName(order),
+                                  trailing: Icon(
+                                    picking.value
+                                        ? Icons.arrow_drop_up
+                                        : Icons.arrow_drop_down,
+                                    size: 20,
+                                    color: picking.value
+                                        ? Theme.of(context).colorScheme.primary
+                                        : dimTextColor(context),
+                                  ),
+                                  onPressed: () =>
+                                      picking.value = !picking.value,
+                                ),
+                                if (client.hasLogin)
+                                  CommentTitleAction(
+                                    label: 'Write',
+                                    onPressed: () => writeComment(
+                                      context: context,
+                                      postId: postId,
+                                    ),
+                                  ),
+                              ],
+                              background: post == null
+                                  ? null
+                                  : ContentHero(
+                                      tag: post.link,
+                                      content: FittedContent(
+                                        fit: BoxFit.cover,
+                                        aspectRatio: post.aspectRatio,
+                                      ),
+                                      child: PostImageWidget(
+                                        post: post,
+                                        size: PostImageSize.sample,
+                                        fit: BoxFit.cover,
+                                        showProgress: false,
+                                        withLowRes: false,
+                                      ),
+                                    ),
+                              slivers: [
+                                SliverCommentOrder(
+                                  open: picking.value,
+                                  order: order,
+                                  onPick: (value) {
+                                    picking.value = false;
+                                    params.update(
+                                      (p) => p.copyWith(order: value),
+                                    );
+                                  },
+                                ),
+                                SliverDim(
+                                  dimmed: picking.value,
+                                  sliver: SliverPadding(
+                                    padding: EdgeInsets.only(
+                                      bottom: MediaQuery.paddingOf(
+                                        context,
+                                      ).bottom,
+                                    ),
+                                    sliver: SliverCommentList(
+                                      artists: artists,
+                                      media:
+                                          post?.sample ??
+                                          post?.preview ??
+                                          post?.file,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
                     ),
                   ),
                 );

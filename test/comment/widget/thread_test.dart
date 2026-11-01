@@ -234,28 +234,89 @@ void main() {
       await env.settle(tester, animating: true);
     });
 
-    displayTest('the order sheet turns the thread to the newest first', (
-      tester,
-    ) async {
+    (CommentOrder, bool)? segment(WidgetTester tester) {
+      final Finder segments = find.byType(CommentOrderSegments);
+      if (find
+          .descendant(of: segments, matching: find.text('Newest first'))
+          .hitTestable()
+          .evaluate()
+          .isEmpty) {
+        return null;
+      }
+      final CommentOrderSegments row = tester.widget(segments);
+      return (row.order, true);
+    }
+
+    bool dimmed(WidgetTester tester) =>
+        tester.widget<SliverDim>(find.byType(SliverDim)).dimmed;
+
+    displayTest('the order unfolds above the thread and turns it to the '
+        'newest first', (tester) async {
       await seed(tester, count: 3);
       await show(tester);
+      expect(segment(tester), isNull);
 
       await tester.tap(find.text('Oldest first'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
+
+      expect(segment(tester), (CommentOrder.oldest, true));
+      expect(dimmed(tester), isTrue);
+      expect(find.byIcon(Icons.arrow_drop_up), findsOneWidget);
       expect(
-        tester
-            .widgetList<CommentOrderRow>(find.byType(CommentOrderRow))
-            .map((e) => (e.order, e.selected)),
-        [(CommentOrder.oldest, true), (CommentOrder.newest, false)],
+        tester.getTopLeft(find.text('Newest first').hitTestable()).dy,
+        lessThan(tester.getTopLeft(find.text('Comment 1')).dy),
       );
 
-      await tester.tap(find.text('Newest first'));
+      await tester.tap(find.text('Newest first').hitTestable());
       await env.settle(tester, animating: true);
 
       expect(names(tester), ['commenter_3', 'tester', 'commenter_1']);
       expect(find.text('3 · newest first'), findsOneWidget);
-      expect(find.text('Newest first'), findsOneWidget);
+      expect(segment(tester), isNull);
+      expect(dimmed(tester), isFalse);
+      expect(find.byIcon(Icons.arrow_drop_down), findsOneWidget);
+    });
+
+    displayTest('a tap on the dimmed thread folds the order away', (
+      tester,
+    ) async {
+      await seed(tester, count: 3);
+      await show(tester);
+      await tester.tap(find.text('Oldest first'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(segment(tester), isNotNull);
+
+      await tester.tapAt(tester.getCenter(find.text('Comment 2')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(segment(tester), isNull);
+      expect(dimmed(tester), isFalse);
+      expect(names(tester), ['commenter_1', 'tester', 'commenter_3']);
+    });
+
+    displayTest('scrolled, the order unfolds under the collapsed bar', (
+      tester,
+    ) async {
+      await seed(tester, count: 30);
+      await show(tester);
+      final ScrollPosition position = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      position.jumpTo(1500);
+      await tester.pump();
+
+      await tester.tap(find.text('Oldest first'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(
+        tester.getTopLeft(find.byType(CommentOrderSegments)).dy,
+        closeTo(largeTitleBarHeight, 1),
+      );
+      expect(segment(tester), (CommentOrder.oldest, true));
     });
 
     displayTest('pulling the thread down says when nothing is new', (
