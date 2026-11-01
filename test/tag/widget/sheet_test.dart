@@ -91,6 +91,7 @@ void main() {
       WidgetTester tester,
       String tag, {
       PostParamsController? params,
+      ThemeData? theme,
     }) async {
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(
@@ -107,6 +108,7 @@ void main() {
                 ),
               ),
             ),
+            theme: theme,
           ),
         ),
       );
@@ -137,35 +139,78 @@ void main() {
       expect(find.widgetWithText(QueryChip, 'riolu (pokemon)'), findsOneWidget);
     });
 
+    displayTest('the sheet writes in the text style of the app theme', (
+      tester,
+    ) async {
+      seed();
+      final ThemeData theme = ThemeData(brightness: Brightness.dark);
+      await open(tester, 'riolu', theme: theme);
+
+      final TextStyle style = tester
+          .widget<RichText>(
+            find
+                .descendant(
+                  of: find.byType(TagSheetHeader),
+                  matching: find.byType(RichText),
+                )
+                .first,
+          )
+          .text
+          .style!;
+      expect(style.color, theme.textTheme.bodyMedium!.color);
+      expect(style.fontFamily, theme.textTheme.bodyMedium!.fontFamily);
+    });
+
+    double screenHeight(WidgetTester tester) =>
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+
+    Future<void> dragSheet(WidgetTester tester, double share) async {
+      final double height = screenHeight(tester);
+      final TestGesture finger = await tester.startGesture(
+        tester.getCenter(find.byType(TagSheetHeader)),
+      );
+      for (int i = 0; i < 10; i++) {
+        await finger.moveBy(Offset(0, -height * share / 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump(const Duration(milliseconds: 200));
+      await finger.up();
+      await tester.pumpAndSettle();
+    }
+
     displayTest('a sheet let go between its heights settles at the nearer '
         'one', (tester) async {
       seed();
       await open(tester, 'riolu');
-      final double height =
-          tester.view.physicalSize.height / tester.view.devicePixelRatio;
-      double top() => tester.getTopLeft(find.byType(TagSheetHeader)).dy;
+      double top() => tester.getTopLeft(find.byType(SheetGrip)).dy;
       final double half = top();
 
-      Future<void> drag(double share) async {
-        final TestGesture finger = await tester.startGesture(
-          tester.getCenter(find.byType(TagSheetHeader)),
-        );
-        for (int i = 0; i < 10; i++) {
-          await finger.moveBy(Offset(0, -height * share / 10));
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-        await tester.pump(const Duration(milliseconds: 200));
-        await finger.up();
-        for (int i = 0; i < 19; i++) {
-          await tester.pump(const Duration(milliseconds: 16));
-        }
-      }
-
-      await drag(0.1);
+      await dragSheet(tester, 0.1);
       expect(top(), closeTo(half, 1));
 
-      await drag(0.3);
-      expect(top(), closeTo(half - height * (0.92 - 0.5), 1));
+      await dragSheet(tester, 0.4);
+      expect(top(), closeTo(0, 1));
+    });
+
+    displayTest('a sheet dragged up stops under the status bar and its list '
+        'ends at the bottom of the screen', (tester) async {
+      final FakeViewPadding statusBar = FakeViewPadding(
+        top: 24 * tester.view.devicePixelRatio,
+      );
+      tester.view.padding = statusBar;
+      tester.view.viewPadding = statusBar;
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
+      seed();
+      await open(tester, 'riolu');
+
+      await dragSheet(tester, 0.6);
+
+      expect(tester.getTopLeft(find.byType(SheetGrip)).dy, closeTo(24, 1));
+      expect(
+        tester.getBottomLeft(find.byType(ListView)).dy,
+        closeTo(screenHeight(tester), 1),
+      );
     });
 
     displayTest('the thumbnails in a wiki arrive in one request', (

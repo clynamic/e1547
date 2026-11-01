@@ -10,6 +10,7 @@ import 'package:e1547/traits/traits.dart';
 import 'package:e1547/wiki/wiki.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:smooth_sheets/smooth_sheets.dart';
 
 enum TagStatus {
   blacklisted(Icons.block),
@@ -65,35 +66,43 @@ Future<void> showTagSheet(BuildContext context, {required String tag}) {
   final PostParamsController? params = context.read<PostParamsController?>();
   final PostFilter? filter = context.read<PostFilter?>();
   final NavigatorState page = Navigator.of(context);
-  return showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    backgroundColor: AppStyle.of(context).well,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(AppStyle.of(context).largeRadius),
+  return Navigator.of(context, rootNavigator: true).push(
+    ModalSheetRoute<void>(
+      swipeDismissible: true,
+      viewportBuilder: (context, child) => SheetViewport(
+        padding: EdgeInsets.only(top: MediaQuery.viewPaddingOf(context).top),
+        child: child,
       ),
-    ),
-    builder: (sheet) => DraggableScrollableSheet(
-      expand: false,
-      maxChildSize: 0.92,
-      snap: true,
-      snapSizes: const [0.5],
-      snapAnimationDuration: standardDuration,
-      builder: (context, scroll) => TagSheet(
-        tag: tag,
-        scroll: scroll,
-        params: params,
-        filter: filter,
-        onOpen: (tags) {
-          Navigator.of(sheet).pop();
-          page.push(
-            MaterialPageRoute(
-              builder: (context) => PostsPage(params: PostParams(tags: tags)),
+      builder: (sheet) => Sheet(
+        initialOffset: const SheetOffset.proportionalToViewport(0.5),
+        snapGrid: const SheetSnapGrid(
+          snaps: [SheetOffset.proportionalToViewport(0.5), SheetOffset(1)],
+        ),
+        scrollConfiguration: const SheetScrollConfiguration(),
+        decoration: SheetDecorationBuilder(
+          size: SheetSize.fit,
+          builder: (context, child) => Material(
+            color: AppStyle.of(context).well,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppStyle.of(context).largeRadius),
             ),
-          );
-        },
+            clipBehavior: Clip.antiAlias,
+            child: child,
+          ),
+        ),
+        child: TagSheet(
+          tag: tag,
+          params: params,
+          filter: filter,
+          onOpen: (tags) {
+            Navigator.of(sheet).pop();
+            page.push(
+              MaterialPageRoute(
+                builder: (context) => PostsPage(params: PostParams(tags: tags)),
+              ),
+            );
+          },
+        ),
       ),
     ),
   );
@@ -104,13 +113,11 @@ class TagSheet extends StatelessWidget {
     super.key,
     required this.tag,
     required this.onOpen,
-    this.scroll,
     this.params,
     this.filter,
   });
 
   final String tag;
-  final ScrollController? scroll;
   final PostParamsController? params;
   final PostFilter? filter;
   final ValueSetter<String> onOpen;
@@ -121,7 +128,6 @@ class TagSheet extends StatelessWidget {
     builder: (context, previews) {
       final TagPreview? preview = previews.of(tag);
       return ListView(
-        controller: scroll,
         padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         children: [
           const SheetGrip(padding: EdgeInsets.fromLTRB(0, 10, 0, 6)),
