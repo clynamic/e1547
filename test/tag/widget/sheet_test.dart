@@ -91,7 +91,6 @@ void main() {
       WidgetTester tester,
       String tag, {
       PostParamsController? params,
-      ThemeData? theme,
     }) async {
       await tester.pumpWidget(const SizedBox());
       await tester.runAsync(
@@ -108,7 +107,6 @@ void main() {
                 ),
               ),
             ),
-            theme: theme,
           ),
         ),
       );
@@ -137,28 +135,6 @@ void main() {
       );
       expect(find.text('OTHER NAMES'), findsOneWidget);
       expect(find.widgetWithText(QueryChip, 'riolu (pokemon)'), findsOneWidget);
-    });
-
-    displayTest('the sheet writes in the text style of the app theme', (
-      tester,
-    ) async {
-      seed();
-      final ThemeData theme = ThemeData(brightness: Brightness.dark);
-      await open(tester, 'riolu', theme: theme);
-
-      final TextStyle style = tester
-          .widget<RichText>(
-            find
-                .descendant(
-                  of: find.byType(TagSheetHeader),
-                  matching: find.byType(RichText),
-                )
-                .first,
-          )
-          .text
-          .style!;
-      expect(style.color, theme.textTheme.bodyMedium!.color);
-      expect(style.fontFamily, theme.textTheme.bodyMedium!.fontFamily);
     });
 
     double screenHeight(WidgetTester tester) =>

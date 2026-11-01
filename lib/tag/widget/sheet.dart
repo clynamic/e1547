@@ -66,44 +66,24 @@ Future<void> showTagSheet(BuildContext context, {required String tag}) {
   final PostParamsController? params = context.read<PostParamsController?>();
   final PostFilter? filter = context.read<PostFilter?>();
   final NavigatorState page = Navigator.of(context);
-  return Navigator.of(context, rootNavigator: true).push(
-    ModalSheetRoute<void>(
-      swipeDismissible: true,
-      viewportBuilder: (context, child) => SheetViewport(
-        padding: EdgeInsets.only(top: MediaQuery.viewPaddingOf(context).top),
-        child: child,
-      ),
-      builder: (sheet) => Sheet(
-        initialOffset: const SheetOffset.proportionalToViewport(0.5),
-        snapGrid: const SheetSnapGrid(
-          snaps: [SheetOffset.proportionalToViewport(0.5), SheetOffset(1)],
-        ),
-        scrollConfiguration: const SheetScrollConfiguration(),
-        decoration: SheetDecorationBuilder(
-          size: SheetSize.fit,
-          builder: (context, child) => Material(
-            color: AppStyle.of(context).well,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(AppStyle.of(context).largeRadius),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: child,
+  return showAppSheet<void>(
+    context,
+    initialOffset: const SheetOffset.proportionalToViewport(0.5),
+    snapGrid: const SheetSnapGrid(
+      snaps: [SheetOffset.proportionalToViewport(0.5), SheetOffset(1)],
+    ),
+    builder: (sheet) => TagSheet(
+      tag: tag,
+      params: params,
+      filter: filter,
+      onOpen: (tags) {
+        Navigator.of(sheet).pop();
+        page.push(
+          MaterialPageRoute(
+            builder: (context) => PostsPage(params: PostParams(tags: tags)),
           ),
-        ),
-        child: TagSheet(
-          tag: tag,
-          params: params,
-          filter: filter,
-          onOpen: (tags) {
-            Navigator.of(sheet).pop();
-            page.push(
-              MaterialPageRoute(
-                builder: (context) => PostsPage(params: PostParams(tags: tags)),
-              ),
-            );
-          },
-        ),
-      ),
+        );
+      },
     ),
   );
 }

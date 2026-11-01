@@ -253,16 +253,8 @@ class CommentWarnings extends StatelessWidget {
 Future<void> showCommentSheet(
   BuildContext context, {
   required Comment comment,
-}) => showModalBottomSheet<void>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  backgroundColor: AppStyle.of(context).well,
-  shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(
-      top: Radius.circular(AppStyle.of(context).largeRadius),
-    ),
-  ),
+}) => showAppSheet<void>(
+  context,
   builder: (sheet) => CommentSheet(comment: comment, parent: context),
 );
 

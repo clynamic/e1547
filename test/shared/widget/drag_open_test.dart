@@ -10,9 +10,9 @@ void main() {
           alignment: Alignment.bottomCenter,
           child: Builder(
             builder: (context) => DragToOpen(
-              open: (transition) => showModalBottomSheet<void>(
-                context: context,
-                transitionAnimationController: transition,
+              open: (transition) => showAppSheet<void>(
+                context,
+                transition: transition,
                 builder: (context) =>
                     const SizedBox(height: 300, child: Text('sheet')),
               ),
@@ -44,7 +44,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('sheet'), findsNothing);
-    expect(find.byType(BottomSheet), findsNothing);
+    expect(Navigator.of(tester.element(find.text('dock'))).canPop(), isFalse);
   });
 
   testWidgets('the dock lifts while it is dragged up', (tester) async {

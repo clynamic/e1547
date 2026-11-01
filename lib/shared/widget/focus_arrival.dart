@@ -9,14 +9,16 @@ mixin FocusOnArrival<T extends StatefulWidget> on State<T> {
     if (mounted) arrivalFocus.requestFocus();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_arrived) return;
-    _arrived = true;
-    final Animation<double>? animation = ModalRoute.of(context)?.animation;
+  void _await() {
+    if (!mounted) return;
+    final ModalRoute<Object?>? route = ModalRoute.of(context);
+    if (route?.offstage ?? false) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _await());
+      return;
+    }
+    final Animation<double>? animation = route?.animation;
     if (animation == null || animation.isCompleted) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _focus());
+      _focus();
       return;
     }
     void arrive(AnimationStatus status) {
@@ -26,5 +28,13 @@ mixin FocusOnArrival<T extends StatefulWidget> on State<T> {
     }
 
     animation.addStatusListener(arrive);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_arrived) return;
+    _arrived = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _await());
   }
 }

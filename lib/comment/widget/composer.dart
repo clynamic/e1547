@@ -561,15 +561,8 @@ class CommentComposerTools extends StatelessWidget {
 }
 
 Future<bool> confirmThrowAwayComment(BuildContext context) async =>
-    await showModalBottomSheet<bool>(
-      context: context,
-      useRootNavigator: true,
-      backgroundColor: AppStyle.of(context).well,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppStyle.of(context).largeRadius),
-        ),
-      ),
+    await showAppSheet<bool>(
+      context,
       builder: (context) => const ThrowAwayCommentSheet(),
     ) ??
     false;

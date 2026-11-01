@@ -1,36 +1,52 @@
 import 'dart:math';
 
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 import 'package:smooth_sheets/smooth_sheets.dart';
+
+const double floatingSheetMargin = 12;
 
 Future<T?> showAppSheet<T>(
   BuildContext context, {
   required WidgetBuilder builder,
   Color? color,
+  bool floating = false,
   SheetOffset initialOffset = const SheetOffset(1),
   SheetSnapGrid snapGrid = const SheetSnapGrid.single(snap: SheetOffset(1)),
+  AnimationController? transition,
 }) => AppSheet<T>(
   builder: builder,
   color: color,
+  floating: floating,
   initialOffset: initialOffset,
   snapGrid: snapGrid,
-).show(context);
+).show(context, transition: transition);
 
 class AppSheet<T> {
   const AppSheet({
     required this.builder,
     this.color,
+    this.floating = false,
     this.initialOffset = const SheetOffset(1),
     this.snapGrid = const SheetSnapGrid.single(snap: SheetOffset(1)),
   });
 
   final WidgetBuilder builder;
   final Color? color;
+  final bool floating;
   final SheetOffset initialOffset;
   final SheetSnapGrid snapGrid;
 
   EdgeInsets padding(MediaQueryData media) {
     final double side = max(0, (media.size.width - 600) / 2);
+    if (floating) {
+      return EdgeInsets.fromLTRB(
+        max(floatingSheetMargin, side),
+        media.viewPadding.top,
+        max(floatingSheetMargin, side),
+        16 + media.viewPadding.bottom + media.viewInsets.bottom,
+      );
+    }
     return EdgeInsets.only(
       left: side,
       top: media.viewPadding.top,
@@ -39,12 +55,21 @@ class AppSheet<T> {
     );
   }
 
-  Widget decorate(BuildContext context, Widget child) => Material(
-    color: color ?? Theme.of(context).canvasColor,
-    borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-    clipBehavior: Clip.antiAlias,
-    child: child,
-  );
+  Widget decorate(BuildContext context, Widget child) => floating
+      ? Material(
+          color: color ?? Theme.of(context).cardColor,
+          elevation: 8,
+          shadowColor: Colors.black,
+          borderRadius: BorderRadius.circular(AppStyle.of(context).largeRadius),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        )
+      : Material(
+          color: color ?? Theme.of(context).canvasColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+          clipBehavior: Clip.antiAlias,
+          child: child,
+        );
 
   ModalSheetTransitionRoute<T> route(
     BuildContext context, {

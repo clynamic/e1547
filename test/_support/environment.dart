@@ -159,11 +159,7 @@ class TestEnvironment {
         Scaffold(
           body: Builder(
             builder: (context) => TextButton(
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                builder: sheet,
-              ),
+              onPressed: () => showAppSheet<void>(context, builder: sheet),
               child: const Text('open'),
             ),
           ),

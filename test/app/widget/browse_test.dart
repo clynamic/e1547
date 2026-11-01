@@ -426,11 +426,14 @@ void main() {
       await tester.tap(find.text('Pin a saved search'));
       await env.settle(tester, animating: true);
 
-      await tester.timedDrag(
-        find.byType(BrowsePinRow).first,
-        const Offset(0, 400),
-        const Duration(milliseconds: 600),
+      final TestGesture finger = await tester.startGesture(
+        tester.getCenter(find.byType(BrowsePinRow).first),
       );
+      for (int i = 0; i < 40; i++) {
+        await finger.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await finger.up();
       await tester.pumpAndSettle();
 
       expect(find.byType(BrowsePinsSheet), findsNothing);

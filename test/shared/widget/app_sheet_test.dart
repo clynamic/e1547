@@ -9,6 +9,7 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     WidgetBuilder? builder,
+    bool floating = false,
     ThemeData? theme,
   }) async {
     await tester.pumpWidget(
@@ -18,6 +19,7 @@ void main() {
           builder: (context) => TextButton(
             onPressed: () => showAppSheet<void>(
               context,
+              floating: floating,
               builder:
                   builder ??
                   (context) => SizedBox(
@@ -218,6 +220,28 @@ void main() {
     await dragDown(tester, 'typing', 250);
 
     expect(find.text('typing'), findsNothing);
+  });
+
+  testWidgets('a floating sheet keeps a margin to the sides and the bottom', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await open(
+      tester,
+      floating: true,
+      builder: (context) => const SizedBox(height: 100, child: Text('afloat')),
+    );
+    final Rect sheet = tester.getRect(
+      find
+          .ancestor(of: find.text('afloat'), matching: find.byType(Material))
+          .first,
+    );
+
+    expect(sheet.left, floatingSheetMargin);
+    expect(sheet.right, 390 - floatingSheetMargin);
+    expect(sheet.bottom, screenHeight(tester) - 16);
   });
 
   testWidgets('the sheet uses the text style of the app theme', (tester) async {

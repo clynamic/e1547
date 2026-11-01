@@ -243,12 +243,9 @@ Future<void> showFloatingSearchSheet(
   BuildContext context, {
   required WidgetBuilder builder,
   AnimationController? transition,
-}) => showModalBottomSheet<void>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  backgroundColor: Colors.transparent,
-  elevation: 0,
-  transitionAnimationController: transition,
-  builder: (sheetContext) => FloatingSheet(child: builder(sheetContext)),
+}) => showAppSheet<void>(
+  context,
+  floating: true,
+  transition: transition,
+  builder: builder,
 );

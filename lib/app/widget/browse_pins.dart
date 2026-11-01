@@ -21,19 +21,11 @@ bool followMatches(Follow follow, String filter) {
   ].any((e) => e.toLowerCase().contains(needle));
 }
 
-Future<void> showBrowsePinsSheet(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppStyle.of(context).largeRadius),
-        ),
-      ),
-      builder: (context) => const BrowsePinsSheet(),
-    );
+Future<void> showBrowsePinsSheet(BuildContext context) => showAppSheet<void>(
+  context,
+  color: Theme.of(context).scaffoldBackgroundColor,
+  builder: (context) => const BrowsePinsSheet(),
+);
 
 class BrowsePinsSheet extends StatefulWidget {
   const BrowsePinsSheet({super.key});
@@ -49,77 +41,72 @@ class _BrowsePinsSheetState extends State<BrowsePinsSheet> {
   Widget build(BuildContext context) {
     final Client client = context.watch<Client>();
     final MediaQueryData media = MediaQuery.of(context);
-    return Padding(
-      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
-      child: SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: media.size.height * 0.8),
-          child: QueryBuilder(
-            query: client.follows.useAll(),
-            builder: (context, state) {
-              final List<Follow> searches = savedSearchesOf(
-                state.data ?? const [],
-              );
-              final List<Follow> shown = searches
-                  .where((e) => followMatches(e, filter))
-                  .toList();
-              return QueryBuilder(
-                query: client.follows.usePins(),
-                builder: (context, pins) => Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SheetGrip(padding: EdgeInsets.all(12)),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                      child: Text(
-                        'SHOWN IN BROWSE',
-                        style: capsLabelStyle(context),
-                      ),
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: media.size.height * 0.8),
+        child: QueryBuilder(
+          query: client.follows.useAll(),
+          builder: (context, state) {
+            final List<Follow> searches = savedSearchesOf(
+              state.data ?? const [],
+            );
+            final List<Follow> shown = searches
+                .where((e) => followMatches(e, filter))
+                .toList();
+            return QueryBuilder(
+              query: client.follows.usePins(),
+              builder: (context, pins) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SheetGrip(padding: EdgeInsets.all(12)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: Text(
+                      'SHOWN IN BROWSE',
+                      style: capsLabelStyle(context),
                     ),
-                    Flexible(
-                      child: SheetScroll(
-                        child: ListView(
-                          primary: false,
-                          shrinkWrap: true,
-                          padding: EdgeInsets.zero,
-                          children: [
-                            for (final Follow follow in shown)
-                              BrowsePinRow(
-                                follow: follow,
-                                pinned: pins.data?.contains(follow.id) ?? false,
-                                onChanged: (value) =>
-                                    client.follows.pin(follow.id, value),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                      child: TextField(
-                        onChanged: (value) => setState(() => filter = value),
-                        style: const TextStyle(fontSize: 15),
-                        decoration: InputDecoration(
-                          hintText:
-                              'Filter ${countWords(searches.length, 'saved search', 'saved searches')}',
-                          prefixIcon: const Icon(Icons.search, size: 20),
-                          filled: true,
-                          isDense: true,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppStyle.of(context).largeRadius,
-                            ),
-                            borderSide: BorderSide.none,
+                  ),
+                  Flexible(
+                    child: ListView(
+                      primary: true,
+                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      children: [
+                        for (final Follow follow in shown)
+                          BrowsePinRow(
+                            follow: follow,
+                            pinned: pins.data?.contains(follow.id) ?? false,
+                            onChanged: (value) =>
+                                client.follows.pin(follow.id, value),
                           ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                    child: TextField(
+                      onChanged: (value) => setState(() => filter = value),
+                      style: const TextStyle(fontSize: 15),
+                      decoration: InputDecoration(
+                        hintText:
+                            'Filter ${countWords(searches.length, 'saved search', 'saved searches')}',
+                        prefixIcon: const Icon(Icons.search, size: 20),
+                        filled: true,
+                        isDense: true,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(
+                            AppStyle.of(context).largeRadius,
+                          ),
+                          borderSide: BorderSide.none,
                         ),
                       ),
                     ),
-                  ],
-                ),
-              );
-            },
-          ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );

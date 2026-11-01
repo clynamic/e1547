@@ -154,16 +154,9 @@ class SavedSearchName extends StatelessWidget {
 }
 
 Future<void> showSavedSearchSheet(BuildContext context, Follow follow) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppStyle.of(context).largeRadius),
-        ),
-      ),
+    showAppSheet<void>(
+      context,
+      color: Theme.of(context).scaffoldBackgroundColor,
       builder: (context) => SavedSearchSheet(id: follow.id),
     );
 

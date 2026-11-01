@@ -5,18 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_sub/flutter_sub.dart';
 
 Future<void> showAccountsSheet(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: AppStyle.of(context).well,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppStyle.of(context).largeRadius),
-        ),
-      ),
-      builder: (context) => const AccountsSheet(),
-    );
+    showAppSheet<void>(context, builder: (context) => const AccountsSheet());
 
 class SwitchAccountButton extends StatelessWidget {
   const SwitchAccountButton({super.key, this.always = true});
@@ -113,15 +102,8 @@ class AccountRow extends StatelessWidget {
       context.read<IdentityClient>().activate(identity.id);
       Navigator.of(context).maybePop();
     },
-    onLongPress: () => showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      backgroundColor: AppStyle.of(context).well,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppStyle.of(context).largeRadius),
-        ),
-      ),
+    onLongPress: () => showAppSheet<void>(
+      context,
       builder: (sheet) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,

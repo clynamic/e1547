@@ -5,22 +5,15 @@ import 'package:flutter/material.dart';
 
 Future<void> showHiddenPostsSheet(BuildContext context, PostFilter filter) {
   final NavigatorState page = Navigator.of(context);
-  return showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    backgroundColor: Theme.of(context).canvasColor,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(AppStyle.of(context).largeRadius),
-      ),
-    ),
+  return showAppSheet<void>(
+    context,
+    color: Theme.of(context).canvasColor,
     builder: (context) => HiddenPostsSheet(
       filter: filter,
       onEditBlacklist: () {
         Navigator.of(
           context,
-        ).popUntil((route) => route is! ModalBottomSheetRoute);
+        ).popUntil((route) => route is! ModalSheetTransitionRoute);
         page.push(
           MaterialPageRoute(builder: (context) => const DenyListPage()),
         );
@@ -85,23 +78,21 @@ class HiddenPostsSheet extends StatelessWidget {
                 Flexible(
                   child: Opacity(
                     opacity: filter.denying ? 1 : 0.4,
-                    child: SheetScroll(
-                      child: ListView(
-                        primary: false,
-                        shrinkWrap: true,
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        children: [
-                          for (final String entry in entries)
-                            HiddenPostsLine(
-                              entry: entry,
-                              count: matches[entry]!,
-                              hiding:
-                                  filter.denying &&
-                                  !filter.allowedEntries.contains(entry),
-                              onChanged: (_) => filter.toggle(entry),
-                            ),
-                        ],
-                      ),
+                    child: ListView(
+                      primary: true,
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      children: [
+                        for (final String entry in entries)
+                          HiddenPostsLine(
+                            entry: entry,
+                            count: matches[entry]!,
+                            hiding:
+                                filter.denying &&
+                                !filter.allowedEntries.contains(entry),
+                            onChanged: (_) => filter.toggle(entry),
+                          ),
+                      ],
                     ),
                   ),
                 ),
