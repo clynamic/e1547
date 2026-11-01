@@ -51,6 +51,9 @@ extension FollowQuerying on FollowClient {
     queryFn: () => all(query: query),
   );
 
+  Query<List<int>> usePins() =>
+      Query(cache: queryCache, key: [...queryKey, 'pins'], queryFn: pins);
+
   Query<Map<FollowType, List<String>>> useTimelineTags() => Query(
     cache: queryCache,
     key: [...queryKey, 'timeline_tags'],

@@ -13,42 +13,82 @@ class BrowsePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Settings settings = context.watch<Settings>();
-    return ListenableBuilder(
-      listenable: Listenable.merge([
-        settings.browseFeed,
-        settings.popularScale,
-      ]),
-      builder: (context, child) {
-        final BrowseFeed feed = settings.browseFeed.value;
-        final PopularScale scale = settings.popularScale.value;
-        return PickerScaffold(
-          header: (picking, onToggle) => BrowseHeader(
-            feed: feed,
-            scale: scale,
-            picking: picking,
-            onToggle: onToggle,
-          ),
-          picker: (picking, onPicked) => BrowseFeedPicker(
-            feed: feed,
-            scale: scale,
-            picking: picking,
-            onPick: (value, scale) {
-              settings.browseFeed.value = value;
-              settings.popularScale.value = scale;
-              onPicked();
-            },
-          ),
-          body: (top, picking) => switch (feed) {
-            BrowseFeed.timeline => BrowseTimeline(top: top, dimmed: picking),
-            _ => BrowsePosts(
-              key: ValueKey(browseFeedTags(feed, scale)),
-              tags: browseFeedTags(feed, scale),
-              top: top,
-              dimmed: picking,
-            ),
+    final Client client = context.watch<Client>();
+    return QueryBuilder(
+      query: client.follows.useAll(),
+      builder: (context, state) => QueryBuilder(
+        query: client.follows.usePins(),
+        builder: (context, pinState) => ListenableBuilder(
+          listenable: Listenable.merge([
+            settings.browseFeed,
+            settings.popularScale,
+            settings.browsePinned,
+          ]),
+          builder: (context, child) {
+            final BrowseFeed feed = settings.browseFeed.value;
+            final PopularScale scale = settings.popularScale.value;
+            final List<Follow>? follows = pinState.data == null
+                ? null
+                : state.data;
+            final List<Follow> pins = browsePinsOf(
+              follows ?? const [],
+              pinState.data ?? const [],
+            );
+            final int? pinned = settings.browsePinned.value;
+            final Follow? open = pins.where((e) => e.id == pinned).firstOrNull;
+            final bool waiting = follows == null && pinned != null;
+            return PickerScaffold(
+              header: (picking, onToggle) => BrowseHeader(
+                feed: feed,
+                scale: scale,
+                open: open,
+                waiting: waiting,
+                picking: picking,
+                onToggle: onToggle,
+              ),
+              picker: (picking, onPicked) => BrowseFeedPicker(
+                feed: open == null ? feed : null,
+                scale: scale,
+                pins: pins,
+                open: open,
+                searches: savedSearchesOf(follows ?? const []).isNotEmpty,
+                picking: picking,
+                onPick: (value, scale) {
+                  settings.browseFeed.value = value;
+                  settings.popularScale.value = scale;
+                  settings.browsePinned.value = null;
+                  onPicked();
+                },
+                onPickPin: (follow) {
+                  settings.browsePinned.value = follow.id;
+                  onPicked();
+                },
+              ),
+              body: (top, picking) => switch (open) {
+                final open? => BrowsePosts(
+                  key: ValueKey('pin ${open.id} ${open.tags}'),
+                  tags: open.tags,
+                  top: top,
+                  dimmed: picking,
+                ),
+                _ when waiting => CustomScrollView(slivers: top(null)),
+                _ => switch (feed) {
+                  BrowseFeed.timeline => BrowseTimeline(
+                    top: top,
+                    dimmed: picking,
+                  ),
+                  _ => BrowsePosts(
+                    key: ValueKey(browseFeedTags(feed, scale)),
+                    tags: browseFeedTags(feed, scale),
+                    top: top,
+                    dimmed: picking,
+                  ),
+                },
+              },
+            );
           },
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -89,17 +129,27 @@ class BrowseHeader extends StatelessWidget {
     required this.scale,
     required this.picking,
     required this.onToggle,
+    this.open,
+    this.waiting = false,
   });
 
   final BrowseFeed feed;
   final PopularScale scale;
+  final Follow? open;
+  final bool waiting;
   final bool picking;
   final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) => PickerHeader(
-    label: feed.label,
-    subtitle: feed == BrowseFeed.popular ? scale.period : null,
+    label: switch (open) {
+      final open? => followName(open),
+      _ when waiting => loadingWords,
+      _ => feed.label,
+    },
+    subtitle: open == null && !waiting && feed == BrowseFeed.popular
+        ? scale.period
+        : null,
     picking: picking,
     onToggle: onToggle,
     leading: Padding(
@@ -119,12 +169,20 @@ class BrowseFeedPicker extends StatelessWidget {
     required this.scale,
     required this.picking,
     required this.onPick,
+    this.pins = const [],
+    this.open,
+    this.searches = false,
+    this.onPickPin,
   });
 
-  final BrowseFeed feed;
+  final BrowseFeed? feed;
   final PopularScale scale;
+  final List<Follow> pins;
+  final Follow? open;
+  final bool searches;
   final bool picking;
   final void Function(BrowseFeed feed, PopularScale scale) onPick;
+  final ValueChanged<Follow>? onPickPin;
 
   @override
   Widget build(BuildContext context) => PickerList(
@@ -137,6 +195,29 @@ class BrowseFeedPicker extends StatelessWidget {
           selected: value == feed,
           onPick: onPick,
         ),
+      if (pins.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'PINNED SAVED SEARCHES',
+              style: capsLabelStyle(context),
+            ),
+          ),
+        ),
+      for (final Follow follow in pins)
+        PickerCard(
+          title: followName(follow),
+          icon: Icons.push_pin,
+          subtitle: follow.title == null
+              ? const SizedBox.shrink()
+              : Text(follow.tags),
+          selected: follow.id == open?.id,
+          onTap: () => onPickPin?.call(follow),
+        ),
+      if (searches)
+        PinSavedSearchButton(onTap: () => showBrowsePinsSheet(context)),
     ],
   );
 }

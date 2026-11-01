@@ -43,6 +43,10 @@ class Settings extends NotifiedSettings {
     initialValue: PopularScale.week,
     values: PopularScale.values,
   );
+  late final ValueNotifier<int?> browsePinned = createSetting<int?>(
+    key: 'browsePinned',
+    initialValue: null,
+  );
 
   late final ValueNotifier<SearchKind> searchKind = createEnumSetting(
     key: 'searchKind',

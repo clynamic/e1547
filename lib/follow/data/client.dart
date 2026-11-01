@@ -132,6 +132,13 @@ class FollowClient {
 
   Future<int> count() => repository.length(identity: identity.id);
 
+  Future<List<int>> pins() => repository.pins(identity.id);
+
+  Future<void> pin(int id, bool pinned) async {
+    await repository.pin(id, identity.id, pinned);
+    _invalidateAll();
+  }
+
   void _invalidateAll() {
     dio.queryCache?.invalidateKey(queryKey);
   }

@@ -439,12 +439,14 @@ typedef $$FollowsIdentitiesTableTableCreateCompanionBuilder =
     i2.FollowIdentityCompanion Function({
       required int identity,
       required int follow,
+      i0.Value<int?> pin,
       i0.Value<int> rowid,
     });
 typedef $$FollowsIdentitiesTableTableUpdateCompanionBuilder =
     i2.FollowIdentityCompanion Function({
       i0.Value<int> identity,
       i0.Value<int> follow,
+      i0.Value<int?> pin,
       i0.Value<int> rowid,
     });
 
@@ -539,6 +541,11 @@ class $$FollowsIdentitiesTableTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  i0.ColumnFilters<int> get pin => $composableBuilder(
+    column: $table.pin,
+    builder: (column) => i0.ColumnFilters(column),
+  );
+
   i4.$$IdentitiesTableTableFilterComposer get identity {
     final i4.$$IdentitiesTableTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -603,6 +610,11 @@ class $$FollowsIdentitiesTableTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  i0.ColumnOrderings<int> get pin => $composableBuilder(
+    column: $table.pin,
+    builder: (column) => i0.ColumnOrderings(column),
+  );
+
   i4.$$IdentitiesTableTableOrderingComposer get identity {
     final i4.$$IdentitiesTableTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -667,6 +679,9 @@ class $$FollowsIdentitiesTableTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  i0.GeneratedColumn<int> get pin =>
+      $composableBuilder(column: $table.pin, builder: (column) => column);
+
   i4.$$IdentitiesTableTableAnnotationComposer get identity {
     final i4.$$IdentitiesTableTableAnnotationComposer composer =
         $composerBuilder(
@@ -764,20 +779,24 @@ class $$FollowsIdentitiesTableTableTableManager
               ({
                 i0.Value<int> identity = const i0.Value.absent(),
                 i0.Value<int> follow = const i0.Value.absent(),
+                i0.Value<int?> pin = const i0.Value.absent(),
                 i0.Value<int> rowid = const i0.Value.absent(),
               }) => i2.FollowIdentityCompanion(
                 identity: identity,
                 follow: follow,
+                pin: pin,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required int identity,
                 required int follow,
+                i0.Value<int?> pin = const i0.Value.absent(),
                 i0.Value<int> rowid = const i0.Value.absent(),
               }) => i2.FollowIdentityCompanion.insert(
                 identity: identity,
                 follow: follow,
+                pin: pin,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -1323,8 +1342,17 @@ class $FollowsIdentitiesTableTable extends i6.FollowsIdentitiesTable
       'REFERENCES follows_table (id) ON UPDATE CASCADE ON DELETE CASCADE',
     ),
   );
+  static const i0.VerificationMeta _pinMeta = const i0.VerificationMeta('pin');
   @override
-  List<i0.GeneratedColumn> get $columns => [identity, follow];
+  late final i0.GeneratedColumn<int> pin = i0.GeneratedColumn<int>(
+    'pin',
+    aliasedName,
+    true,
+    type: i0.DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<i0.GeneratedColumn> get $columns => [identity, follow, pin];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1353,6 +1381,12 @@ class $FollowsIdentitiesTableTable extends i6.FollowsIdentitiesTable
     } else if (isInserting) {
       context.missing(_followMeta);
     }
+    if (data.containsKey('pin')) {
+      context.handle(
+        _pinMeta,
+        pin.isAcceptableOrUnknown(data['pin']!, _pinMeta),
+      );
+    }
     return context;
   }
 
@@ -1370,6 +1404,10 @@ class $FollowsIdentitiesTableTable extends i6.FollowsIdentitiesTable
         i0.DriftSqlType.int,
         data['${effectivePrefix}follow'],
       )!,
+      pin: attachedDatabase.typeMapping.read(
+        i0.DriftSqlType.int,
+        data['${effectivePrefix}pin'],
+      ),
     );
   }
 
@@ -1383,12 +1421,20 @@ class FollowIdentity extends i0.DataClass
     implements i0.Insertable<i2.FollowIdentity> {
   final int identity;
   final int follow;
-  const FollowIdentity({required this.identity, required this.follow});
+  final int? pin;
+  const FollowIdentity({
+    required this.identity,
+    required this.follow,
+    this.pin,
+  });
   @override
   Map<String, i0.Expression> toColumns(bool nullToAbsent) {
     final map = <String, i0.Expression>{};
     map['identity'] = i0.Variable<int>(identity);
     map['follow'] = i0.Variable<int>(follow);
+    if (!nullToAbsent || pin != null) {
+      map['pin'] = i0.Variable<int>(pin);
+    }
     return map;
   }
 
@@ -1396,6 +1442,9 @@ class FollowIdentity extends i0.DataClass
     return i2.FollowIdentityCompanion(
       identity: i0.Value(identity),
       follow: i0.Value(follow),
+      pin: pin == null && nullToAbsent
+          ? const i0.Value.absent()
+          : i0.Value(pin),
     );
   }
 
@@ -1407,6 +1456,7 @@ class FollowIdentity extends i0.DataClass
     return FollowIdentity(
       identity: serializer.fromJson<int>(json['identity']),
       follow: serializer.fromJson<int>(json['follow']),
+      pin: serializer.fromJson<int?>(json['pin']),
     );
   }
   @override
@@ -1415,17 +1465,24 @@ class FollowIdentity extends i0.DataClass
     return <String, dynamic>{
       'identity': serializer.toJson<int>(identity),
       'follow': serializer.toJson<int>(follow),
+      'pin': serializer.toJson<int?>(pin),
     };
   }
 
-  i2.FollowIdentity copyWith({int? identity, int? follow}) => i2.FollowIdentity(
+  i2.FollowIdentity copyWith({
+    int? identity,
+    int? follow,
+    i0.Value<int?> pin = const i0.Value.absent(),
+  }) => i2.FollowIdentity(
     identity: identity ?? this.identity,
     follow: follow ?? this.follow,
+    pin: pin.present ? pin.value : this.pin,
   );
   FollowIdentity copyWithCompanion(i2.FollowIdentityCompanion data) {
     return FollowIdentity(
       identity: data.identity.present ? data.identity.value : this.identity,
       follow: data.follow.present ? data.follow.value : this.follow,
+      pin: data.pin.present ? data.pin.value : this.pin,
     );
   }
 
@@ -1433,44 +1490,51 @@ class FollowIdentity extends i0.DataClass
   String toString() {
     return (StringBuffer('FollowIdentity(')
           ..write('identity: $identity, ')
-          ..write('follow: $follow')
+          ..write('follow: $follow, ')
+          ..write('pin: $pin')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(identity, follow);
+  int get hashCode => Object.hash(identity, follow, pin);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is i2.FollowIdentity &&
           other.identity == this.identity &&
-          other.follow == this.follow);
+          other.follow == this.follow &&
+          other.pin == this.pin);
 }
 
 class FollowIdentityCompanion extends i0.UpdateCompanion<i2.FollowIdentity> {
   final i0.Value<int> identity;
   final i0.Value<int> follow;
+  final i0.Value<int?> pin;
   final i0.Value<int> rowid;
   const FollowIdentityCompanion({
     this.identity = const i0.Value.absent(),
     this.follow = const i0.Value.absent(),
+    this.pin = const i0.Value.absent(),
     this.rowid = const i0.Value.absent(),
   });
   FollowIdentityCompanion.insert({
     required int identity,
     required int follow,
+    this.pin = const i0.Value.absent(),
     this.rowid = const i0.Value.absent(),
   }) : identity = i0.Value(identity),
        follow = i0.Value(follow);
   static i0.Insertable<i2.FollowIdentity> custom({
     i0.Expression<int>? identity,
     i0.Expression<int>? follow,
+    i0.Expression<int>? pin,
     i0.Expression<int>? rowid,
   }) {
     return i0.RawValuesInsertable({
       if (identity != null) 'identity': identity,
       if (follow != null) 'follow': follow,
+      if (pin != null) 'pin': pin,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1478,11 +1542,13 @@ class FollowIdentityCompanion extends i0.UpdateCompanion<i2.FollowIdentity> {
   i2.FollowIdentityCompanion copyWith({
     i0.Value<int>? identity,
     i0.Value<int>? follow,
+    i0.Value<int?>? pin,
     i0.Value<int>? rowid,
   }) {
     return i2.FollowIdentityCompanion(
       identity: identity ?? this.identity,
       follow: follow ?? this.follow,
+      pin: pin ?? this.pin,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1496,6 +1562,9 @@ class FollowIdentityCompanion extends i0.UpdateCompanion<i2.FollowIdentity> {
     if (follow.present) {
       map['follow'] = i0.Variable<int>(follow.value);
     }
+    if (pin.present) {
+      map['pin'] = i0.Variable<int>(pin.value);
+    }
     if (rowid.present) {
       map['rowid'] = i0.Variable<int>(rowid.value);
     }
@@ -1507,6 +1576,7 @@ class FollowIdentityCompanion extends i0.UpdateCompanion<i2.FollowIdentity> {
     return (StringBuffer('FollowIdentityCompanion(')
           ..write('identity: $identity, ')
           ..write('follow: $follow, ')
+          ..write('pin: $pin, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();

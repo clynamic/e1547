@@ -2,6 +2,7 @@ import 'package:e1547/app/app.dart';
 import 'package:e1547/follow/follow.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/settings/settings.dart';
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -249,6 +250,225 @@ void main() {
         tester.widget<PostFullscreen>(find.byType(PostFullscreen)).post.id,
         1000,
       );
+    });
+  });
+
+  group('pinned saved searches', () {
+    late TestEnvironment env;
+
+    setUpAll(initializeTestApp);
+
+    setUp(() async => env = await TestEnvironment.start());
+
+    tearDown(() => env.dispose());
+
+    Future<Map<String, int>> seed(WidgetTester tester) async =>
+        (await tester.runAsync(() async {
+          final follows = env.client.follows;
+          await follows.create(
+            tags: 'score:>=20',
+            type: FollowType.bookmark,
+            title: 'Home',
+          );
+          await follows.create(
+            tags: 'order:score date:week',
+            type: FollowType.bookmark,
+            title: 'Weekly best',
+          );
+          await follows.create(tags: 'tag_3', type: FollowType.bookmark);
+          return {
+            for (final Follow follow in await follows.all())
+              follow.title ?? follow.tags: follow.id,
+          };
+        }))!;
+
+    Future<void> showPage(WidgetTester tester) async {
+      await tester.pumpWidget(
+        env.app(const BrowsePage(), theme: AppTheme.dark.data),
+      );
+      await env.settle(tester);
+    }
+
+    Future<void> unfold(WidgetTester tester, String label) async {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> pin(WidgetTester tester, List<int?> ids) =>
+        tester.runAsync(() async {
+          for (final int? id in ids) {
+            await env.client.follows.pin(id!, true);
+          }
+        });
+
+    Future<List<int>> pins(WidgetTester tester) async =>
+        (await tester.runAsync(env.client.follows.pins))!;
+
+    String? lastPostTags() => env.fake.requests
+        .where((e) => e.path == '/posts.json')
+        .lastOrNull
+        ?.query['tags'];
+
+    displayTest('pinned searches follow the feeds in the order they were '
+        'pinned', (tester) async {
+      final ids = await seed(tester);
+      await pin(tester, [ids['Weekly best'], ids['Home']]);
+      await showPage(tester);
+      await unfold(tester, 'Latest');
+
+      expect(find.text('PINNED SAVED SEARCHES'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<PickerCard>(find.byType(PickerCard))
+            .map((e) => e.title),
+        ['Hot', 'Latest', 'Popular', 'Timeline', 'Weekly best', 'Home'],
+      );
+    });
+
+    displayTest('a pinned search opens as the feed under its name', (
+      tester,
+    ) async {
+      final ids = await seed(tester);
+      await pin(tester, [ids['Home']]);
+      await showPage(tester);
+      await unfold(tester, 'Latest');
+
+      await tester.tap(find.text('Home'));
+      await env.settle(tester);
+
+      expect(env.settings.browsePinned.value, ids['Home']);
+      expect(find.byType(PickerCard), findsNothing);
+      expect(find.text('Home'), findsOneWidget);
+      expect(lastPostTags(), contains('score:>=20'));
+    });
+
+    displayTest('picking a feed leaves the pinned search', (tester) async {
+      final ids = await seed(tester);
+      await pin(tester, [ids['Home']]);
+      env.settings.browsePinned.value = ids['Home'];
+      await showPage(tester);
+      await unfold(tester, 'Home');
+
+      await tester.tap(find.text('Hot'));
+      await env.settle(tester);
+
+      expect(env.settings.browsePinned.value, isNull);
+      expect(find.text('Hot'), findsOneWidget);
+      expect(lastPostTags(), contains('order:rank'));
+    });
+
+    displayTest('a pinned search that is gone leaves Browse on its feed', (
+      tester,
+    ) async {
+      await seed(tester);
+      env.settings.browseFeed.value = BrowseFeed.hot;
+      env.settings.browsePinned.value = 999;
+      await showPage(tester);
+
+      expect(find.text('Hot'), findsOneWidget);
+      expect(lastPostTags(), contains('order:rank'));
+    });
+
+    displayTest('the way to pin waits for a saved search', (tester) async {
+      await showPage(tester);
+      await unfold(tester, 'Latest');
+      expect(find.text('Pin a saved search'), findsNothing);
+
+      await seed(tester);
+      await env.settle(tester);
+
+      expect(find.text('Pin a saved search'), findsOneWidget);
+    });
+
+    Map<String, bool> sheetRows(WidgetTester tester) => {
+      for (final BrowsePinRow row in tester.widgetList<BrowsePinRow>(
+        find.byType(BrowsePinRow),
+      ))
+        row.follow.tags: row.pinned,
+    };
+
+    displayTest('the pin sheet ticks pinned searches and pins a tapped one '
+        'last', (tester) async {
+      final ids = await seed(tester);
+      await pin(tester, [ids['tag_3']]);
+      await showPage(tester);
+      await unfold(tester, 'Latest');
+      await tester.tap(find.text('Pin a saved search'));
+      await env.settle(tester, animating: true);
+
+      expect(find.text('Filter 3 saved searches'), findsOneWidget);
+      expect(sheetRows(tester), {
+        'score:>=20': false,
+        'order:score date:week': false,
+        'tag_3': true,
+      });
+
+      await tester.tap(find.widgetWithText(BrowsePinRow, 'Home'));
+      await env.settle(tester, animating: true);
+
+      expect(await pins(tester), [ids['tag_3'], ids['Home']]);
+      expect(sheetRows(tester)['score:>=20'], isTrue);
+    });
+
+    displayTest('a long pull down on a full pin sheet closes it', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        for (int i = 0; i < 12; i++) {
+          await env.client.follows.create(
+            tags: 'tag_$i',
+            type: FollowType.bookmark,
+          );
+        }
+      });
+      await showPage(tester);
+      await unfold(tester, 'Latest');
+      await tester.tap(find.text('Pin a saved search'));
+      await env.settle(tester, animating: true);
+
+      await tester.timedDrag(
+        find.byType(BrowsePinRow).first,
+        const Offset(0, 400),
+        const Duration(milliseconds: 600),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BrowsePinsSheet), findsNothing);
+    });
+
+    displayTest('the filter keeps searches whose name or query match', (
+      tester,
+    ) async {
+      await seed(tester);
+      await showPage(tester);
+      await unfold(tester, 'Latest');
+      await tester.tap(find.text('Pin a saved search'));
+      await env.settle(tester, animating: true);
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(BrowsePinsSheet),
+          matching: find.byType(TextField),
+        ),
+        'SCORE',
+      );
+      await tester.pump();
+
+      expect(
+        sheetRows(tester).keys,
+        unorderedEquals(['score:>=20', 'order:score date:week']),
+      );
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(BrowsePinsSheet),
+          matching: find.byType(TextField),
+        ),
+        'weekly',
+      );
+      await tester.pump();
+
+      expect(sheetRows(tester).keys, ['order:score date:week']);
     });
   });
 }

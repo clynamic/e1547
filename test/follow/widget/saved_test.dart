@@ -36,6 +36,16 @@ void main() {
     expect(unseenWords([follow(0)]), isNull);
   });
 
+  test('pins keep the order they were pinned in and skip deleted searches', () {
+    expect(
+      browsePinsOf(
+        [follow(1), follow(2), follow(3)],
+        [3, 9, 1],
+      ).map((e) => e.id),
+      [3, 1],
+    );
+  });
+
   Future<void> seed(WidgetTester tester) => tester.runAsync(() async {
     final follows = env.client.follows;
     await follows.create(
@@ -114,5 +124,41 @@ void main() {
     await env.settle(tester);
 
     expect((await types()).keys, isNot(contains('tag_3 tag_4')));
+  });
+
+  displayTest('holding a search pins it to Browse and unpins it again', (
+    tester,
+  ) async {
+    await seed(tester);
+    final int first = (await tester.runAsync(
+      () => env.client.follows.getByTags(tags: 'tag_5'),
+    ))!.id;
+    final int id = (await tester.runAsync(
+      () => env.client.follows.getByTags(tags: 'tag_3 tag_4'),
+    ))!.id;
+    await tester.runAsync(() => env.client.follows.pin(first, true));
+    await show(tester);
+    Future<List<int>> pins() async =>
+        (await tester.runAsync(env.client.follows.pins))!;
+
+    await tester.longPress(find.text('tag_3 tag_4'));
+    await env.settle(tester);
+    await tester.tap(find.text('Show in Browse'));
+    await env.settle(tester);
+
+    expect(await pins(), [first, id]);
+    expect(
+      tester
+          .widget<SheetSwitch>(
+            find.widgetWithText(SheetSwitch, 'Show in Browse'),
+          )
+          .value,
+      isTrue,
+    );
+
+    await tester.tap(find.text('Show in Browse'));
+    await env.settle(tester);
+
+    expect(await pins(), [first]);
   });
 }

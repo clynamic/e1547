@@ -1,5 +1,6 @@
 export 'app.dart';
 export 'browse.dart';
+export 'browse_pins.dart';
 export 'bubbles.dart';
 export 'display.dart';
 export 'library.dart';

@@ -30,7 +30,7 @@ class AppDatabase extends $AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -143,9 +143,62 @@ class AppDatabase extends $AppDatabase {
       if (from < 11) {
         await m.create(historiesVisited);
       }
+      if (from < 12) {
+        final existing = await customSelect(
+          "SELECT name FROM pragma_table_info('follows_identities_table') WHERE name = 'pin'",
+        ).get();
+        if (existing.isEmpty) {
+          await m.addColumn(followsIdentitiesTable, followsIdentitiesTable.pin);
+          await pinHomeSearches();
+        }
+      }
     },
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),
   );
+}
+
+extension HomeSearches on AppDatabase {
+  Future<void> pinHomeSearches() async {
+    for (final Traits traits in await select(traitsTable).get()) {
+      final String tags = traits.homeTags.trim();
+      if (tags.isEmpty) continue;
+      final TypedResult? existing =
+          (await (select(followsTable).join([
+                    innerJoin(
+                      followsIdentitiesTable,
+                      followsIdentitiesTable.follow.equalsExp(followsTable.id),
+                    ),
+                  ])..where(
+                    followsIdentitiesTable.identity.equals(traits.id) &
+                        followsTable.tags.equals(tags),
+                  ))
+                  .get())
+              .firstOrNull;
+      if (existing case final existing?) {
+        await (update(followsIdentitiesTable)..where(
+              (tbl) =>
+                  tbl.identity.equals(traits.id) &
+                  tbl.follow.equals(existing.readTable(followsTable).id),
+            ))
+            .write(const FollowIdentityCompanion(pin: Value(0)));
+        continue;
+      }
+      final Follow follow = await into(followsTable).insertReturning(
+        FollowCompanion(
+          tags: Value(tags),
+          title: const Value('Home'),
+          type: const Value(FollowType.bookmark),
+        ),
+      );
+      await into(followsIdentitiesTable).insert(
+        FollowIdentityCompanion(
+          identity: Value(traits.id),
+          follow: Value(follow.id),
+          pin: const Value(0),
+        ),
+      );
+    }
+  }
 }
 
 /// Holds various databases for the app.

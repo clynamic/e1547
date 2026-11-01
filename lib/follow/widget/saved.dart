@@ -22,6 +22,13 @@ List<Follow> savedSearchesOf(Iterable<Follow> follows) => [
   ...follows.where((e) => !e.isTracked),
 ];
 
+String followName(Follow follow) => follow.title ?? follow.tags;
+
+List<Follow> browsePinsOf(Iterable<Follow> follows, List<int> pins) {
+  final Map<int, Follow> byId = {for (final Follow e in follows) e.id: e};
+  return [for (final int pin in pins) ?byId[pin]];
+}
+
 String? savedSearchNewsWords(Iterable<Follow> follows) {
   final List<int> counts = [
     follows
@@ -228,6 +235,16 @@ class SavedSearchSheet extends StatelessWidget {
                       type: value ? FollowType.notify : FollowType.update,
                     ),
                   ),
+                QueryBuilder(
+                  query: client.follows.usePins(),
+                  builder: (context, pins) => SheetSwitch(
+                    icon: Icons.push_pin,
+                    title: 'Show in Browse',
+                    subtitle: 'Listed among the Browse feeds',
+                    value: pins.data?.contains(follow.id) ?? false,
+                    onChanged: (value) => client.follows.pin(follow.id, value),
+                  ),
+                ),
                 SheetAction(
                   icon: Icons.edit,
                   title: 'Edit name and query',

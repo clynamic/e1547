@@ -32,6 +32,7 @@ class FollowsIdentitiesTable extends Table {
     onDelete: KeyAction.cascade,
     onUpdate: KeyAction.cascade,
   )();
+  IntColumn get pin => integer().nullable()();
 
   @override
   Set<Column> get primaryKey => {identity, follow};
@@ -222,6 +223,36 @@ class FollowRepository extends DatabaseAccessor<GeneratedDatabase>
             ..where((tbl) => Variable(ids).isNull() | tbl.id.isIn(ids ?? []))
             ..where((tbl) => (tbl.unseen.isBiggerThanValue(0))))
           .write(const FollowCompanion(unseen: Value(0)));
+
+  StreamFuture<List<int>> pins(int identity) =>
+      ((select(followsIdentitiesTable)
+                ..where(
+                  (tbl) => tbl.identity.equals(identity) & tbl.pin.isNotNull(),
+                )
+                ..orderBy([(tbl) => OrderingTerm(expression: tbl.pin)]))
+              .map((row) => row.follow))
+          .watch()
+          .future;
+
+  Future<void> pin(int follow, int identity, bool pinned) =>
+      transaction(() async {
+        int? position;
+        if (pinned) {
+          final Expression<int> top = followsIdentitiesTable.pin.max();
+          final int? last =
+              await (selectOnly(followsIdentitiesTable)
+                    ..addColumns([top])
+                    ..where(followsIdentitiesTable.identity.equals(identity)))
+                  .map((row) => row.read(top))
+                  .getSingle();
+          position = (last ?? -1) + 1;
+        }
+        await (update(followsIdentitiesTable)..where(
+              (tbl) =>
+                  tbl.identity.equals(identity) & tbl.follow.equals(follow),
+            ))
+            .write(FollowIdentityCompanion(pin: Value(position)));
+      });
 
   Future<void> replace(Follow item) => ((update(
     followsTable,
