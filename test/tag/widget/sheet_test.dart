@@ -168,6 +168,32 @@ void main() {
       expect(top(), closeTo(half - height * (0.92 - 0.5), 1));
     });
 
+    displayTest('the thumbnails in a wiki arrive in one request', (
+      tester,
+    ) async {
+      seed();
+      final Map<String, Object?> post = loadFixtureList('posts.json').first;
+      env.fake.state.posts.addAll([
+        {...post, 'id': 990011},
+        {...post, 'id': 990012},
+      ]);
+      env.fake.state.wikis.last['body'] = 'Look:\nthumb #990011 thumb #990012';
+      final int before = env.fake.requests.length;
+
+      await open(tester, 'riolu');
+
+      expect(
+        tester
+            .widgetList<PostRelationPreview>(find.byType(PostRelationPreview))
+            .map((e) => e.id),
+        [990011, 990012],
+      );
+      expect(
+        env.fake.requests.skip(before).where((e) => e.path == '/posts.json'),
+        hasLength(1),
+      );
+    });
+
     displayTest('Subscribe follows the tag and Subscribed lets it go', (
       tester,
     ) async {

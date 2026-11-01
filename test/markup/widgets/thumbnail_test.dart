@@ -32,7 +32,7 @@ void main() {
 
     expect(
       tester
-          .widgetList<PostThumbnail>(find.byType(PostThumbnail))
+          .widgetList<PostRelationPreview>(find.byType(PostRelationPreview))
           .map((e) => e.id),
       [for (int i = 1; i <= 10; i++) i],
     );

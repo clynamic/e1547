@@ -1,5 +1,6 @@
 import 'package:e1547/comment/comment.dart';
 import 'package:e1547/follow/follow.dart';
+import 'package:e1547/markup/markup.dart';
 import 'package:e1547/pool/pool.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/settings/settings.dart';
@@ -911,5 +912,29 @@ void main() {
       final double share = tester.getCenter(find.byIcon(Icons.share)).dx;
       expect(favorite < share, left, reason: hand.name);
     }
+  });
+
+  displayTest('a post named in text shows as hidden when the blacklist hides '
+      'it', (tester) async {
+    env.traits.value = env.traits.value.copyWith(denylist: ['tag_48']);
+    await tester.runAsync(
+      () => tester.pumpWidget(
+        env.app(
+          const Scaffold(
+            body: DText('thumb #1021 thumb #1000', selectable: false),
+          ),
+        ),
+      ),
+    );
+    await env.settle(tester);
+
+    expect(
+      find.descendant(
+        of: find.byType(PostRelationPreview),
+        matching: find.byIcon(Icons.block),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(PostImageWidget), findsOneWidget);
   });
 }
