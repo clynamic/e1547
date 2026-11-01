@@ -42,6 +42,21 @@ extension HistoryQuerying on HistoryClient {
     ),
   );
 
+  Query<List<History>> useRecentItems({
+    required HistoryType type,
+    int limit = 50,
+  }) => Query(
+    cache: queryCache,
+    key: [...queryKey, 'recent_items', type.name, limit],
+    queryFn: () => page(
+      limit: limit,
+      query: HistoryParams(
+        categories: {HistoryCategory.items},
+        types: {type},
+      ).toQuery(),
+    ),
+  );
+
   Query<History?> useLatest() => Query(
     cache: queryCache,
     key: [...queryKey, 'latest'],

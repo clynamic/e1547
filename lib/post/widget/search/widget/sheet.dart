@@ -193,8 +193,15 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
     if (controller.typed.isNotEmpty) {
       return Debounced(
         value: controller.typed,
-        builder: (context, typed) =>
-            PostSearchSuggestions(typed: typed, onPick: append),
+        builder: (context, typed) => PostSearchSuggestions(
+          typed: typed,
+          onPick: append,
+          onType: controller.retype,
+          onBuild: (kind) {
+            controller.retype('');
+            _openPanel(kind);
+          },
+        ),
       );
     }
     if (unknown != null) {

@@ -569,7 +569,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'order:score ');
       await env.settle(tester);
 
-      await tester.tap(find.widgetWithText(QueryChip, 'by score'));
+      await tester.tap(find.widgetWithText(QueryChip, 'highest score first'));
       await env.settle(tester);
 
       expect(find.byType(OrderBuilder), findsOneWidget);
@@ -747,13 +747,238 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'pool:sketch');
       await env.settle(tester);
-      expect(find.text('river story'), findsNothing);
-      await tester.tap(find.text('river sketches'));
+      expect(find.text('pool:river story', findRichText: true), findsNothing);
+      await tester.tap(find.text('pool:river sketches', findRichText: true));
       await env.settle(tester);
       await tester.tap(find.byType(SheetSearchButton).last);
       await env.settle(tester);
 
       expect(submitted, ['riolu pool:41']);
+    });
+
+    Future<void> typeAndSettle(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await env.settle(tester);
+    }
+
+    Finder row(String label) => find.ancestor(
+      of: find.text(label, findRichText: true),
+      matching: find.byType(MetaSuggestionRow),
+    );
+
+    displayTest('the start of a metatag offers it with what was typed in '
+        'amber, and picking it waits for a value', (tester) async {
+      await openSheet(tester);
+
+      await typeAndSettle(tester, 'ord');
+      final List<TextSpan> spans = [];
+      tester
+          .widget<RichText>(
+            find.descendant(
+              of: row('order:'),
+              matching: find.text('order:', findRichText: true),
+            ),
+          )
+          .text
+          .visitChildren((span) {
+            if (span case TextSpan(:final String text) when text.isNotEmpty) {
+              spans.add(span);
+            }
+            return true;
+          });
+      final Color amber = Theme.of(
+        tester.element(row('order:')),
+      ).colorScheme.primary;
+      expect(
+        [
+          for (final TextSpan span in spans)
+            (span.text, span.style?.color == amber),
+        ],
+        [('ord', true), ('er:', false)],
+      );
+      expect(
+        find.descendant(
+          of: row('order:'),
+          matching: find.text('Sort the results'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(row('order:'));
+      await env.settle(tester);
+
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        endsWith('order:'),
+      );
+      expect(find.text('Highest score first'), findsOneWidget);
+    });
+
+    displayTest('order values read in words and narrow as their value or '
+        'words are typed', (tester) async {
+      final List<String> submitted = await openSheet(tester);
+
+      await typeAndSettle(tester, 'order:');
+      expect(
+        [
+          for (final String words in [
+            'Highest score first',
+            'Most favourited first',
+            'Newest first',
+            'Latest comments first',
+            'A random order',
+          ])
+            find.text(words).evaluate().length,
+        ],
+        [1, 1, 1, 1, 1],
+      );
+      expect(find.text('Lowest score first'), findsNothing);
+
+      await typeAndSettle(tester, 'order:r');
+      expect(
+        tester
+            .widgetList<MetaSuggestionRow>(find.byType(MetaSuggestionRow))
+            .map((e) => e.words),
+        unorderedEquals(['A random order', 'Hottest first']),
+      );
+
+      await typeAndSettle(tester, 'order:most');
+      expect(
+        tester
+            .widgetList<MetaSuggestionRow>(find.byType(MetaSuggestionRow))
+            .map((e) => e.words),
+        unorderedEquals(['Most favourited first', 'Most comments first']),
+      );
+
+      await typeAndSettle(tester, 'order:sc');
+      expect(find.byType(MetaSuggestionRow), findsNWidgets(2));
+      expect(find.text('Lowest score first'), findsOneWidget);
+
+      await tester.tap(find.text('Lowest score first'));
+      await env.settle(tester);
+      await tester.tap(find.byType(SheetSearchButton).last);
+      await env.settle(tester);
+
+      expect(submitted, ['riolu order:score_asc']);
+    });
+
+    displayTest('rating: shows its three values', (tester) async {
+      await openSheet(tester);
+
+      await typeAndSettle(tester, 'rating:');
+
+      expect(
+        tester
+            .widgetList<MetaSuggestionRow>(find.byType(MetaSuggestionRow))
+            .map((e) => e.words),
+        containsAll(['Safe', 'Questionable', 'Explicit']),
+      );
+      expect(find.byType(MetaSuggestionRow), findsNWidgets(3));
+    });
+
+    displayTest('date: offers common values and Pick dates by the field', (
+      tester,
+    ) async {
+      await openSheet(tester);
+
+      await typeAndSettle(tester, 'date:');
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Past week'), findsOneWidget);
+      expect(find.text('Past month'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Pick dates')).dy,
+        greaterThan(tester.getTopLeft(find.text('Today')).dy),
+      );
+
+      await tester.tap(find.text('Pick dates'));
+      await env.settle(tester);
+
+      expect(find.byType(DateBuilder), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isNot(contains('date:')),
+      );
+    });
+
+    displayTest('fav: puts you by the field, then people by name', (
+      tester,
+    ) async {
+      await tester.runAsync(() => env.signIn(credentials: true));
+      env.fake.state.users.addAll([
+        {'id': 990101, 'name': 'tester', 'avatar_id': null},
+        {'id': 990102, 'name': 'tagger', 'avatar_id': null},
+        {'id': 990103, 'name': 'translator', 'avatar_id': null},
+        {'id': 990104, 'name': 'archivist', 'avatar_id': null},
+      ]);
+      final List<String> submitted = await openSheet(tester);
+
+      await typeAndSettle(tester, 'fav:t');
+
+      expect(
+        find.descendant(
+          of: row('fav:tester'),
+          matching: find.text('Your favourites'),
+        ),
+        findsOneWidget,
+      );
+      expect(row('fav:tagger'), findsOneWidget);
+      expect(row('fav:translator'), findsOneWidget);
+      expect(find.byType(MetaSuggestionRow), findsNWidgets(3));
+      double top(Finder finder) => tester.getTopLeft(finder).dy;
+      expect(top(find.text('YOU')), greaterThan(top(find.text('PEOPLE'))));
+      expect(top(row('fav:tester')), greaterThan(top(row('fav:tagger'))));
+      expect(top(row('fav:tester')), greaterThan(top(row('fav:translator'))));
+
+      await tester.tap(row('fav:tagger'));
+      await env.settle(tester);
+      await tester.tap(find.byType(SheetSearchButton).last);
+      await env.settle(tester);
+      expect(submitted, ['riolu fav:tagger']);
+    });
+
+    displayTest('pool: lists the pools you visited apart from the recently '
+        'updated', (tester) async {
+      addPools();
+      await tester.runAsync(
+        () => env.client.histories.add(
+          HistoryRequest(
+            visitedAt: DateTime(2026, 10),
+            link: '/pools/41',
+            category: HistoryCategory.items,
+            type: HistoryType.pools,
+            title: 'river_sketches',
+          ),
+        ),
+      );
+      await openSheet(tester);
+
+      await typeAndSettle(tester, 'pool:river');
+
+      Finder section(String label) => find.ancestor(
+        of: find.text(label),
+        matching: find.byType(SuggestionSection),
+      );
+      expect(
+        find.descendant(
+          of: section('YOURS'),
+          matching: find.text('pool:river sketches', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: section('RECENTLY UPDATED'),
+          matching: find.byType(MetaSuggestionRow),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: section('RECENTLY UPDATED'),
+          matching: find.text('pool:river story', findRichText: true),
+        ),
+        findsOneWidget,
+      );
     });
 
     displayTest('the pools builder picks a pool from its list', (tester) async {

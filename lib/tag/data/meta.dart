@@ -288,23 +288,59 @@ enum CountKind {
 }
 
 enum MetaOrder {
-  newest('Newest', 'id'),
-  score('Score', 'score'),
-  favorites('Favorites', 'favcount'),
-  comments('Comments', 'comment_count'),
-  bumped('Last commented', 'comment_bumped'),
-  resolution('Resolution', 'mpixels'),
-  filesize('File size', 'filesize'),
-  duration('Duration', 'duration'),
-  random('Random', 'random'),
-  hot('Hot', 'rank');
+  newest('Newest', 'id', 'Newest first', 'Oldest first'),
+  score('Score', 'score', 'Highest score first', 'Lowest score first'),
+  favorites(
+    'Favorites',
+    'favcount',
+    'Most favourited first',
+    'Least favourited first',
+  ),
+  comments(
+    'Comments',
+    'comment_count',
+    'Most comments first',
+    'Fewest comments first',
+  ),
+  bumped(
+    'Last commented',
+    'comment_bumped',
+    'Latest comments first',
+    'Earliest comments first',
+  ),
+  resolution(
+    'Resolution',
+    'mpixels',
+    'Highest resolution first',
+    'Lowest resolution first',
+  ),
+  filesize(
+    'File size',
+    'filesize',
+    'Largest files first',
+    'Smallest files first',
+  ),
+  duration('Duration', 'duration', 'Longest first', 'Shortest first'),
+  random('Random', 'random', 'A random order', null),
+  hot('Hot', 'rank', 'Hottest first', null);
 
-  const MetaOrder(this.label, this.key);
+  const MetaOrder(this.label, this.key, this.highest, this.lowest);
 
   final String label;
   final String key;
+  final String highest;
+  final String? lowest;
 
-  bool get directed => this != random && this != hot;
+  bool get directed => lowest != null;
+
+  String value({required bool lowest}) => switch (this) {
+    newest => lowest ? 'id' : 'id_desc',
+    _ when directed && lowest => '${key}_asc',
+    _ => key,
+  };
+
+  String words({required bool lowest}) =>
+      (directed && lowest ? this.lowest : null) ?? highest;
 
   static MetaOrder? byKey(String key) =>
       values.where((e) => e.key == key).firstOrNull;
@@ -343,6 +379,39 @@ enum DatePreset {
   static DatePreset? byValue(String value) =>
       values.where((e) => e.value == value).firstOrNull;
 }
+
+const Map<String, String> metaNames = {
+  'order': 'Sort the results',
+  'rating': 'Safe, questionable or explicit',
+  'date': 'When it was posted',
+  'score': 'Its score',
+  'favcount': 'How often it was favourited',
+  'comment_count': 'How many comments it has',
+  'tagcount': 'How many tags it has',
+  'type': 'Its file type',
+  'duration': 'How long a video runs',
+  'mpixels': 'Its resolution in megapixels',
+  'ratio': 'Its width against its height',
+  'filesize': 'Its file size',
+  'fav': 'Favourited by someone',
+  'votedup': 'Upvoted by someone',
+  'voteddown': 'Downvoted by someone',
+  'user': 'Uploaded by someone',
+  'commenter': 'Commented on by someone',
+  'noter': 'Noted by someone',
+  'pool': 'In a pool',
+  'set': 'In a set',
+  'inpool': 'In any pool, or in none',
+  'status': 'Pending, flagged or deleted',
+  'parent': 'Children of a post',
+  'ischild': 'Has a parent, or has none',
+  'isparent': 'Has children, or has none',
+  'source': 'Its source',
+  'hassource': 'Has a source, or has none',
+  'description': 'Its description',
+  'hasdescription': 'Has a description, or has none',
+  'artverified': 'By a verified artist',
+};
 
 const Map<String, String> ratingNames = {
   's': 'Safe',
@@ -441,13 +510,8 @@ String? metaWords(String term) {
       '${CountKind.byKey(meta.name)!.label.toLowerCase()} '
           '${rangeWords(value)}',
     'order' => switch (MetaOrder.parse(value)) {
-      (order: MetaOrder.random, lowest: _) => 'random order',
-      (order: MetaOrder.newest, :final bool lowest) =>
-        lowest ? 'oldest first' : 'newest first',
       (:final MetaOrder order, :final bool lowest) =>
-        lowest
-            ? 'by ${order.label.toLowerCase()}, lowest first'
-            : 'by ${order.label.toLowerCase()}',
+        order.words(lowest: lowest).toLowerCase(),
       null => null,
     },
     'rating' => ratingNames[value]?.toLowerCase(),

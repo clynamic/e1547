@@ -19,11 +19,48 @@ extension UserQuerying on UserClient {
     'partial',
   ], fromJson: PartialUser.fromJson);
 
+  QueryBridge<PartialUser, String> get partialUserByName => queryCache.bridge(
+    [...queryKey, 'partial_name'],
+    getId: (user) => user.name.toLowerCase(),
+    fromJson: PartialUser.fromJson,
+  );
+
+  List<PartialUser> savePartials(Iterable<UserSummary> users) {
+    final List<PartialUser> partials = [
+      for (final UserSummary user in users)
+        if (user is PartialUser)
+          user
+        else
+          PartialUser(
+            id: user.id,
+            name: user.name,
+            avatarId: user.avatarId,
+            hasCroppedAvatar: user.hasCroppedAvatar,
+          ),
+    ];
+    partialUserCache.savePage(partials);
+    partialUserByName.savePage(partials);
+    return partials;
+  }
+
   QueryLoader<int, PartialUser> get partialUserLoader =>
       _partialUserLoaders[this] ??= partialUserCache.loader(
-        (ids) => byIds(ids: ids),
+        (ids) async => savePartials(await byIds(ids: ids)),
         limit: maxPageLimit,
       );
+
+  Query<PartialUser> usePartialByName({required String name}) => Query(
+    cache: queryCache,
+    key: [...queryKey, 'partial_name', name.toLowerCase()],
+    queryFn: () async => savePartials([await getByName(name: name)]).single,
+    config: partialUserByName.getConfig(),
+  );
+
+  Query<List<PartialUser>> useSearch({required String name}) => Query(
+    cache: queryCache,
+    key: [...queryKey, 'search', name],
+    queryFn: () async => savePartials(await search(name: name, limit: 5)),
+  );
 
   Query<PartialUser> usePartial({required int id}) => Query(
     cache: queryCache,
@@ -35,7 +72,11 @@ extension UserQuerying on UserClient {
   Query<User> useGet({required int id, bool? vendored}) => Query(
     cache: queryCache,
     key: [...queryKey, id],
-    queryFn: () => get(id: id),
+    queryFn: () async {
+      final User user = await get(id: id);
+      savePartials([user]);
+      return user;
+    },
     config: userCache.getConfig(vendored: vendored),
   );
 
@@ -45,6 +86,7 @@ extension UserQuerying on UserClient {
     queryFn: () async {
       final user = await getByName(name: name);
       userCache.set(user);
+      savePartials([user]);
       return user;
     },
     config: userCache.getConfig(vendored: vendored),

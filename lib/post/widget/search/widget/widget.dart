@@ -2,6 +2,7 @@ export 'actions.dart';
 export 'cover.dart';
 export 'dock.dart';
 export 'hidden.dart';
+export 'meta_suggestions.dart';
 export 'name.dart';
 export 'pools.dart';
 export 'query_field.dart';

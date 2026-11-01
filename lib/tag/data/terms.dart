@@ -121,6 +121,13 @@ class QueryFieldController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void retype(String value) {
+    _selected = null;
+    _member = null;
+    _write(value);
+    notifyListeners();
+  }
+
   void commit([String? term]) {
     _add(_split(term ?? typed));
     _selected = null;
