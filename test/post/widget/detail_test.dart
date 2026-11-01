@@ -1,8 +1,10 @@
 import 'package:e1547/comment/comment.dart';
+import 'package:e1547/follow/follow.dart';
 import 'package:e1547/pool/pool.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
+import 'package:e1547/tag/tag.dart';
 import 'package:e1547/user/user.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -487,6 +489,55 @@ void main() {
     );
   });
 
+  displayTest('a tag you blacklisted, subscribed to or saved shows it in a '
+      'stripe as tall as the chip', (tester) async {
+    await tester.runAsync(() async {
+      await env.client.follows.create(tags: 'riolu', type: FollowType.update);
+      await env.client.follows.create(tags: 'solo', type: FollowType.bookmark);
+    });
+    env.client.traits.value = env.client.traits.value.copyWith(
+      denylist: ['spider'],
+    );
+    await show(
+      tester,
+      PostTagsSection(
+        post: samplePost(
+          tags: const {
+            'species': ['riolu', 'spider'],
+            'general': ['solo', 'aura'],
+          },
+        ),
+      ),
+    );
+
+    IconData? icon(String tag) => tester
+        .widgetList<Icon>(
+          find.descendant(
+            of: find.widgetWithText(QueryChip, tag),
+            matching: find.byType(Icon),
+          ),
+        )
+        .firstOrNull
+        ?.icon;
+    expect(icon('riolu'), Icons.notifications);
+    expect(icon('solo'), Icons.bookmark);
+    expect(icon('spider'), Icons.block);
+    expect(icon('aura'), isNull);
+    expect(
+      tester
+          .getSize(
+            find
+                .ancestor(
+                  of: find.byIcon(Icons.notifications),
+                  matching: find.byType(Container),
+                )
+                .first,
+          )
+          .height,
+      tester.getSize(find.widgetWithText(QueryChip, 'riolu')).height,
+    );
+  });
+
   displayTest('holding a tag opens its actions', (tester) async {
     await show(
       tester,
@@ -502,7 +553,7 @@ void main() {
     await tester.longPress(find.widgetWithText(QueryChip, 'riolu'));
     await env.settle(tester, animating: true);
 
-    expect(find.byType(TagListActions), findsOneWidget);
+    expect(tester.widget<TagSheet>(find.byType(TagSheet)).tag, 'riolu');
   });
 
   displayTest('a collapsed section stays collapsed on the next post', (

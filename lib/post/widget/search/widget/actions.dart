@@ -1,7 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:e1547/client/client.dart';
 import 'package:e1547/follow/follow.dart';
-import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:e1547/tag/tag.dart';
@@ -161,94 +160,5 @@ class TagListActions extends StatelessWidget {
         );
       },
     );
-  }
-}
-
-class RemoveTagAction extends StatelessWidget {
-  const RemoveTagAction({super.key, required this.tag});
-
-  final String tag;
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = context.watch<PostParamsController>();
-
-    return ActionButton(
-      icon: const Icon(Icons.search_off),
-      label: const Text('Remove'),
-      onTap: () {
-        Navigator.of(context).maybePop();
-        controller.removeTag(tag);
-      },
-    );
-  }
-}
-
-class AddTagAction extends StatelessWidget {
-  const AddTagAction({super.key, required this.tag});
-
-  final String tag;
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = context.watch<PostParamsController>();
-
-    return ActionButton(
-      icon: const Icon(Icons.zoom_in),
-      label: const Text('Add'),
-      onTap: () {
-        Navigator.of(context).maybePop();
-        controller.addTag(tag);
-      },
-    );
-  }
-}
-
-class SubtractTagAction extends StatelessWidget {
-  const SubtractTagAction({super.key, required this.tag});
-
-  final String tag;
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = context.watch<PostParamsController>();
-
-    return ActionButton(
-      icon: const Icon(Icons.zoom_out),
-      label: const Text('Subtract'),
-      onTap: () {
-        Navigator.of(context).maybePop();
-        controller.subtractTag(tag);
-      },
-    );
-  }
-}
-
-class TagSearchActions extends StatelessWidget {
-  const TagSearchActions({super.key, required this.tag});
-
-  final String tag;
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = context.watch<PostParamsController>();
-
-    if (tag.contains(' ')) {
-      return const SizedBox.shrink();
-    }
-
-    bool isSearched = controller.hasTag(tag);
-
-    if (isSearched) {
-      return RemoveTagAction(tag: tag);
-    } else {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AddTagAction(tag: tag),
-          SubtractTagAction(tag: tag),
-        ],
-      );
-    }
   }
 }

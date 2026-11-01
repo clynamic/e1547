@@ -21,7 +21,7 @@ class TagGesture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void sheet() => showTagSearchPrompt(context: context, tag: tag);
+    void sheet() => showTagSheet(context, tag: tag);
 
     return InkWell(
       borderRadius: BorderRadius.circular(4),

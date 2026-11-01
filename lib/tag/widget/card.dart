@@ -17,9 +17,9 @@ class TagCounterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredCard(
-      onTap: () => showTagSearchPrompt(context: context, tag: tag),
-      onLongPress: () => showTagSearchPrompt(context: context, tag: tag),
-      onSecondaryTap: () => showTagSearchPrompt(context: context, tag: tag),
+      onTap: () => showTagSheet(context, tag: tag),
+      onLongPress: () => showTagSheet(context, tag: tag),
+      onSecondaryTap: () => showTagSheet(context, tag: tag),
       color: (category != null
           ? TagCategory.byName(
               category!,
@@ -69,9 +69,9 @@ class DenyListTagCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return ColoredCard(
       color: getTagColor(tag),
-      onTap: () => showTagSearchPrompt(context: context, tag: tag),
-      onLongPress: () => showTagSearchPrompt(context: context, tag: tag),
-      onSecondaryTap: () => showTagSearchPrompt(context: context, tag: tag),
+      onTap: () => showTagSheet(context, tag: tag),
+      onLongPress: () => showTagSheet(context, tag: tag),
+      onSecondaryTap: () => showTagSheet(context, tag: tag),
       child: Text(tagToTitle(tag), overflow: TextOverflow.ellipsis),
     );
   }

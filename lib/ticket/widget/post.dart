@@ -154,10 +154,8 @@ class _PostReportScreenState extends State<PostReportScreen> {
                   ReportFormHeader(
                     title: const Text('Report'),
                     icon: IconButton(
-                      onPressed: () => showTagSearchPrompt(
-                        context: context,
-                        tag: 'e621:report_post',
-                      ),
+                      onPressed: () =>
+                          showTagSheet(context, tag: 'e621:report_post'),
                       icon: const Icon(Icons.info_outline),
                     ),
                   ),

@@ -153,11 +153,13 @@ class QueryChip extends StatelessWidget {
     this.preview,
     this.category,
     this.dense = false,
+    this.status,
   });
 
   final String term;
   final TagPreview? preview;
   final TagCategory? category;
+  final TagStatus? status;
   final bool selected;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -221,7 +223,11 @@ class QueryChip extends StatelessWidget {
                 ),
           borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
           border: Border.all(
-            color: selected ? theme.colorScheme.primary : Colors.transparent,
+            color: selected
+                ? theme.colorScheme.primary
+                : status == TagStatus.blacklisted
+                ? Theme.of(context).colorScheme.error.withValues(alpha: 0.55)
+                : Colors.transparent,
           ),
         ),
         child: SizedBox(
@@ -230,13 +236,22 @@ class QueryChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 3,
+                width: status == null ? 3 : 30,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: stripe,
                   borderRadius: BorderRadius.horizontal(
                     left: Radius.circular(AppStyle.of(context).smallRadius),
                   ),
                 ),
+                child: switch (status) {
+                  final status? => Icon(
+                    status.icon,
+                    size: 16,
+                    color: Colors.black.withValues(alpha: 0.78),
+                  ),
+                  null => null,
+                },
               ),
               if (icon != null)
                 Padding(

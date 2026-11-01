@@ -118,8 +118,8 @@ class _HistoryTileDropdown extends StatelessWidget {
           PopupMenuTile(
             title: 'Wiki',
             icon: Icons.info,
-            value: () => showTagSearchPrompt(
-              context: context,
+            value: () => showTagSheet(
+              context,
               tag: const E621LinkParser().parse(entry.link)!.query!['tags']!,
             ),
           ),

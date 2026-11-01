@@ -108,10 +108,8 @@ class _PostFlagScreenState extends State<PostFlagScreen> {
                   ReportFormHeader(
                     title: const Text('Flag'),
                     icon: IconButton(
-                      onPressed: () => showTagSearchPrompt(
-                        context: context,
-                        tag: 'e621:flag_for_deletion',
-                      ),
+                      onPressed: () =>
+                          showTagSheet(context, tag: 'e621:flag_for_deletion'),
                       icon: const Icon(Icons.info_outline),
                     ),
                   ),

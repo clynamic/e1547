@@ -20,6 +20,7 @@ class DText extends StatefulWidget {
     this.textAlign = TextAlign.start,
     this.softWrap = true,
     this.selectable = true,
+    this.labelHeaders = false,
   });
 
   final TextStyle? style;
@@ -29,6 +30,7 @@ class DText extends StatefulWidget {
   final TextAlign textAlign;
   final bool softWrap;
   final bool selectable;
+  final bool labelHeaders;
 
   @override
   State<DText> createState() => _DTextState();
@@ -91,6 +93,7 @@ class _DTextState extends State<DText> {
         overflow: widget.overflow,
         textAlign: widget.textAlign,
         softWrap: widget.softWrap,
+        labelHeaders: widget.labelHeaders,
       ),
     );
     return LinkPreviewProvider(
@@ -108,6 +111,7 @@ class DTextBody extends StatelessWidget {
     this.overflow = TextOverflow.clip,
     this.textAlign = TextAlign.start,
     this.softWrap = true,
+    this.labelHeaders = false,
   });
 
   final DTextNode content;
@@ -116,6 +120,7 @@ class DTextBody extends StatelessWidget {
   final TextOverflow overflow;
   final TextAlign textAlign;
   final bool softWrap;
+  final bool labelHeaders;
 
   @override
   Widget build(BuildContext context) {
@@ -144,6 +149,7 @@ class DTextBody extends StatelessWidget {
     overflow: overflow,
     textAlign: textAlign,
     softWrap: softWrap,
+    labelHeaders: labelHeaders,
   );
 
   Widget _renderNode(BuildContext context, DTextNode node) {
@@ -194,6 +200,18 @@ class DTextBody extends StatelessWidget {
 
   Widget _renderBlock(BuildContext context, DTextBlock block) {
     return switch (block) {
+      DTextHeader() when labelHeaders => Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+          _buildInline(context, block.children).toPlainText().toUpperCase(),
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0.4,
+            color: dimTextColor(context),
+          ),
+        ),
+      ),
       DTextHeader() => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Text.rich(

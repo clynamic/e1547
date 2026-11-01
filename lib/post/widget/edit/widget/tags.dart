@@ -259,10 +259,9 @@ class TagPreviewCard extends StatelessWidget {
             tag.category,
           )?.colorFor(Theme.of(context).brightness) ??
           Colors.grey,
-      onTap: () => showTagSearchPrompt(context: context, tag: tag.name),
-      onLongPress: () => showTagSearchPrompt(context: context, tag: tag.name),
-      onSecondaryTap: () =>
-          showTagSearchPrompt(context: context, tag: tag.name),
+      onTap: () => showTagSheet(context, tag: tag.name),
+      onLongPress: () => showTagSheet(context, tag: tag.name),
+      onSecondaryTap: () => showTagSheet(context, tag: tag.name),
       trailing: trailing,
       child: Text(
         tagToTitle(_getDisplayName()),
