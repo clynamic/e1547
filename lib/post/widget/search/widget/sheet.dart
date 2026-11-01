@@ -12,16 +12,14 @@ const int searchSheetEntries = 5;
 
 const double searchSheetLabelWidth = 320;
 
-Future<void> showPostSearchSheet(
-  BuildContext context, {
-  AnimationController? transition,
-}) {
+Future<void> showPostSearchSheet(BuildContext context) =>
+    postSearchSheet(context).show(context);
+
+AppSheet<void> postSearchSheet(BuildContext context) {
   final PostParamsController params = context.read<PostParamsController>();
   final PostFilter filter = context.read<PostFilter>();
   final NavigatorState page = Navigator.of(context);
-  return showFloatingSearchSheet(
-    context,
-    transition: transition,
+  return floatingSearchSheet(
     builder: (sheetContext) => PostSearchSheet(
       query: params.value.tags ?? '',
       posts: filter.tracked.where(filter.filter).toList(),

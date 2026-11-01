@@ -34,10 +34,7 @@ class SearchSets extends StatelessWidget {
                   ? null
                   : (_) => PostSetDock(
                       params: params,
-                      onOpen: (transition) => showPostSetSearchSheet(
-                        context,
-                        transition: transition,
-                      ),
+                      sheet: () => postSetSearchSheet(context),
                     ),
               child: LimitedWidthLayout(
                 child: TileLayout(

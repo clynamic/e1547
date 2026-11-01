@@ -16,8 +16,7 @@ class SearchPools extends StatelessWidget {
             ? null
             : (_) => PoolDock(
                 params: context.read<PoolParamsController>(),
-                onOpen: (transition) =>
-                    showPoolSearchSheet(context, transition: transition),
+                sheet: () => poolSearchSheet(context),
               ),
         child: LimitedWidthLayout(
           child: TileLayout(

@@ -1,5 +1,6 @@
 import 'package:e1547/app/app.dart';
 import 'package:e1547/post/post.dart';
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -182,7 +183,7 @@ void main() {
                 child: PostDock(
                   params: params,
                   filter: filter,
-                  onOpen: (_) async {},
+                  sheet: () => AppSheet<void>(builder: (_) => const SizedBox()),
                   onHidden: () => hidden++,
                 ),
               ),

@@ -26,8 +26,7 @@ class PostSearchDock extends StatelessWidget {
           ? (_) => PostDock(
               params: params,
               filter: filter,
-              onOpen: (transition) =>
-                  showPostSearchSheet(context, transition: transition),
+              sheet: () => postSearchSheet(context),
               onHidden: () => showHiddenPostsSheet(context, filter),
             )
           : null,
@@ -41,18 +40,18 @@ class PostDock extends StatelessWidget {
     super.key,
     required this.params,
     required this.filter,
-    required this.onOpen,
+    required this.sheet,
     required this.onHidden,
   });
 
   final PostParamsController params;
   final PostFilter filter;
-  final Future<void> Function(AnimationController? transition) onOpen;
+  final AppSheet<void> Function() sheet;
   final VoidCallback onHidden;
 
   @override
   Widget build(BuildContext context) => SearchDock(
-    onOpen: onOpen,
+    sheet: sheet,
     child: ListenableBuilder(
       listenable: Listenable.merge([params, filter]),
       builder: (context, child) => Row(
@@ -108,9 +107,9 @@ class HiddenChip extends StatelessWidget {
 }
 
 class SearchDock extends StatelessWidget {
-  const SearchDock({super.key, required this.onOpen, required this.child});
+  const SearchDock({super.key, required this.sheet, required this.child});
 
-  final Future<void> Function(AnimationController? transition) onOpen;
+  final AppSheet<void> Function() sheet;
   final Widget child;
 
   @override
@@ -118,9 +117,9 @@ class SearchDock extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final bool left = Handedness.of(context) == Handedness.left;
     return DragToOpen(
-      open: onOpen,
+      sheet: sheet,
       child: InkWell(
-        onTap: () => onOpen(null),
+        onTap: () => sheet().show(context),
         child: Stack(
           children: [
             Row(

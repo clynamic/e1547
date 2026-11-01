@@ -128,10 +128,10 @@ class SliverPostSetGrid extends StatelessWidget {
 }
 
 class PostSetDock extends StatelessWidget {
-  const PostSetDock({super.key, required this.params, required this.onOpen});
+  const PostSetDock({super.key, required this.params, required this.sheet});
 
   final PostSetParamsController params;
-  final Future<void> Function(AnimationController? transition) onOpen;
+  final AppSheet<void> Function() sheet;
 
   @override
   Widget build(BuildContext context) => NameSearchDock(
@@ -139,20 +139,15 @@ class PostSetDock extends StatelessWidget {
     name: () => params.value.name,
     hint: 'Set name',
     words: () => postSetParamsWords(params.value),
-    onOpen: onOpen,
+    sheet: sheet,
   );
 }
 
-Future<void> showPostSetSearchSheet(
-  BuildContext context, {
-  AnimationController? transition,
-}) {
+AppSheet<void> postSetSearchSheet(BuildContext context) {
   final PostSetParamsController params = context
       .read<PostSetParamsController>();
   final NavigatorState page = Navigator.of(context);
-  return showFloatingSearchSheet(
-    context,
-    transition: transition,
+  return floatingSearchSheet(
     builder: (sheetContext) => PostSetSearchSheet(
       params: params.value,
       onSubmit: (value) => params.value = value,

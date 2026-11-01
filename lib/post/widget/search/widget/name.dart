@@ -193,19 +193,19 @@ class NameSearchDock extends StatelessWidget {
     required this.name,
     required this.hint,
     required this.words,
-    required this.onOpen,
+    required this.sheet,
   });
 
   final Listenable params;
   final String? Function() name;
   final String hint;
   final String Function() words;
-  final Future<void> Function(AnimationController? transition) onOpen;
+  final AppSheet<void> Function() sheet;
 
   @override
   Widget build(BuildContext context) {
     return SearchDock(
-      onOpen: onOpen,
+      sheet: sheet,
       child: ListenableBuilder(
         listenable: params,
         builder: (context, child) {
@@ -239,13 +239,5 @@ class NameSearchDock extends StatelessWidget {
   }
 }
 
-Future<void> showFloatingSearchSheet(
-  BuildContext context, {
-  required WidgetBuilder builder,
-  AnimationController? transition,
-}) => showAppSheet<void>(
-  context,
-  floating: true,
-  transition: transition,
-  builder: builder,
-);
+AppSheet<void> floatingSearchSheet({required WidgetBuilder builder}) =>
+    AppSheet<void>(floating: true, builder: builder);

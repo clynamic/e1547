@@ -82,10 +82,10 @@ class SliverPoolGrid extends StatelessWidget {
 }
 
 class PoolDock extends StatelessWidget {
-  const PoolDock({super.key, required this.params, required this.onOpen});
+  const PoolDock({super.key, required this.params, required this.sheet});
 
   final PoolParamsController params;
-  final Future<void> Function(AnimationController? transition) onOpen;
+  final AppSheet<void> Function() sheet;
 
   @override
   Widget build(BuildContext context) => NameSearchDock(
@@ -93,19 +93,14 @@ class PoolDock extends StatelessWidget {
     name: () => params.value.name,
     hint: 'Pool name',
     words: () => poolParamsWords(params.value),
-    onOpen: onOpen,
+    sheet: sheet,
   );
 }
 
-Future<void> showPoolSearchSheet(
-  BuildContext context, {
-  AnimationController? transition,
-}) {
+AppSheet<void> poolSearchSheet(BuildContext context) {
   final PoolParamsController params = context.read<PoolParamsController>();
   final NavigatorState page = Navigator.of(context);
-  return showFloatingSearchSheet(
-    context,
-    transition: transition,
+  return floatingSearchSheet(
     builder: (sheetContext) => PoolSearchSheet(
       params: params.value,
       onSubmit: (value) => params.value = value,

@@ -520,7 +520,12 @@ class QueryChipAction extends StatelessWidget {
               spacing: 2,
               children: [
                 Icon(icon, color: color, size: 20),
-                Text(label, style: TextStyle(fontSize: 13, color: color)),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: color),
+                ),
               ],
             ),
           ),
