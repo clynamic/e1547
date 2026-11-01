@@ -288,6 +288,29 @@ void main() {
     expect(find.text('Collection · page 1 of 2'), findsOneWidget);
   });
 
+  displayTest('the pools of a post arrive in one request', (tester) async {
+    env.fake.state.pools
+      ..clear()
+      ..addAll([
+        poolJson(40, 'first_pool', posts: const [10]),
+        poolJson(41, 'second_pool', posts: const [10]),
+      ]);
+
+    await show(
+      tester,
+      PostPoolsSection(post: samplePost(id: 10, pools: const [40, 41])),
+    );
+
+    expect(find.text('first pool'), findsOneWidget);
+    expect(find.text('second pool'), findsOneWidget);
+    expect(
+      env.fake.requests
+          .where((e) => e.path.startsWith('/pools'))
+          .map((e) => (e.path, e.query['search[id]'])),
+      [('/pools.json', '40,41')],
+    );
+  });
+
   displayTest('a collapsed pool section reads the pool and the page alone', (
     tester,
   ) async {
