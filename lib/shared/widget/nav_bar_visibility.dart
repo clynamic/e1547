@@ -3,7 +3,8 @@ import 'dart:math';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
-const double navBarRevealDistance = 96;
+const double navBarRevealDistance = 24;
+const double navBarRevealSlack = 8;
 const Duration navBarSettleDuration = standardDuration;
 
 class NavBarVisibility extends ChangeNotifier {
@@ -22,6 +23,7 @@ class NavBarVisibility extends ChangeNotifier {
 
   double _hidden = 0;
   double _climb = 0;
+  double _dip = 0;
   bool _settling = false;
   bool _pinned = false;
 
@@ -52,7 +54,7 @@ class NavBarVisibility extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _settle() => _move(_hidden < height / 2 ? 0 : height, settle: true);
+  void _settle() => _move(_hidden == 0 ? 0 : height, settle: true);
 
   bool absorb(ScrollNotification notification) {
     if (_pinned || notification.depth != 0) return false;
@@ -70,18 +72,22 @@ class NavBarVisibility extends ChangeNotifier {
     }
     if (notification is ScrollEndNotification) {
       _climb = 0;
+      _dip = 0;
       _settle();
       return false;
     }
     if (notification is! ScrollUpdateNotification) return false;
     final double delta = notification.scrollDelta ?? 0;
     if (delta > 0) {
+      _dip += delta;
+      if (_dip <= navBarRevealSlack) return false;
       _climb = 0;
-      _move(_hidden + delta, settle: false);
-    } else if (delta < 0 && _hidden > 0) {
+      _move(_hidden + min(delta, _dip - navBarRevealSlack), settle: false);
+    } else if (delta < 0) {
+      _dip = 0;
+      if (_hidden == 0) return false;
       _climb -= delta;
-      final double excess = _climb - navBarRevealDistance;
-      if (excess > 0) _move(_hidden - min(excess, -delta), settle: false);
+      if (_climb >= navBarRevealDistance) show();
     }
     return false;
   }

@@ -1,5 +1,6 @@
 import 'package:e1547/app/app.dart';
 import 'package:e1547/shared/shared.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -413,12 +414,189 @@ void main() {
     expect(barTop(tester), greaterThanOrEqualTo(screenHeight(tester)));
   });
 
-  testWidgets('a short scroll up leaves the bar hidden', (tester) async {
-    await pumpShell(tester);
+  ScrollPosition listPosition(WidgetTester tester) => tester
+      .state<ScrollableState>(
+        find
+            .descendant(
+              of: find.byType(ListView).hitTestable().first,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      )
+      .position;
 
+  Future<void> hide(WidgetTester tester) async {
     await tester.drag(find.byType(ListView), const Offset(0, -400));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, 60));
+    expect(barTop(tester), greaterThanOrEqualTo(screenHeight(tester)));
+  }
+
+  Future<TestGesture> climb(WidgetTester tester, List<double> moves) async {
+    final TestGesture gesture = await tester.startGesture(
+      tester.getCenter(find.byType(ListView).hitTestable().first),
+    );
+    await gesture.moveBy(const Offset(0, kTouchSlop + 1));
+    await tester.pump();
+    for (final double move in moves) {
+      await gesture.moveBy(Offset(0, move));
+      await tester.pump();
+    }
+    return gesture;
+  }
+
+  testWidgets('a hidden bar returns when a scroll up shorter than the reveal '
+      'reaches the top', (tester) async {
+    await pumpShell(tester);
+    final double shown = barTop(tester);
+    final TestGesture down = await tester.startGesture(
+      tester.getCenter(find.byType(ListView)),
+    );
+    await down.moveBy(const Offset(0, -(kTouchSlop + 1)));
+    await down.moveBy(const Offset(0, -20));
+    await tester.pump(const Duration(milliseconds: 500));
+    await down.up();
+    await tester.pumpAndSettle();
+    expect(barTop(tester), greaterThanOrEqualTo(screenHeight(tester)));
+    expect(listPosition(tester).pixels, lessThan(navBarRevealDistance));
+
+    await tester.drag(find.byType(ListView), const Offset(0, 40));
+    await tester.pumpAndSettle();
+
+    expect(barTop(tester), shown);
+  });
+
+  testWidgets('a hidden bar returns on a drag over a page too short to '
+      'scroll', (tester) async {
+    await pumpShell(tester);
+    final double shown = barTop(tester);
+    await hide(tester);
+    Navigator.of(tester.element(find.byType(ListView))).push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          body: ListView(primary: true, children: const [Text('short')]),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(barTop(tester), greaterThanOrEqualTo(screenHeight(tester)));
+
+    await tester.drag(find.text('short'), const Offset(0, -100));
+    await tester.pumpAndSettle();
+
+    expect(barTop(tester), shown);
+  });
+
+  testWidgets('a hidden bar stays hidden while a page opened at its top '
+      'scrolls down', (tester) async {
+    await pumpShell(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(ListView))).push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          body: ListView(
+            primary: true,
+            children: [
+              for (int i = 0; i < 40; i++)
+                SizedBox(height: 100, child: Text('row $i')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final TestGesture gesture = await tester.startGesture(
+      tester.getCenter(find.text('row 2')),
+    );
+    for (int i = 0; i < 10; i++) {
+      await gesture.moveBy(const Offset(0, -10));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(barTop(tester), greaterThanOrEqualTo(screenHeight(tester)));
+    }
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(barTop(tester), greaterThanOrEqualTo(screenHeight(tester)));
+  });
+
+  testWidgets('a scroll up shorter than the reveal leaves the bar hidden', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    await hide(tester);
+
+    final double start = listPosition(tester).pixels;
+    final TestGesture gesture = await climb(tester, [
+      navBarRevealDistance - kTouchSlop - 1 - 2,
+    ]);
+    expect(start - listPosition(tester).pixels, lessThan(navBarRevealDistance));
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(barTop(tester), greaterThanOrEqualTo(screenHeight(tester)));
+  });
+
+  testWidgets(
+    'a scroll up of 24 dp brings the bar back at once, the finger still down',
+    (tester) async {
+      await pumpShell(tester);
+      final double shown = barTop(tester);
+      await hide(tester);
+
+      final TestGesture gesture = await climb(tester, [24 - kTouchSlop - 1]);
+      await tester.pump(navBarSettleDuration);
+
+      expect(barTop(tester), shown);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(barTop(tester), shown);
+    },
+  );
+
+  testWidgets(
+    'a small dip while scrolling up keeps counting toward the reveal',
+    (tester) async {
+      await pumpShell(tester);
+      final double shown = barTop(tester);
+      await hide(tester);
+
+      final TestGesture gesture = await climb(tester, [
+        navBarRevealDistance - kTouchSlop - 1 - 3,
+        -navBarRevealSlack / 2,
+        6,
+      ]);
+      await tester.pump(navBarSettleDuration);
+
+      expect(barTop(tester), shown);
+      await gesture.moveBy(const Offset(0, -navBarRevealSlack / 2));
+      await tester.pump();
+      expect(barTop(tester), shown);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets('letting go after a short scroll down hides the bar', (
+    tester,
+  ) async {
+    await pumpShell(tester);
+    final double shown = barTop(tester);
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.drag(find.byType(ListView), const Offset(0, 200));
+    await tester.pumpAndSettle();
+    expect(barTop(tester), shown);
+
+    final TestGesture gesture = await tester.startGesture(
+      tester.getCenter(find.byType(ListView)),
+    );
+    await gesture.moveBy(const Offset(0, -(kTouchSlop + 1)));
+    await gesture.moveBy(const Offset(0, -20));
+    await tester.pump();
+    expect(barTop(tester), inExclusiveRange(shown, screenHeight(tester)));
+
+    await tester.pump(const Duration(milliseconds: 500));
+    await gesture.up();
     await tester.pumpAndSettle();
 
     expect(barTop(tester), greaterThanOrEqualTo(screenHeight(tester)));
@@ -444,6 +622,8 @@ void main() {
       );
       await gesture.moveBy(const Offset(0, -40));
       await tester.pump();
+      await gesture.moveBy(const Offset(0, -20));
+      await tester.pump();
       final double top = barTop(tester);
       final double scrolled = position().pixels;
       await gesture.moveBy(const Offset(0, -30));
@@ -455,31 +635,6 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
     }
-  });
-
-  testWidgets('the bar follows the finger and settles at the nearer edge', (
-    tester,
-  ) async {
-    await pumpShell(tester);
-    final double shown = barTop(tester);
-    await tester.drag(find.byType(ListView), const Offset(0, -400));
-    await tester.drag(find.byType(ListView), const Offset(0, 200));
-    await tester.pumpAndSettle();
-
-    final TestGesture gesture = await tester.startGesture(
-      tester.getCenter(find.byType(ListView)),
-    );
-    await gesture.moveBy(const Offset(0, -20));
-    await gesture.moveBy(const Offset(0, -4));
-    await tester.pump();
-
-    expect(barTop(tester), inExclusiveRange(shown, screenHeight(tester)));
-
-    await tester.pump(const Duration(milliseconds: 500));
-    await gesture.up();
-    await tester.pumpAndSettle();
-
-    expect(barTop(tester), shown);
   });
 
   testWidgets('a page with a dock shows it in the bar above the tabs', (
