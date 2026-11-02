@@ -34,21 +34,21 @@ class SheetButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
         child: SizedBox(
-          height: 32,
+          height: 40,
           child: Padding(
             padding: label == null && count == null
-                ? const EdgeInsets.symmetric(horizontal: 8)
-                : const EdgeInsets.fromLTRB(8, 0, 10, 0),
+                ? const EdgeInsets.symmetric(horizontal: 10)
+                : const EdgeInsets.fromLTRB(10, 0, 12, 0),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               spacing: 6,
               children: [
-                Icon(icon, size: 16, color: selected ? accent : null),
+                Icon(icon, size: 18, color: selected ? accent : null),
                 if (label != null)
                   Text(
                     label!,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       color: selected ? accent : null,
                     ),
                   ),
@@ -56,7 +56,7 @@ class SheetButton extends StatelessWidget {
                   Text(
                     '$count',
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

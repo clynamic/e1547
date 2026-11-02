@@ -31,7 +31,7 @@ class MetaPanel extends StatelessWidget {
             : controller.terms.where((e) => metaKindOf(e) == kind).join(' ');
         return SheetPanel(
           title: kind?.label ?? 'Add a filter',
-          icon: kind == null ? Icons.keyboard : Icons.arrow_back,
+          icon: kind == null ? null : Icons.arrow_back,
           tooltip: kind == null ? 'Close' : 'All filters',
           onClose: onBack,
           trailing: Text(

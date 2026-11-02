@@ -552,16 +552,38 @@ void main() {
       expect(find.text('lucario', findRichText: true), findsNothing);
     });
 
-    displayTest('a narrow sheet shows the filter chip as an icon', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(300, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+    displayTest('switching filters grows the panel over time, the field '
+        'staying put', (tester) async {
       await openSheet(tester);
+      await tester.tap(find.text('Filters'));
+      await env.settle(tester);
+      final double field = tester.getTopLeft(find.byType(TextField)).dy;
+      double top() => tester
+          .getTopLeft(
+            find.ancestor(
+              of: find.byType(MetaPanel),
+              matching: find.byType(AnimatedSize),
+            ),
+          )
+          .dy;
+      final double catalog = top();
 
-      expect(find.text('Filters'), findsNothing);
-      expect(find.byTooltip('Filters'), findsOneWidget);
+      await tester.tap(find.text('People'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final double midway = top();
+      await env.settle(tester);
+      final double people = top();
+
+      expect(people, isNot(catalog));
+      expect(
+        midway,
+        inExclusiveRange(
+          catalog < people ? catalog : people,
+          catalog < people ? people : catalog,
+        ),
+      );
+      expect(tester.getTopLeft(find.byType(TextField)).dy, field);
     });
 
     displayTest('a metatag chip opens its builder', (tester) async {
@@ -576,16 +598,26 @@ void main() {
       expect(find.byType(QueryChipActions), findsNothing);
     });
 
-    displayTest('focusing the field closes the filters', (tester) async {
+    displayTest('the filters open above the field, step aside while it is '
+        'typed in, and return to the builder they showed', (tester) async {
       await openSheet(tester);
       await tester.tap(find.text('Filters'));
       await env.settle(tester);
+      await tester.tap(find.text('Counts'));
+      await env.settle(tester);
+      expect(
+        tester.getBottomLeft(find.byType(CountsBuilder)).dy,
+        lessThan(tester.getTopLeft(find.byType(TextField)).dy),
+      );
 
       await tester.tap(find.byType(TextField));
       await env.settle(tester);
-
       expect(find.byType(MetaPanel), findsNothing);
       expect(tester.testTextInput.isVisible, isTrue);
+
+      FocusManager.instance.primaryFocus?.unfocus();
+      await env.settle(tester);
+      expect(find.byType(CountsBuilder), findsOneWidget);
     });
 
     displayTest('a chip takes the colour of its tag category', (tester) async {
@@ -1009,7 +1041,7 @@ void main() {
 
       expect(
         find.descendant(
-          of: find.widgetWithText(SheetButton, 'Filters'),
+          of: find.byType(SheetFiltersButton),
           matching: find.text('2'),
         ),
         findsOneWidget,

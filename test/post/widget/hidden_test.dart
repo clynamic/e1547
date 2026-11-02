@@ -166,6 +166,57 @@ void main() {
     );
   });
 
+  displayTest('the search sheet names the blacklist when there is room, '
+      'shows its count alone when narrow, and stands as tall as Filters', (
+    tester,
+  ) async {
+    for (final (double width, bool named) in [(800.0, true), (300.0, false)]) {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        env.app(
+          Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: PostSearchSheet(
+                query: '',
+                filter: filter,
+                onShowHidden: () {},
+                onSubmit: (_) {},
+                onAllRecent: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await env.settle(tester);
+
+      expect(
+        find.text('Blacklist'),
+        named ? findsOneWidget : findsNothing,
+        reason: '$width',
+      );
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.byIcon(Icons.block),
+            matching: find.byType(SheetButton),
+          ),
+          matching: find.text('2'),
+        ),
+        findsOneWidget,
+        reason: '$width',
+      );
+      expect(
+        tester.getSize(find.byType(SheetButton)).height,
+        tester.getSize(find.byType(SheetFiltersButton)).height,
+        reason: '$width',
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   group('PostDock', () {
     int hidden = 0;
 

@@ -7,7 +7,7 @@ class SheetPanel extends StatelessWidget {
     required this.title,
     required this.onClose,
     required this.child,
-    this.icon = Icons.keyboard,
+    this.icon,
     this.tooltip = 'Close',
     this.trailing,
   });
@@ -15,7 +15,7 @@ class SheetPanel extends StatelessWidget {
   final String title;
   final VoidCallback onClose;
   final Widget child;
-  final IconData icon;
+  final IconData? icon;
   final String tooltip;
   final Widget? trailing;
 
@@ -42,11 +42,14 @@ class SheetPanel extends StatelessWidget {
             child: Row(
               spacing: 8,
               children: [
-                IconButton(
-                  tooltip: tooltip,
-                  onPressed: onClose,
-                  icon: Icon(icon, size: 20),
-                ),
+                if (icon case final icon?)
+                  IconButton(
+                    tooltip: tooltip,
+                    onPressed: onClose,
+                    icon: Icon(icon, size: 20),
+                  )
+                else
+                  const SizedBox(width: 8),
                 Text(
                   title,
                   style: const TextStyle(

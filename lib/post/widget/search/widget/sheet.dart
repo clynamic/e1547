@@ -97,6 +97,8 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
 
   bool get panel => catalog || building != null;
 
+  bool get shown => panel && !focus.hasFocus;
+
   @override
   void initState() {
     super.initState();
@@ -104,12 +106,7 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
   }
 
   void _onFocus() {
-    if (focus.hasFocus && panel) {
-      setState(() {
-        catalog = false;
-        building = null;
-      });
-    }
+    if (panel) setState(() {});
   }
 
   void _openPanel(MetaKind? kind) {
@@ -236,7 +233,7 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
     final bool left = Handedness.of(context) == Handedness.left;
     final Color well = AppStyle.of(context).well;
     return ListenableBuilder(
-      listenable: controller,
+      listenable: Listenable.merge([controller, focus]),
       builder: (context, child) => QueryBuilder(
         query: context.watch<Client>().tags.usePreview(
           names: tagPreviewNames(controller.terms),
@@ -247,7 +244,7 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
           }
           final int? unknown = unknownIn(controller.terms);
           final bool tabs =
-              !panel &&
+              !shown &&
               controller.selected == null &&
               controller.typed.isEmpty &&
               unknown == null;
@@ -256,7 +253,34 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SheetGrip(),
-              if (!panel) body(unknown),
+              if (shown)
+                Flexible(
+                  child: SingleChildScrollView(
+                    primary: false,
+                    reverse: true,
+                    child: AnimatedSize(
+                      duration: defaultAnimationDuration,
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.bottomCenter,
+                      child: MetaPanel(
+                        controller: controller,
+                        me: context.watch<Client>().identity.username,
+                        pools: PoolSetBuilder(
+                          controller: controller,
+                          me: context.watch<Client>().identity.username,
+                          onOpenPool: widget.onOpenPool,
+                        ),
+                        kind: building,
+                        onPick: _openPanel,
+                        onBack: building != null
+                            ? () => _openPanel(null)
+                            : _closePanel,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                body(unknown),
               if (tabs)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -274,55 +298,52 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
                     ],
                   ),
                 ),
-              Padding(
+              Container(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                decoration: shown
+                    ? BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: AppStyle.of(context).line),
+                        ),
+                      )
+                    : null,
                 child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final bool compact =
-                        constraints.maxWidth < searchSheetLabelWidth;
-                    return Row(
-                      textDirection: left
-                          ? TextDirection.rtl
-                          : TextDirection.ltr,
-                      spacing: 6,
-                      children: [
-                        if (widget.filter case final filter?
-                            when widget.onShowHidden != null)
-                          ListenableBuilder(
-                            listenable: filter,
-                            builder: (context, child) {
-                              if (filter.matchCountsByEntry.isEmpty) {
-                                return const SizedBox.shrink();
-                              }
-                              return SheetButton(
-                                color: well,
-                                onTap: widget.onShowHidden!,
-                                icon: Icons.block,
-                                label: compact ? null : 'Blacklist',
-                                tooltip: 'Blacklist',
-                                count: filter.blockedCount,
-                              );
-                            },
-                          ),
-                        SheetButton(
-                          color: well,
-                          selected: panel,
-                          onTap: panel ? _closePanel : () => _openPanel(null),
-                          icon: Icons.tune,
-                          label: compact ? null : 'Filters',
-                          tooltip: 'Filters',
-                          count: switch (controller.terms
-                              .where((e) => metaKindOf(e) != null)
-                              .length) {
-                            0 => null,
-                            final int count => count,
+                  builder: (context, constraints) => Row(
+                    textDirection: left ? TextDirection.rtl : TextDirection.ltr,
+                    spacing: 6,
+                    children: [
+                      if (widget.filter case final filter?
+                          when widget.onShowHidden != null)
+                        ListenableBuilder(
+                          listenable: filter,
+                          builder: (context, child) {
+                            if (filter.matchCountsByEntry.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return SheetButton(
+                              color: well,
+                              onTap: widget.onShowHidden!,
+                              icon: Icons.block,
+                              label:
+                                  constraints.maxWidth >= searchSheetLabelWidth
+                                  ? 'Blacklist'
+                                  : null,
+                              tooltip: 'Blacklist',
+                              count: filter.blockedCount,
+                            );
                           },
                         ),
-                        const Spacer(),
-                        SheetSearchButton(onTap: submit),
-                      ],
-                    );
-                  },
+                      SheetFiltersButton(
+                        open: shown,
+                        count: controller.terms
+                            .where((e) => metaKindOf(e) != null)
+                            .length,
+                        onTap: shown ? _closePanel : () => _openPanel(building),
+                      ),
+                      const Spacer(),
+                      SheetSearchButton(onTap: submit),
+                    ],
+                  ),
                 ),
               ),
               Padding(
@@ -352,26 +373,6 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
                   ],
                 ),
               ),
-              if (panel)
-                Flexible(
-                  child: SingleChildScrollView(
-                    primary: false,
-                    child: MetaPanel(
-                      controller: controller,
-                      me: context.watch<Client>().identity.username,
-                      pools: PoolSetBuilder(
-                        controller: controller,
-                        me: context.watch<Client>().identity.username,
-                        onOpenPool: widget.onOpenPool,
-                      ),
-                      kind: building,
-                      onPick: _openPanel,
-                      onBack: building != null
-                          ? () => _openPanel(null)
-                          : _closePanel,
-                    ),
-                  ),
-                ),
             ],
           );
         },
