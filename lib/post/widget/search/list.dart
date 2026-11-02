@@ -198,7 +198,6 @@ class PostTimelineSliver extends StatelessWidget {
         builderDelegate: postPagedChildBuilderDelegate(
           state: state,
           fetchNextPage: fetchNextPage,
-          skeleton: const PostFeedSkeleton(),
           itemBuilder: (context, item, index) => Padding(
             padding:
                 LimitedWidthLayout.maybeOf(context)?.padding ?? EdgeInsets.zero,

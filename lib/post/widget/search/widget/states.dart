@@ -9,11 +9,9 @@ PagedChildBuilderDelegate<Post> postPagedChildBuilderDelegate({
   required ItemWidgetBuilder<Post> itemBuilder,
   required PagingState<int, Post> state,
   required VoidCallback fetchNextPage,
-  Widget skeleton = const PostGridSkeleton(),
 }) {
   return PagedChildBuilderDelegate<Post>(
     itemBuilder: itemBuilder,
-    firstPageProgressIndicatorBuilder: (context) => skeleton,
     firstPageErrorIndicatorBuilder: (context) =>
         PostResultsFailure(error: state.error, onRetry: fetchNextPage),
     noItemsFoundIndicatorBuilder: (context) => const PostResultsEmpty(),

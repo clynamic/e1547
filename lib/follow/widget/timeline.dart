@@ -25,7 +25,10 @@ class BrowseTimeline extends StatelessWidget {
             return CustomScrollView(
               slivers: [
                 ...top(null),
-                const SliverToBoxAdapter(child: PostFeedSkeleton()),
+                PostTimelineSliver(
+                  state: PagingState<int, Post>(isLoading: true),
+                  fetchNextPage: () {},
+                ),
               ],
             );
           }

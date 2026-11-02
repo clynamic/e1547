@@ -193,10 +193,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Hot'));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)),
-      );
-      await tester.pumpAndSettle();
+      await env.settle(tester);
 
       expect(settings.browseFeed.value, BrowseFeed.hot);
       expect(find.byType(BrowseFeedCard), findsNothing);
@@ -208,13 +205,15 @@ void main() {
       expect(find.text('No tags'), findsOneWidget);
     });
 
-    displayTest('the timeline loads behind feed skeletons', (tester) async {
+    displayTest('the timeline loads behind placeholder feed posts', (
+      tester,
+    ) async {
       await env.client.follows.create(tags: 'tag_32', type: FollowType.update);
 
       await showPage(tester, feed: BrowseFeed.timeline, settled: false);
       await tester.pump();
 
-      expect(find.byType(PostFeedSkeleton), findsOneWidget);
+      expect(skeletons(find.byType(PostFeedTile)), findsWidgets);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await env.settle(tester);
     });

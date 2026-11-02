@@ -135,6 +135,8 @@ void main() {
     WidgetTester tester,
     GridQuilt stagger,
   ) async {
+    animating = true;
+    addTearDown(() => animating = false);
     await show(
       tester,
       TileLayout(
@@ -150,75 +152,66 @@ void main() {
         ),
       ),
     );
-    return tester
-        .widgetList<Container>(
-          find.descendant(
-            of: find.byType(PostGridSkeleton),
-            matching: find.byType(Container),
-          ),
-        )
-        .map((e) => tester.getRect(find.byWidget(e)))
-        .toList();
+    final Finder tiles = skeletons(find.byType(PostImageTile));
+    return [
+      for (int i = 0; i < tiles.evaluate().length; i++)
+        tester.getRect(tiles.at(i)),
+    ];
   }
 
-  testWidgets('a square grid loads behind tiles the size of its posts', (
-    tester,
-  ) async {
-    final List<Rect> tiles = await showSkeleton(tester, GridQuilt.square);
+  testWidgets(
+    'a square grid loads behind placeholder tiles the size of its posts',
+    (tester) async {
+      final List<Rect> tiles = await showSkeleton(tester, GridQuilt.square);
+      await show(
+        tester,
+        TileLayout(
+          tileSize: 200,
+          child: CustomScrollView(
+            slivers: [
+              PostGridSliver(
+                state: PagingState<int, Post>(
+                  pages: [
+                    [samplePost(), samplePost(id: 2)],
+                  ],
+                  keys: const [1],
+                ),
+                fetchNextPage: () {},
+              ),
+            ],
+          ),
+        ),
+      );
+      final Size post = tester.getSize(find.byType(PostImageTile).first);
+
+      expect(tiles, isNotEmpty);
+      for (final Rect tile in tiles) {
+        expect(tile.size, post);
+      }
+    },
+  );
+
+  testWidgets(
+    'a masonry grid loads behind placeholder columns that start at the top',
+    (tester) async {
+      final List<Rect> tiles = await showSkeleton(tester, GridQuilt.vertical);
+
+      final double top = tiles.map((e) => e.top).reduce(min);
+      final Set<double> columns = tiles.map((e) => e.left).toSet();
+      expect(columns, hasLength(4));
+      for (final double left in columns) {
+        expect(
+          tiles.where((e) => e.left == left).map((e) => e.top).reduce(min),
+          top,
+        );
+      }
+      expect(tiles.map((e) => e.height).toSet().length, greaterThan(1));
+    },
+  );
+
+  testWidgets('a feed loads behind placeholder feed posts', (tester) async {
     animating = true;
     addTearDown(() => animating = false);
-    await show(
-      tester,
-      TileLayout(
-        tileSize: 200,
-        child: CustomScrollView(
-          slivers: [
-            PostGridSliver(
-              state: PagingState<int, Post>(
-                pages: [
-                  [samplePost(), samplePost(id: 2)],
-                ],
-                keys: const [1],
-              ),
-              fetchNextPage: () {},
-            ),
-          ],
-        ),
-      ),
-    );
-    final Size post = tester.getSize(
-      find
-          .descendant(
-            of: find.byType(PostTile).first,
-            matching: find.byType(Material),
-          )
-          .first,
-    );
-
-    expect(tiles, isNotEmpty);
-    for (final Rect tile in tiles) {
-      expect(tile.size, post);
-    }
-  });
-
-  testWidgets('a masonry grid loads behind columns that start at the top', (
-    tester,
-  ) async {
-    final List<Rect> tiles = await showSkeleton(tester, GridQuilt.vertical);
-
-    final double top = tiles.map((e) => e.top).reduce(min);
-    final Set<double> columns = tiles.map((e) => e.left).toSet();
-    expect(columns, hasLength(4));
-    for (final double left in columns) {
-      expect(
-        tiles.where((e) => e.left == left).map((e) => e.top).reduce(min),
-        top,
-      );
-    }
-    expect(tiles.map((e) => e.height).toSet().length, greaterThan(1));
-  });
-
-  testWidgets('a feed loads behind feed skeletons', (tester) async {
     await show(
       tester,
       CustomScrollView(
@@ -231,8 +224,8 @@ void main() {
       ),
     );
 
-    expect(find.byType(PostFeedSkeleton), findsOneWidget);
-    expect(find.byType(PostGridSkeleton), findsNothing);
+    expect(skeletons(find.byType(PostFeedTile)), findsWidgets);
+    expect(skeletons(find.byType(PostTile)), findsNothing);
   });
 
   displayTest('no posts offers to remove the last term in a new page', (

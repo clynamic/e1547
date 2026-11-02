@@ -367,41 +367,50 @@ class PostFeedTile extends StatelessWidget {
                       ],
                     ),
                   ),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(
-                      AppStyle.of(context).smallRadius,
-                    ),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => PostCommentsPage(postId: post.id),
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Row(
-                        spacing: 4,
-                        children: [
-                          Icon(
-                            Icons.comment,
-                            size: 16,
-                            color: dimTextColor(context),
+                  Skeleton.ignore(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 10,
+                      children: [
+                        InkWell(
+                          borderRadius: BorderRadius.circular(
+                            AppStyle.of(context).smallRadius,
                           ),
-                          Text(
-                            '${post.commentCount}',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: dimTextColor(context),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  PostCommentsPage(postId: post.id),
                             ),
                           ),
-                        ],
-                      ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Row(
+                              spacing: 4,
+                              children: [
+                                Icon(
+                                  Icons.comment,
+                                  size: 16,
+                                  color: dimTextColor(context),
+                                ),
+                                Text(
+                                  '${post.commentCount}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: dimTextColor(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        IconTheme.merge(
+                          data: IconThemeData(
+                            color: dimTextColor(context, highTextOpacity),
+                          ),
+                          child: FavoriteButton(post: post, size: 22),
+                        ),
+                      ],
                     ),
-                  ),
-                  IconTheme.merge(
-                    data: IconThemeData(
-                      color: dimTextColor(context, highTextOpacity),
-                    ),
-                    child: FavoriteButton(post: post, size: 22),
                   ),
                 ],
               ),
