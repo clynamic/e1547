@@ -11,9 +11,19 @@ void main() {
       {
         PostSetOrder.updatedAt: 'updated_at',
         PostSetOrder.name: 'name',
-        PostSetOrder.createdAt: 'id_desc',
+        PostSetOrder.shortname: 'shortname',
         PostSetOrder.postCount: 'post_count',
+        PostSetOrder.oldest: 'created_at',
       },
+    );
+  });
+
+  test('a short name is searched as given', () {
+    expect(
+      const PostSetParams(
+        shortname: 'riolu_faves',
+      ).toQuery()['search[shortname]'],
+      'riolu_faves',
     );
   });
 }

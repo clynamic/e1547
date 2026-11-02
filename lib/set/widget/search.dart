@@ -16,14 +16,20 @@ String postSetCountWords(PostSet set) =>
 String postSetSubtitle(PostSet set) =>
     '${postSetCountWords(set)} · ${set.public ? 'public' : 'private'}';
 
-String postSetParamsWords(PostSetParams params) => [
-  if (params.creator case final creator?) 'by $creator',
-  if (params.creator == null || params.order != null)
-    (params.order ?? PostSetOrder.updatedAt).label,
-].join(' · ');
+String postSetParamsWords(PostSetParams params) {
+  final List<String> filters = [
+    if (params.shortname case final shortname?) 'short name $shortname',
+    if (params.creator case final creator?) 'by $creator',
+  ];
+  return [
+    ...filters,
+    if (filters.isEmpty || params.order != null)
+      (params.order ?? PostSetOrder.updatedAt).label,
+  ].join(' · ');
+}
 
 int postSetFilterCount(PostSetParams params) =>
-    [params.creator, params.order].nonNulls.length;
+    [params.shortname, params.creator, params.order].nonNulls.length;
 
 void openPostSet(BuildContext context, PostSet set) =>
     Navigator.of(context).push(
@@ -285,6 +291,14 @@ class PostSetFilterPanel extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 16,
     children: [
+      FormSection(
+        label: 'Short name',
+        child: FormTextField(
+          value: params.shortname,
+          hint: 'Like riolu_faves',
+          onChanged: (value) => onChange(params.copyWith(shortname: value)),
+        ),
+      ),
       FormSection(
         label: 'By',
         child: UserNameField(

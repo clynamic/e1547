@@ -14,7 +14,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PostSetParams implements DiagnosticableTreeMixin {
 
- String? get name; String? get creator; PostSetOrder? get order;
+ String? get name; String? get shortname; String? get creator; PostSetOrder? get order;
 /// Create a copy of PostSetParams
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,21 +26,21 @@ $PostSetParamsCopyWith<PostSetParams> get copyWith => _$PostSetParamsCopyWithImp
 void debugFillProperties(DiagnosticPropertiesBuilder properties) {
   properties
     ..add(DiagnosticsProperty('type', 'PostSetParams'))
-    ..add(DiagnosticsProperty('name', name))..add(DiagnosticsProperty('creator', creator))..add(DiagnosticsProperty('order', order));
+    ..add(DiagnosticsProperty('name', name))..add(DiagnosticsProperty('shortname', shortname))..add(DiagnosticsProperty('creator', creator))..add(DiagnosticsProperty('order', order));
 }
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PostSetParams&&(identical(other.name, name) || other.name == name)&&(identical(other.creator, creator) || other.creator == creator)&&(identical(other.order, order) || other.order == order));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PostSetParams&&(identical(other.name, name) || other.name == name)&&(identical(other.shortname, shortname) || other.shortname == shortname)&&(identical(other.creator, creator) || other.creator == creator)&&(identical(other.order, order) || other.order == order));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,creator,order);
+int get hashCode => Object.hash(runtimeType,name,shortname,creator,order);
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
-  return 'PostSetParams(name: $name, creator: $creator, order: $order)';
+  return 'PostSetParams(name: $name, shortname: $shortname, creator: $creator, order: $order)';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $PostSetParamsCopyWith<$Res>  {
   factory $PostSetParamsCopyWith(PostSetParams value, $Res Function(PostSetParams) _then) = _$PostSetParamsCopyWithImpl;
 @useResult
 $Res call({
- String? name, String? creator, PostSetOrder? order
+ String? name, String? shortname, String? creator, PostSetOrder? order
 });
 
 
@@ -68,9 +68,10 @@ class _$PostSetParamsCopyWithImpl<$Res>
 
 /// Create a copy of PostSetParams
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = freezed,Object? creator = freezed,Object? order = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = freezed,Object? shortname = freezed,Object? creator = freezed,Object? order = freezed,}) {
   return _then(_self.copyWith(
 name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String?,shortname: freezed == shortname ? _self.shortname : shortname // ignore: cast_nullable_to_non_nullable
 as String?,creator: freezed == creator ? _self.creator : creator // ignore: cast_nullable_to_non_nullable
 as String?,order: freezed == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
 as PostSetOrder?,
@@ -85,10 +86,11 @@ as PostSetOrder?,
 
 
 class _PostSetParams extends PostSetParams with DiagnosticableTreeMixin {
-  const _PostSetParams({this.name, this.creator, this.order}): super._();
+  const _PostSetParams({this.name, this.shortname, this.creator, this.order}): super._();
   
 
 @override final  String? name;
+@override final  String? shortname;
 @override final  String? creator;
 @override final  PostSetOrder? order;
 
@@ -103,21 +105,21 @@ _$PostSetParamsCopyWith<_PostSetParams> get copyWith => __$PostSetParamsCopyWith
 void debugFillProperties(DiagnosticPropertiesBuilder properties) {
   properties
     ..add(DiagnosticsProperty('type', 'PostSetParams'))
-    ..add(DiagnosticsProperty('name', name))..add(DiagnosticsProperty('creator', creator))..add(DiagnosticsProperty('order', order));
+    ..add(DiagnosticsProperty('name', name))..add(DiagnosticsProperty('shortname', shortname))..add(DiagnosticsProperty('creator', creator))..add(DiagnosticsProperty('order', order));
 }
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PostSetParams&&(identical(other.name, name) || other.name == name)&&(identical(other.creator, creator) || other.creator == creator)&&(identical(other.order, order) || other.order == order));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PostSetParams&&(identical(other.name, name) || other.name == name)&&(identical(other.shortname, shortname) || other.shortname == shortname)&&(identical(other.creator, creator) || other.creator == creator)&&(identical(other.order, order) || other.order == order));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,name,creator,order);
+int get hashCode => Object.hash(runtimeType,name,shortname,creator,order);
 
 @override
 String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
-  return 'PostSetParams(name: $name, creator: $creator, order: $order)';
+  return 'PostSetParams(name: $name, shortname: $shortname, creator: $creator, order: $order)';
 }
 
 
@@ -128,7 +130,7 @@ abstract mixin class _$PostSetParamsCopyWith<$Res> implements $PostSetParamsCopy
   factory _$PostSetParamsCopyWith(_PostSetParams value, $Res Function(_PostSetParams) _then) = __$PostSetParamsCopyWithImpl;
 @override @useResult
 $Res call({
- String? name, String? creator, PostSetOrder? order
+ String? name, String? shortname, String? creator, PostSetOrder? order
 });
 
 
@@ -145,9 +147,10 @@ class __$PostSetParamsCopyWithImpl<$Res>
 
 /// Create a copy of PostSetParams
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? name = freezed,Object? creator = freezed,Object? order = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? name = freezed,Object? shortname = freezed,Object? creator = freezed,Object? order = freezed,}) {
   return _then(_PostSetParams(
 name: freezed == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String?,shortname: freezed == shortname ? _self.shortname : shortname // ignore: cast_nullable_to_non_nullable
 as String?,creator: freezed == creator ? _self.creator : creator // ignore: cast_nullable_to_non_nullable
 as String?,order: freezed == order ? _self.order : order // ignore: cast_nullable_to_non_nullable
 as PostSetOrder?,

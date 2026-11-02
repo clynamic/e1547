@@ -79,26 +79,39 @@ void main() {
       expect(filter.filter(sampleSet(creator: 3, public: false)), isTrue);
     });
 
-    test('the set dock names the author and the order, and counts both', () {
-      expect(postSetParamsWords(const PostSetParams()), 'Recently updated');
-      expect(
-        postSetParamsWords(const PostSetParams(creator: 'tester')),
-        'by tester',
-      );
-      expect(
-        postSetParamsWords(
-          const PostSetParams(creator: 'tester', order: PostSetOrder.name),
-        ),
-        'by tester · Name',
-      );
-      expect(postSetFilterCount(const PostSetParams()), 0);
-      expect(
-        postSetFilterCount(
-          const PostSetParams(creator: 'tester', order: PostSetOrder.name),
-        ),
-        2,
-      );
-    });
+    test(
+      'the set dock names the short name, author and order, and counts them',
+      () {
+        expect(postSetParamsWords(const PostSetParams()), 'Recently updated');
+        expect(
+          postSetParamsWords(const PostSetParams(creator: 'tester')),
+          'by tester',
+        );
+        expect(
+          postSetParamsWords(
+            const PostSetParams(creator: 'tester', order: PostSetOrder.name),
+          ),
+          'by tester · Name',
+        );
+        expect(
+          postSetParamsWords(
+            const PostSetParams(shortname: 'riolu_faves', creator: 'tester'),
+          ),
+          'short name riolu_faves · by tester',
+        );
+        expect(postSetFilterCount(const PostSetParams()), 0);
+        expect(
+          postSetFilterCount(const PostSetParams(shortname: 'riolu_faves')),
+          1,
+        );
+        expect(
+          postSetFilterCount(
+            const PostSetParams(creator: 'tester', order: PostSetOrder.name),
+          ),
+          2,
+        );
+      },
+    );
   });
 
   group('Search', () {

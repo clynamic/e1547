@@ -7,8 +7,9 @@ part 'params.freezed.dart';
 enum PostSetOrder {
   updatedAt('updated_at', 'Recently updated', 'last updated'),
   name('name', 'Name', 'by name'),
-  createdAt('id_desc', 'Newest', 'newest first'),
-  postCount('post_count', 'Most posts', 'most posts');
+  shortname('shortname', 'Short name', 'by short name'),
+  postCount('post_count', 'Most posts', 'most posts'),
+  oldest('created_at', 'Oldest', 'oldest first');
 
   const PostSetOrder(this.value, this.label, this.words);
 
@@ -21,6 +22,7 @@ enum PostSetOrder {
 abstract class PostSetParams with _$PostSetParams {
   const factory PostSetParams({
     String? name,
+    String? shortname,
     String? creator,
     PostSetOrder? order,
   }) = _PostSetParams;
@@ -29,6 +31,7 @@ abstract class PostSetParams with _$PostSetParams {
 
   QueryMap toQuery() => <String, Object?>{
     'search[name]': name,
+    'search[shortname]': shortname,
     'search[creator_name]': creator,
     'search[order]': (order ?? PostSetOrder.updatedAt).value,
   }.toQuery();
