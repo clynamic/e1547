@@ -111,10 +111,7 @@ class LoadingPage extends StatelessWidget {
             action: PagedChildBuilderRetryButton(onRetry),
           );
         case LoadingPageState.empty:
-          return IconMessage(
-            icon: const Icon(Icons.clear),
-            title: onEmpty ?? const Text('Nothing to see here'),
-          );
+          return Center(child: onEmpty ?? const Text('Nothing to see here'));
         case LoadingPageState.done:
           return child(context);
       }

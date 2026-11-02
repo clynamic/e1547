@@ -46,10 +46,7 @@ PagedChildBuilderDelegate<T> defaultPagedChildBuilderDelegate<T>({
     ),
     noItemsFoundIndicatorBuilder: (context) => pageBuilder!(
       context,
-      IconMessage(
-        icon: const Icon(Icons.clear),
-        title: onEmpty ?? const Text('Nothing to see here'),
-      ),
+      Center(child: onEmpty ?? const Text('Nothing to see here')),
     ),
     firstPageErrorIndicatorBuilder: (context) => pageBuilder!(
       context,
