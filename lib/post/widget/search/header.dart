@@ -144,7 +144,7 @@ class PostSearchTitle extends StatelessWidget {
                 spacing: 4,
                 children: [
                   title(
-                    value == null ? 'pool #$pool' : tagToName(value.name),
+                    value == null ? 'pool #$pool' : poolName(value),
                     Icons.photo_library,
                     TagCategory.general.colorFor(theme.brightness),
                   ),

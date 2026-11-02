@@ -5,3 +5,5 @@ extension Linking on Pool {
 }
 
 String getPoolLink(int id) => '/pools/$id';
+
+String poolName(Pool pool) => pool.name.replaceAll('_', ' ');

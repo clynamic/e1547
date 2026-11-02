@@ -5,7 +5,6 @@ import 'package:e1547/pool/pool.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/shared/shared.dart';
-import 'package:e1547/tag/tag.dart';
 import 'package:flutter/material.dart';
 
 String poolPositionWords(Pool pool, int postId) {
@@ -34,7 +33,7 @@ class PostPoolsSection extends StatelessWidget {
         count: pools.length,
         summary: state.data == null
             ? '#${pools.first}'
-            : '${tagToName(state.data!.name)} · '
+            : '${poolName(state.data!)} · '
                   '${poolPositionWords(state.data!, post.id)}',
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -96,7 +95,7 @@ class PostPoolEntry extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            pool == null ? '#$id' : tagToName(pool.name),
+                            pool == null ? '#$id' : poolName(pool),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 15),

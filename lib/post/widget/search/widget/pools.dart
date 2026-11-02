@@ -132,7 +132,7 @@ class PoolChoice extends StatelessWidget {
             ),
           ),
           Text(
-            tagToName(pool.name),
+            poolName(pool),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 13),
@@ -210,7 +210,7 @@ class PickedPool extends StatelessWidget {
           children: [
             CoverRow(
               cover: pool.postIds.firstOrNull,
-              title: tagToName(pool.name),
+              title: poolName(pool),
               subtitle: Text(poolSubtitle(pool)),
               trailing: Icon(Icons.check, color: theme.colorScheme.primary),
               onTap: onRemove,

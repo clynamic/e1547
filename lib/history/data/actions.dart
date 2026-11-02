@@ -29,6 +29,7 @@ extension Identification on History {
     if (title != null) {
       switch (type) {
         case LinkType.pool:
+          return title!.replaceAll('_', ' ');
         case LinkType.wiki:
           return tagToName(title!);
         default:

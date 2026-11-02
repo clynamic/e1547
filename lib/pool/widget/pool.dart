@@ -43,7 +43,7 @@ class PoolPage extends StatelessWidget {
                   child: AdaptiveScaffold(
                     appBar: PostSelectionAppBar(
                       child: DefaultAppBar(
-                        title: Text(tagToName(pool.name)),
+                        title: Text(poolName(pool)),
                         actions: [
                           IconButton(
                             icon: const Icon(Icons.info_outline),

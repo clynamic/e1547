@@ -3,7 +3,6 @@ import 'package:e1547/markup/markup.dart';
 import 'package:e1547/pool/pool.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/shared/shared.dart';
-import 'package:e1547/tag/tag.dart';
 import 'package:flutter/material.dart';
 
 Future<void> showPoolPrompt({
@@ -15,7 +14,7 @@ Future<void> showPoolPrompt({
   pinnedHeader: true,
   header: (context) => PromptHeader(
     title: Text(
-      tagToName(pool.name),
+      poolName(pool),
       style: Theme.of(context).textTheme.titleLarge,
       softWrap: true,
     ),

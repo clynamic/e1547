@@ -3,7 +3,6 @@ import 'package:e1547/pool/pool.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/shared/shared.dart';
-import 'package:e1547/tag/tag.dart';
 import 'package:e1547/user/user.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -67,7 +66,7 @@ class PoolCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CoverCard(
     cover: CardCover(id: pool.postIds.firstOrNull),
-    title: tagToName(pool.name),
+    title: poolName(pool),
     subtitle: Text(poolSubtitle(pool)),
     onTap: onTap,
     onLongPress: () => showPoolPrompt(context: context, pool: pool),
@@ -183,7 +182,7 @@ class PoolSuggestions extends StatelessWidget {
                 for (final Pool pool in pools)
                   CoverRow(
                     cover: pool.postIds.firstOrNull,
-                    title: tagToName(pool.name),
+                    title: poolName(pool),
                     subtitle: Text(poolSubtitle(pool, detailed: true)),
                     onTap: () => onPick(pool),
                   ),

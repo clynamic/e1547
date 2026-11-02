@@ -83,9 +83,7 @@ class FollowServer with Disposable {
           thumbnail: latest != null
               ? Value(latest.sample ?? latest.preview)
               : const Value.absent(),
-          title: pool != null
-              ? Value(tagToName(pool.name))
-              : const Value.absent(),
+          title: pool != null ? Value(poolName(pool)) : const Value.absent(),
           unseen: seen ?? true ? const Value(0) : const Value.absent(),
         ),
       );

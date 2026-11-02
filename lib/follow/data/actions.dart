@@ -31,7 +31,7 @@ extension Updating on Follow {
 
   Follow withPool(Pool pool) {
     Follow updated = this;
-    updated = updated.withTitle(tagToName(pool.name));
+    updated = updated.withTitle(poolName(pool));
     if (!pool.active) {
       updated = updated.copyWith(type: FollowType.bookmark);
     }

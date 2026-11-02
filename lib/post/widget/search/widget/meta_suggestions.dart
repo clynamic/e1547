@@ -212,7 +212,7 @@ class PoolMetaSuggestions extends StatelessWidget {
     final String name = value.replaceAll('_', ' ');
     Widget row(Pool pool) => MetaSuggestionRow(
       typed: typed,
-      label: '${prefix}pool:${tagToName(pool.name)}',
+      label: '${prefix}pool:${poolName(pool)}',
       words: poolSubtitle(pool),
       leading: SizedBox(
         width: 28,
