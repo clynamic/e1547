@@ -705,15 +705,40 @@ void main() {
       expect(find.text('ref sheets'), findsNothing);
     });
 
-    displayTest('Mine without sets says there are none yet', (tester) async {
+    displayTest('the scopes leave out Maintained while you help with no '
+        'set but your own', (tester) async {
+      env.fake.state.sets.add(
+        setJson(6, 'pin_ups', creator: 3044, maintainers: [7]),
+      );
+      await tester.runAsync(signIn);
+      await showPage(tester, kind: SearchKind.sets);
+
+      expect(find.text('Mine'), findsOneWidget);
+      expect(find.text('Maintained'), findsNothing);
+    });
+
+    displayTest('the scopes leave out Mine while you own no set', (
+      tester,
+    ) async {
+      env.fake.state.sets
+        ..removeWhere((e) => e['creator_id'] == 3044)
+        ..add(setJson(6, 'pin_ups', creator: 7, maintainers: [3044]));
+      await tester.runAsync(signIn);
+      await showPage(tester, kind: SearchKind.sets);
+
+      expect(find.text('Maintained'), findsOneWidget);
+      expect(find.text('Mine'), findsNothing);
+    });
+
+    displayTest('the scopes hide while you own and help with no set', (
+      tester,
+    ) async {
       env.fake.state.sets.removeWhere((e) => e['creator_id'] == 3044);
       await tester.runAsync(signIn);
       await showPage(tester, kind: SearchKind.sets);
 
-      await tester.tap(find.text('Mine'));
-      await env.settle(tester);
-
-      expect(find.text('No sets yet'), findsOneWidget);
+      expect(find.text('ref sheets'), findsOneWidget);
+      expect(find.byType(Segments<PostSetScope>), findsNothing);
     });
 
     displayTest('Maintained lists the sets you help with apart from your '

@@ -14,14 +14,40 @@ class SearchSets extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Client client = context.watch<Client>();
+    final String? me = client.identity.username;
+    final int? userId = client.traits.value.userId;
+    if (me == null || userId == null) {
+      return body(context, const [PostSetScope.all]);
+    }
+    return QueryBuilder(
+      query: client.sets.useSearch(
+        query: PostSetParams(creator: me).toQuery(),
+        limit: 1,
+      ),
+      builder: (context, own) => QueryBuilder(
+        query: client.sets.useSearch(query: postSetMaintainerQuery(userId)),
+        builder: (context, maintained) => body(context, [
+          PostSetScope.all,
+          if (own.data?.isNotEmpty ?? false) PostSetScope.mine,
+          if (maintained.data?.any((e) => e.creatorId != userId) ?? false)
+            PostSetScope.maintained,
+        ]),
+      ),
+    );
+  }
+
+  Widget body(BuildContext context, List<PostSetScope> available) {
+    final Client client = context.watch<Client>();
     final PostSetParamsController params = context
         .watch<PostSetParamsController>();
     final PostSetScopeController scopes = context
         .watch<PostSetScopeController>();
     final String? me = client.identity.username;
     final int? userId = client.traits.value.userId;
-    final bool scoped = me != null && userId != null;
-    final PostSetScope scope = scoped ? scopes.value : PostSetScope.all;
+    final bool scoped = available.length > 1;
+    final PostSetScope scope = available.contains(scopes.value)
+        ? scopes.value
+        : PostSetScope.all;
     final InfiniteQuery<List<int>, int> sets = client.sets.usePage(
       query: switch (scope) {
         PostSetScope.all => params.value.toQuery(),
@@ -76,7 +102,7 @@ class SearchSets extends StatelessWidget {
                                       0,
                                     ),
                                     child: Segments<PostSetScope>(
-                                      values: PostSetScope.values,
+                                      values: available,
                                       label: (value) => value.label,
                                       selected: scope,
                                       onPick: (value) => scopes.value = value,
@@ -160,12 +186,7 @@ class SliverPostSetRows extends StatelessWidget {
           ],
         ),
       ),
-      onEmpty: owned
-          ? const ResultsMessage(
-              icon: Icon(Icons.folder, size: 28),
-              title: 'No sets yet',
-            )
-          : const Text('No sets'),
+      onEmpty: const Text('No sets'),
       onError: const Text('Failed to load sets'),
     ),
   );
