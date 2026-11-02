@@ -1032,14 +1032,14 @@ void main() {
 
       final Finder row = find
           .ancestor(
-            of: find.byType(PoolChoiceSkeleton).first,
+            of: skeletons(find.byType(PoolChoice)).first,
             matching: find.byType(Row),
           )
           .first;
       final double loading = tester.getSize(row).height;
       await env.settle(tester);
 
-      expect(find.byType(PoolChoiceSkeleton), findsNothing);
+      expect(skeletons(find.byType(PoolChoice)), findsNothing);
       expect(
         tester
             .getSize(
@@ -1107,9 +1107,9 @@ void main() {
       await tester.tap(find.text('Sets'));
       await tester.pump();
       await tester.pump();
-      expect(find.byType(CoverRowSkeleton), findsNWidgets(3));
+      expect(skeletons(find.byType(CoverRow)), findsNWidgets(3));
       await env.settle(tester);
-      expect(find.byType(CoverRowSkeleton), findsNothing);
+      expect(skeletons(find.byType(CoverRow)), findsNothing);
       await tester.tap(find.text('wallpapers'));
       await env.settle(tester);
       await tester.tap(find.byType(SheetSearchButton).last);

@@ -176,36 +176,36 @@ void main() {
       return env.settings;
     }
 
-    Rect skeletonCover(WidgetTester tester) => tester.getRect(
-      find
-          .descendant(
-            of: find.byType(CoverCardSkeleton),
-            matching: find.byType(Container),
-          )
-          .first,
-    );
-
-    displayTest('pools load behind skeletons as wide as their cards', (
+    displayTest('pools load behind placeholder cards as wide as their cards', (
       tester,
     ) async {
       await showPage(tester, kind: SearchKind.pools, settled: false);
       await tester.pump();
 
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      final Rect cover = skeletonCover(tester);
+      final double width = tester
+          .getSize(skeletons(find.byType(PoolCard)).first)
+          .width;
 
       await env.settle(tester);
-      expect(cover.width, tester.getSize(find.byType(PoolCard).first).width);
+      expect(skeletons(find.byType(PoolCard)), findsNothing);
+      expect(tester.getSize(find.byType(PoolCard).first).width, width);
     });
 
-    displayTest('sets load behind skeletons with covers as tall as theirs', (
-      tester,
-    ) async {
+    displayTest('sets load behind placeholder cards with covers as tall as '
+        'theirs', (tester) async {
       await showPage(tester, kind: SearchKind.sets, settled: false);
       await tester.pump();
 
       expect(find.byType(CircularProgressIndicator), findsNothing);
-      final Rect cover = skeletonCover(tester);
+      final Rect cover = tester.getRect(
+        skeletons(
+          find.descendant(
+            of: find.byType(PostSetCard),
+            matching: find.byType(PostCover),
+          ),
+        ).first,
+      );
 
       await env.settle(tester);
       expect(

@@ -77,28 +77,30 @@ class RecentPoolChoices extends StatelessWidget {
       ),
       builder: (context, state) {
         final List<Pool>? loaded = state.data;
-        final List<Pool> pools = loaded ?? const [];
+        final List<Pool> pools =
+            loaded ?? [for (int i = 0; i < 4; i++) PoolGhost(i)];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 10,
           children: [
             const MetaLabel('Recently updated'),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 6,
-              children: [
-                for (int i = 0; i < 4; i++)
-                  Expanded(
-                    child: i < pools.length
-                        ? PoolChoice(
-                            pool: pools[i],
-                            onTap: () => onPick(pools[i].id),
-                          )
-                        : loaded == null
-                        ? const PoolChoiceSkeleton()
-                        : const SizedBox.shrink(),
-                  ),
-              ],
+            Skeletonizer(
+              enabled: loaded == null,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 6,
+                children: [
+                  for (int i = 0; i < 4; i++)
+                    Expanded(
+                      child: i < pools.length
+                          ? PoolChoice(
+                              pool: pools[i],
+                              onTap: () => onPick(pools[i].id),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                ],
+              ),
             ),
           ],
         );
@@ -124,11 +126,13 @@ class PoolChoice extends StatelessWidget {
         children: [
           SizedBox(
             height: 92,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(
-                AppStyle.of(context).smallRadius,
+            child: Skeleton.leaf(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(
+                  AppStyle.of(context).smallRadius,
+                ),
+                child: PostCover(id: pool.postIds.firstOrNull),
               ),
-              child: PostCover(id: pool.postIds.firstOrNull),
             ),
           ),
           Text(
@@ -145,27 +149,6 @@ class PoolChoice extends StatelessWidget {
       ),
     );
   }
-}
-
-class PoolChoiceSkeleton extends StatelessWidget {
-  const PoolChoiceSkeleton({super.key});
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 4,
-    children: [
-      Container(
-        height: 92,
-        decoration: BoxDecoration(
-          color: AppStyle.of(context).skeleton,
-          borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
-        ),
-      ),
-      const SkeletonLine(fontSize: 13, widthFactor: 0.8),
-      const SkeletonLine(fontSize: 11, widthFactor: 0.5),
-    ],
-  );
 }
 
 class PickedPool extends StatelessWidget {
@@ -186,49 +169,42 @@ class PickedPool extends StatelessWidget {
     return QueryBuilder(
       query: context.watch<Client>().pools.useGet(id: id),
       builder: (context, state) {
-        final Pool? pool = state.data;
-        if (pool == null) {
-          return Column(
+        final Pool? loaded = state.data;
+        final Pool pool = loaded ?? const PoolGhost();
+        return Skeletonizer(
+          enabled: loaded == null,
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 10,
             children: [
-              const CoverRowSkeleton(),
-              if (onOpen != null)
-                Material(
-                  color: AppStyle.of(context).well,
-                  borderRadius: BorderRadius.circular(
-                    AppStyle.of(context).smallRadius,
+              CoverRow(
+                cover: pool.postIds.firstOrNull,
+                title: poolName(pool),
+                subtitle: Text(poolSubtitle(pool)),
+                trailing: Skeleton.keep(
+                  child: Icon(Icons.check, color: theme.colorScheme.primary),
+                ),
+                onTap: onRemove,
+              ),
+              if (onOpen case final open?)
+                Skeleton.keep(
+                  child: Material(
+                    color: AppStyle.of(context).well,
+                    borderRadius: BorderRadius.circular(
+                      AppStyle.of(context).smallRadius,
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: SheetLink(
+                      label: 'Open the pool as pages',
+                      padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
+                      onTap: () {
+                        if (loaded != null) open(loaded);
+                      },
+                    ),
                   ),
-                  child: const SizedBox(height: 44),
                 ),
             ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
-          children: [
-            CoverRow(
-              cover: pool.postIds.firstOrNull,
-              title: poolName(pool),
-              subtitle: Text(poolSubtitle(pool)),
-              trailing: Icon(Icons.check, color: theme.colorScheme.primary),
-              onTap: onRemove,
-            ),
-            if (onOpen case final open?)
-              Material(
-                color: AppStyle.of(context).well,
-                borderRadius: BorderRadius.circular(
-                  AppStyle.of(context).smallRadius,
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: SheetLink(
-                  label: 'Open the pool as pages',
-                  padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
-                  onTap: () => open(pool),
-                ),
-              ),
-          ],
+          ),
         );
       },
     );
@@ -255,37 +231,36 @@ class OwnSetChoices extends StatelessWidget {
       query: client.sets.useSearch(query: PostSetParams(creator: me).toQuery()),
       builder: (context, state) {
         final List<PostSet>? loaded = state.data;
-        if (loaded == null) {
-          return const Column(
+        final List<PostSet> sets =
+            loaded ?? [for (int i = 0; i < 3; i++) PostSetGhost(i)];
+        if (sets.isEmpty) return const MetaLabel('You have no sets');
+        return Skeletonizer(
+          enabled: loaded == null,
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CoverRowSkeleton(),
-              CoverRowSkeleton(),
-              CoverRowSkeleton(),
-            ],
-          );
-        }
-        final List<PostSet> sets = loaded;
-        if (sets.isEmpty) return const MetaLabel('You have no sets');
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final PostSet set in sets)
-              CoverRow(
-                cover: set.postIds.firstOrNull,
-                title: postSetName(set),
-                subtitle: Text(
-                  [
-                    postSetCountWords(set),
-                    if (set.public) 'public',
-                  ].join(' · '),
+              for (final PostSet set in sets)
+                CoverRow(
+                  cover: set.postIds.firstOrNull,
+                  title: postSetName(set),
+                  subtitle: Text(
+                    [
+                      postSetCountWords(set),
+                      if (set.public) 'public',
+                    ].join(' · '),
+                  ),
+                  trailing: set.shortname == picked
+                      ? Skeleton.keep(
+                          child: Icon(
+                            Icons.check,
+                            color: theme.colorScheme.primary,
+                          ),
+                        )
+                      : null,
+                  onTap: () => onPick(set.shortname),
                 ),
-                trailing: set.shortname == picked
-                    ? Icon(Icons.check, color: theme.colorScheme.primary)
-                    : null,
-                onTap: () => onPick(set.shortname),
-              ),
-          ],
+            ],
+          ),
         );
       },
     );

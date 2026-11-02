@@ -1,4 +1,7 @@
+import 'package:e1547/shared/shared.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'ghost.dart';
 
 part 'set.freezed.dart';
 part 'set.g.dart';
@@ -17,6 +20,8 @@ abstract class PostSet with _$PostSet {
     required DateTime createdAt,
     required DateTime updatedAt,
   }) = _PostSet;
+
+  const PostSet._();
 
   factory PostSet.fromJson(dynamic json) => _$PostSetFromJson(json);
 }

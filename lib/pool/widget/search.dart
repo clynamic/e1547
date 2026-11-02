@@ -85,7 +85,7 @@ class SliverPoolGrid extends StatelessWidget {
     query: query,
     itemBuilder: (context, pool) =>
         PoolCard(pool: pool, onTap: () => openPool(context, pool)),
-    skeleton: CoverCardSkeleton(coverRatio: cardCoverRatio(context)),
+    ghost: PoolGhost.new,
     empty: 'No pools',
     error: 'Failed to load pools',
   );

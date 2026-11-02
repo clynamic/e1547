@@ -88,8 +88,8 @@ as DateTime,
 /// @nodoc
 @JsonSerializable()
 
-class _PostSet implements PostSet {
-  const _PostSet({required this.id, required this.name, required this.shortname, required this.description, required this.public, required this.creatorId, required final  List<int> postIds, required this.postCount, required this.createdAt, required this.updatedAt}): _postIds = postIds;
+class _PostSet extends PostSet {
+  const _PostSet({required this.id, required this.name, required this.shortname, required this.description, required this.public, required this.creatorId, required final  List<int> postIds, required this.postCount, required this.createdAt, required this.updatedAt}): _postIds = postIds,super._();
   factory _PostSet.fromJson(Map<String, dynamic> json) => _$PostSetFromJson(json);
 
 @override final  int id;

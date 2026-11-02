@@ -1,5 +1,4 @@
 import 'package:e1547/client/client.dart';
-import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/set/set.dart';
 import 'package:e1547/shared/shared.dart';
@@ -163,31 +162,26 @@ class SliverPostSetRows extends StatelessWidget {
   final bool owned;
 
   @override
-  Widget build(BuildContext context) => PagedSliverList<int, PostSet>(
+  Widget build(BuildContext context) => SliverSkeletonPaging<PostSet>(
     state: state.paging,
     fetchNextPage: query.getNextPage,
-    builderDelegate: defaultPagedChildBuilderDelegate(
-      onRetry: query.getNextPage,
-      itemBuilder: (context, set, index) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: PostSetRow(
-          set: set,
-          owned: owned,
-          onTap: () => openPostSet(context, set),
+    ghost: PostSetGhost.new,
+    builder: (context, paging, fetchNextPage) => PagedSliverList<int, PostSet>(
+      state: paging,
+      fetchNextPage: fetchNextPage,
+      builderDelegate: defaultPagedChildBuilderDelegate(
+        onRetry: query.getNextPage,
+        itemBuilder: (context, set, index) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: PostSetRow(
+            set: set,
+            owned: owned,
+            onTap: () => openPostSet(context, set),
+          ),
         ),
+        onEmpty: const Text('No sets'),
+        onError: const Text('Failed to load sets'),
       ),
-      onLoading: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          children: [
-            CoverRowSkeleton(),
-            CoverRowSkeleton(),
-            CoverRowSkeleton(),
-          ],
-        ),
-      ),
-      onEmpty: const Text('No sets'),
-      onError: const Text('Failed to load sets'),
     ),
   );
 }

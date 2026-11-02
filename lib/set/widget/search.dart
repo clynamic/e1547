@@ -118,21 +118,27 @@ class PostSetByline extends StatelessWidget {
   final String? suffix;
 
   @override
-  Widget build(BuildContext context) => QueryBuilder(
-    query: context.watch<Client>().users.usePartial(id: set.creatorId),
-    builder: (context, state) {
-      final PartialUser? user = state.data;
-      return Text(
-        [
-          if (user != null) 'by ${user.name}',
-          postSetCountWords(set),
-          ?suffix,
-        ].join(' · '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      );
-    },
-  );
+  Widget build(BuildContext context) => isSkeleton(context)
+      ? Text(
+          ['by ${set.shortname}', postSetCountWords(set), ?suffix].join(' · '),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        )
+      : QueryBuilder(
+          query: context.watch<Client>().users.usePartial(id: set.creatorId),
+          builder: (context, state) {
+            final PartialUser? user = state.data;
+            return Text(
+              [
+                if (user != null) 'by ${user.name}',
+                postSetCountWords(set),
+                ?suffix,
+              ].join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            );
+          },
+        );
 }
 
 class SliverPostSetGrid extends StatelessWidget {
@@ -151,7 +157,7 @@ class SliverPostSetGrid extends StatelessWidget {
     query: query,
     itemBuilder: (context, set) =>
         PostSetCard(set: set, onTap: () => openPostSet(context, set)),
-    skeleton: CoverCardSkeleton(coverRatio: cardCoverRatio(context)),
+    ghost: PostSetGhost.new,
     empty: 'No sets',
     error: 'Failed to load sets',
   );
