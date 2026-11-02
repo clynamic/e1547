@@ -11,7 +11,6 @@ import 'package:e1547/traits/traits.dart';
 import 'package:e1547/user/user.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_sub/flutter_sub.dart';
-import 'package:intl/intl.dart';
 
 String appThemeName(AppTheme theme) => switch (theme) {
   AppTheme.dark => 'Dark',
@@ -96,6 +95,11 @@ class YouPage extends StatelessWidget {
           ),
           subtitle: Text([?user.data?.stats?.levelString, host].join(' · ')),
           actions: const [SwitchAccountButton()],
+          onTitleTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => UserLoadingPage.name(username),
+            ),
+          ),
           slivers: [
             SliverBottomInsetPadding(
               sliver: SliverList.list(
@@ -183,70 +187,36 @@ class YouCounts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final NumberFormat format = NumberFormat.decimalPattern();
     void open(PostParams? params) => Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) =>
             params == null ? const FavoritesPage() : PostsPage(params: params),
       ),
     );
-    Widget count(String label, int? value, {VoidCallback? onTap}) => Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(
-            spacing: 2,
-            children: [
-              SizedBox(
-                height: 24,
-                child: value == null
-                    ? const SkeletonLine(fontSize: 18, widthFactor: 0.4)
-                    : Text(
-                        format.format(value),
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-              ),
-              Text(
-                label,
-                style: TextStyle(fontSize: 12, color: dimTextColor(context)),
-              ),
-            ],
-          ),
+    return UserCounts(
+      counts: [
+        userCount('Favorites', stats?.favoriteCount, onTap: () => open(null)),
+        userCount(
+          'Uploads',
+          stats?.postUploadCount,
+          onTap: () => open(PostParams(tags: 'user:$username')),
         ),
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.only(left: 8, top: 8, right: 8, bottom: 16),
-      child: Row(
-        children: [
-          count('Favorites', stats?.favoriteCount, onTap: () => open(null)),
-          count(
-            'Uploads',
-            stats?.postUploadCount,
-            onTap: () => open(PostParams(tags: 'user:$username')),
-          ),
-          count('Comments', stats?.commentCount),
-          count(
-            'Forum',
-            stats?.forumPostCount,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => TopicsPage(
-                  search: ForumSearch(
-                    searchIn: ForumSearchIn.posts,
-                    author: username,
-                  ),
+        userCount('Comments', stats?.commentCount),
+        userCount(
+          'Forum',
+          stats?.forumPostCount,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => TopicsPage(
+                search: ForumSearch(
+                  searchIn: ForumSearchIn.posts,
+                  author: username,
                 ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

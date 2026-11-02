@@ -54,6 +54,7 @@ class LargeTitleScrollView extends StatelessWidget {
     this.background,
     this.actions = const [],
     this.onRefresh,
+    this.onTitleTap,
   });
 
   final String title;
@@ -63,6 +64,7 @@ class LargeTitleScrollView extends StatelessWidget {
   final List<Widget> actions;
   final List<Widget> slivers;
   final Future<void> Function()? onRefresh;
+  final VoidCallback? onTitleTap;
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +77,7 @@ class LargeTitleScrollView extends StatelessWidget {
       background: background,
       back: ModalRoute.of(context)?.impliesAppBarDismissal ?? false,
       actions: actions,
+      onTitleTap: onTitleTap,
     );
     return CustomScrollView(
       primary: true,
@@ -146,6 +149,7 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
     required this.background,
     required this.back,
     required this.actions,
+    required this.onTitleTap,
   });
 
   final double top;
@@ -156,6 +160,7 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
   final Widget? background;
   final bool back;
   final List<Widget> actions;
+  final VoidCallback? onTitleTap;
 
   @override
   double get maxExtent => expanded;
@@ -172,6 +177,15 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
 
   Widget _arrive(Widget child) =>
       background == null ? child : ArrivalFade(child: child);
+
+  Widget _tap(Widget child) => switch (onTitleTap) {
+    final onTitleTap? => GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTitleTap,
+      child: child,
+    ),
+    null => child,
+  };
 
   Widget _title(BuildContext context, double shrinkOffset) {
     final ThemeData theme = Theme.of(context);
@@ -244,12 +258,14 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
                     child: _arrive(
                       Opacity(
                         opacity: (1 - collapsed * 2).clamp(0, 1),
-                        child: Text(
-                          title,
-                          maxLines: largeTitleMaxLines,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: largeTitleOpenStyle,
+                        child: _tap(
+                          Text(
+                            title,
+                            maxLines: largeTitleMaxLines,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: largeTitleOpenStyle,
+                          ),
                         ),
                       ),
                     ),
@@ -262,16 +278,18 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
                       alignment: Alignment.topLeft,
                       child: Opacity(
                         opacity: wraps ? (collapsed * 2 - 1).clamp(0, 1) : 1,
-                        child: Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: largeTitleBarFontSize,
-                            fontWeight: FontWeight.lerp(
-                              FontWeight.w400,
-                              FontWeight.w500,
-                              collapsed,
+                        child: _tap(
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: largeTitleBarFontSize,
+                              fontWeight: FontWeight.lerp(
+                                FontWeight.w400,
+                                FontWeight.w500,
+                                collapsed,
+                              ),
                             ),
                           ),
                         ),
@@ -290,9 +308,11 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
                           collapsed,
                         ),
                         alignment: Alignment.topLeft,
-                        child: SizedBox.square(
-                          dimension: largeTitleMarkSize,
-                          child: mark,
+                        child: _tap(
+                          SizedBox.square(
+                            dimension: largeTitleMarkSize,
+                            child: mark,
+                          ),
                         ),
                       ),
                     ),

@@ -321,6 +321,23 @@ class FakeE621 {
         final wanted = ids.group(1)!.split(',').map(int.parse).toSet();
         posts = posts.where((e) => wanted.contains(e['id'])).toList();
       }
+      final uploader = RegExp(r'^user:(.+)$').firstMatch(tag);
+      if (uploader != null) {
+        final Object? id = [
+          state.user,
+          ...state.users,
+        ].where((e) => e['name'] == uploader.group(1)).firstOrNull?['id'];
+        posts = posts.where((e) => e['uploader_id'] == id).toList();
+      }
+      final faved = RegExp(r'^fav:(.+)$').firstMatch(tag);
+      if (faved != null) {
+        final String name = faved.group(1)!;
+        if (state.privateFavorites.contains(name)) {
+          throw FakeE621Error(403, "This user's favorites are hidden");
+        }
+        final Set<int> wanted = state.favoritesOf[name] ?? const {};
+        posts = posts.where((e) => wanted.contains(e['id'])).toList();
+      }
       final parent = RegExp(r'^parent:(\d+)$').firstMatch(tag);
       if (parent != null) {
         final int id = int.parse(parent.group(1)!);
@@ -778,9 +795,9 @@ class FakeE621State {
     required this.reportReasons,
   });
 
-  factory FakeE621State.seeded() {
+  factory FakeE621State.seeded({int? posts}) {
     return FakeE621State(
-      posts: loadFixtureList('posts.json'),
+      posts: _repeat(loadFixtureList('posts.json'), posts),
       favorites: {},
       topics: loadFixtureList('topics.json'),
       replies: loadFixtureList('replies.json'),
@@ -798,6 +815,23 @@ class FakeE621State {
   }
 
   static const Set<int> _postReportReasonIds = {1, 2, 3, 4, 5, 6};
+
+  static List<Map<String, Object?>> _repeat(
+    List<Map<String, Object?>> templates,
+    int? count,
+  ) {
+    if (count == null) return templates;
+    final next =
+        templates.map((e) => e['id']! as int).reduce((a, b) => a > b ? a : b) +
+        1;
+    return List.generate(count, (index) {
+      final template = templates[index % templates.length];
+      return {
+        ...jsonDecode(jsonEncode(template)) as Map<String, Object?>,
+        'id': next + index,
+      };
+    });
+  }
 
   final List<Map<String, Object?>> posts;
   final Set<int> favorites;

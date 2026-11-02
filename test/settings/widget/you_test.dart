@@ -4,6 +4,7 @@ import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:e1547/topic/topic.dart';
 import 'package:e1547/traits/traits.dart';
+import 'package:e1547/user/user.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/single_child_widget.dart';
@@ -107,6 +108,23 @@ void main() {
         );
       }
     });
+    for (final (String part, Finder Function() target) in [
+      ('name', () => find.text('user_34')),
+      ('avatar', () => find.byType(Avatar)),
+    ]) {
+      displayTest('the $part opens your own page', (tester) async {
+        await show(tester);
+
+        await tester.tap(target());
+        await env.settle(tester, animating: true);
+
+        expect(
+          tester.widget<UserLoadingPage>(find.byType(UserLoadingPage)).name,
+          'user_34',
+        );
+      });
+    }
+
     displayTest('the forum count opens the forum posts you wrote', (
       tester,
     ) async {

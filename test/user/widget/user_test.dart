@@ -1,8 +1,10 @@
 import 'package:e1547/post/post.dart';
 import 'package:e1547/user/user.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../_support/environment.dart';
+import '../../_support/fake_e621.dart';
 import '../../_support/fixtures.dart';
 import '../../_support/harness.dart';
 
@@ -10,113 +12,194 @@ void main() {
   setUpAll(initializeTestApp);
 
   late TestEnvironment env;
-  late List<int> posts;
 
   setUp(() async {
-    env = await TestEnvironment.start();
+    env = await TestEnvironment.start(state: FakeE621State.seeded(posts: 6));
     env.fake.state.users.add({'id': 1014, 'name': 'uploader'});
-    posts = env.fake.state.posts.map((e) => e['id']! as int).toList();
-    env.fake.state.posts.first['uploader_id'] = 1014;
-    env.fake.state.favoritesOf['uploader'] = {posts[1], posts[2]};
+    for (final Map<String, Object?> post in env.fake.state.posts) {
+      post['uploader_id'] = 1014;
+    }
   });
 
   tearDown(() => env.dispose());
 
-  User uploader() => E621User.fromJson({
+  User uploader({
+    int uploads = 6,
+    int favorites = 2,
+    String about = 'Draws foxes in the rain.',
+    String commissions = '',
+  }) => E621User.fromJson({
     ...loadFixtureList('user.json').first,
     'id': 1014,
     'name': 'uploader',
-    'post_upload_count': 1,
-    'favorite_count': 2,
-    'pool_version_count': 0,
-    'wiki_page_version_count': 31,
-    'upload_karma': 12,
-    'upload_slots': 7,
-    'positive_feedback_count': 3,
-    'negative_feedback_count': 1,
-    'can_approve_posts': true,
-    'is_verified': false,
+    'created_at': '2019-03-14T12:00:00.000-04:00',
+    'post_upload_count': uploads,
+    'favorite_count': favorites,
+    'comment_count': 87,
+    'profile_about': about,
+    'profile_artinfo': commissions,
   });
 
-  Future<void> show(WidgetTester tester) async {
-    await tester.runAsync(
-      () => tester.pumpWidget(env.app(UserPage(user: uploader()))),
-    );
+  Future<void> show(WidgetTester tester, User user) async {
+    await tester.pumpWidget(env.app(UserPage(user: user)));
     await env.settle(tester);
   }
 
-  List<int> row(WidgetTester tester, String title) => tester
-      .widgetList<PostRowTile>(
-        find.descendant(
-          of: find.ancestor(
-            of: find.text(title),
-            matching: find.byType(PostRowSection),
-          ),
-          matching: find.byType(PostRowTile, skipOffstage: false),
-        ),
-      )
-      .map((e) => e.post.id)
-      .toList();
+  Finder section(String label) => find.ancestor(
+    of: find.byWidgetPredicate(
+      (widget) => widget is PostSectionTitle && widget.label == label,
+    ),
+    matching: find.byType(UserSection),
+  );
 
-  displayTest('a profile lists the uploads and the favorites of its user', (
-    tester,
-  ) async {
-    await show(tester);
+  displayTest('a user page names their level, when they joined and their '
+      'counts', (tester) async {
+    await show(tester, uploader());
 
-    expect(row(tester, 'Uploads'), [posts[0]]);
-    expect(row(tester, 'Favorites'), unorderedEquals([posts[1], posts[2]]));
+    expect(find.text('Member · joined Mar 14, 2019'), findsOneWidget);
+    Finder count(String value) => find.descendant(
+      of: find.byType(UserCounts),
+      matching: find.text(value),
+    );
+    expect(count('6'), findsOneWidget);
+    expect(count('2'), findsOneWidget);
+    expect(count('87'), findsOneWidget);
   });
 
-  displayTest('a profile row updates with changes to its posts', (
+  displayTest('a user page shows what they wrote about themselves and their '
+      'commissions', (tester) async {
+    await show(tester, uploader(commissions: 'Open twice a year.'));
+
+    expect(
+      find.descendant(
+        of: section('About'),
+        matching: find.textContaining(
+          'Draws foxes in the rain.',
+          findRichText: true,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: section('Commissions'),
+        matching: find.textContaining('Open twice a year.', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  displayTest('the uploads strip shows four uploads and opens all of them', (
     tester,
   ) async {
-    await show(tester);
-    final Post upload = env.client.posts.postCache.get(posts[0])!;
+    await show(tester, uploader());
 
-    env.client.posts.postCache.set(upload.copyWith(isDeleted: true));
+    await tester.scrollUntilVisible(
+      find.text('All 6 uploads'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(
+      find.descendant(
+        of: section('Uploads'),
+        matching: find.byType(PostThumbnail),
+      ),
+      findsNWidgets(4),
+    );
+    await tester.tap(find.text('All 6 uploads'));
     await env.settle(tester);
 
-    final PostRowTile tile = tester.widget(
-      find.byWidgetPredicate((e) => e is PostRowTile && e.post.id == posts[0]),
+    expect(
+      tester.widget<PostsPage>(find.byType(PostsPage)).params?.tags,
+      'user:uploader',
     );
-    expect(tile.post.isDeleted, isTrue);
   });
 
-  displayTest('a profile shows when its user keeps favorites private', (
+  displayTest('the strips hold four tiles each while they load', (
+    tester,
+  ) async {
+    await tester.pumpWidget(env.app(UserPage(user: uploader())));
+    await tester.pump();
+
+    expect(
+      find.descendant(
+        of: section('Uploads'),
+        matching: find.byType(ThumbnailSkeleton),
+      ),
+      findsNWidgets(4),
+    );
+    await env.settle(tester);
+  });
+
+  displayTest('private favorites read as one line and a lock in the counts', (
     tester,
   ) async {
     env.fake.state.privateFavorites.add('uploader');
+    await show(tester, uploader());
 
-    await show(tester);
-
-    expect(row(tester, 'Uploads'), [posts[0]]);
+    await tester.scrollUntilVisible(
+      find.text('uploader keeps their favorites private'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('uploader keeps their favorites private'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(UserCounts),
+        matching: find.byIcon(Icons.lock),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('2'), findsNothing);
   });
 
-  displayTest(
-    'a profile lists the fields of its user and leaves out empty counts',
-    (tester) async {
-      await show(tester);
+  displayTest('a section with nothing in it leaves the page', (tester) async {
+    await show(tester, uploader(favorites: 0, about: ''));
 
-      Finder tile(String title) => find.ancestor(
-        of: find.text(title, skipOffstage: false),
-        matching: find.byType(UserInfoTile, skipOffstage: false),
-      );
-      Finder shown(String title, String value) => find.descendant(
-        of: tile(title),
-        matching: find.text(value, skipOffstage: false),
-      );
+    expect(section('Uploads'), findsOneWidget);
+    expect(section('Favorites'), findsNothing);
+    expect(section('About'), findsNothing);
+  });
 
-      expect(shown('wiki edits', '31'), findsOneWidget);
-      expect(tile('pool edits'), findsNothing);
-      expect(shown('upload karma', '12'), findsOneWidget);
-      expect(shown('upload slots', '7'), findsOneWidget);
-      expect(
-        shown('feedback', '3 positive, 0 neutral, 1 negative'),
-        findsOneWidget,
-      );
-      expect(shown('permissions', 'approve posts'), findsOneWidget);
-      expect(shown('status', 'unactivated'), findsOneWidget);
-    },
-  );
+  displayTest('a profile lists the fields of its user and leaves '
+      'out empty counts', (tester) async {
+    await show(
+      tester,
+      E621User.fromJson({
+        ...loadFixtureList('user.json').first,
+        'id': 1014,
+        'name': 'uploader',
+        'post_upload_count': 1,
+        'favorite_count': 2,
+        'pool_version_count': 0,
+        'wiki_page_version_count': 31,
+        'upload_karma': 12,
+        'upload_slots': 7,
+        'positive_feedback_count': 3,
+        'negative_feedback_count': 1,
+        'can_approve_posts': true,
+        'is_verified': false,
+      }),
+    );
+
+    Finder tile(String title) => find.ancestor(
+      of: find.text(title, skipOffstage: false),
+      matching: find.byType(UserInfoTile, skipOffstage: false),
+    );
+    Finder shown(String title, String value) => find.descendant(
+      of: tile(title),
+      matching: find.text(value, skipOffstage: false),
+    );
+
+    expect(shown('wiki edits', '31'), findsOneWidget);
+    expect(tile('pool edits'), findsNothing);
+    expect(shown('upload karma', '12'), findsOneWidget);
+    expect(shown('upload slots', '7'), findsOneWidget);
+    expect(
+      shown('feedback', '3 positive, 0 neutral, 1 negative'),
+      findsOneWidget,
+    );
+    expect(shown('permissions', 'approve posts'), findsOneWidget);
+    expect(shown('status', 'unactivated'), findsOneWidget);
+  });
 }

@@ -10,6 +10,20 @@ import 'package:e1547/traits/traits.dart';
 import 'package:e1547/user/user.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+
+String userJoinedWords(UserStats stats) => [
+  ?stats.levelString,
+  if (stats.createdAt case final DateTime joined)
+    'joined ${DateFormat.yMMMd('en_US').format(joined)}',
+].join(' · ');
+
+const int userStripTiles = 4;
+
+const double userStripHeight = 96;
+
+bool hidesFavorites(Object? error) =>
+    error is DioException && error.response?.statusCode == 403;
 
 class UserPage extends StatelessWidget {
   const UserPage({super.key, required this.user, this.summary});
@@ -26,243 +40,239 @@ class UserPage extends StatelessWidget {
     void open(PostParams params) => Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (context) => PostsPage(params: params)));
+    final UserSummary header = summary ?? user;
+    final bool ghost = user is Ghost;
+    Widget page(bool hidden) => Scaffold(
+      body: LargeTitleScrollView(
+        title: header.name,
+        mark: Skeleton.keep(
+          keep: header is! Ghost,
+          child: UserAvatar(
+            id: header.avatarId,
+            userId: header.id,
+            hasCroppedAvatar: header.hasCroppedAvatar,
+            radius: largeTitleMarkSize / 2,
+          ),
+        ),
+        subtitle: stats == null ? null : Text(userJoinedWords(stats)),
+        actions: [
+          IconButton(
+            tooltip: 'Share',
+            icon: const Icon(Icons.share),
+            onPressed: () => Share.text(context, client.withHost(user.link)),
+          ),
+          UserProfileActions(user: user),
+        ],
+        slivers: [
+          SliverBottomInsetPadding(
+            sliver: SliverList.list(
+              children: [
+                UserCounts(
+                  counts: [
+                    userCount(
+                      'Uploads',
+                      stats?.postUploadCount,
+                      onTap: () => open(uploads),
+                    ),
+                    userCount(
+                      'Favorites',
+                      stats?.favoriteCount,
+                      hidden: hidden,
+                      onTap: () => open(favorites),
+                    ),
+                    userCount('Comments', stats?.commentCount),
+                  ],
+                ),
+                if (user.about?.bio case final String bio
+                    when bio.trim().isNotEmpty)
+                  UserSection(label: 'About', child: DText(bio.trim())),
+                if (user.about?.comission case final String art
+                    when art.trim().isNotEmpty)
+                  UserSection(label: 'Commissions', child: DText(art.trim())),
+                UserPostStrip(
+                  label: 'Uploads',
+                  noun: 'uploads',
+                  count: stats?.postUploadCount,
+                  query: client.posts.usePage(query: userStripQuery(uploads)),
+                  onAll: () => open(uploads),
+                ),
+                if (hidden)
+                  UserSection(
+                    label: 'Favorites',
+                    child: UserPrivateLine(
+                      text:
+                          '${user.name} keeps their favorites '
+                          'private',
+                    ),
+                  )
+                else
+                  UserPostStrip(
+                    label: 'Favorites',
+                    noun: 'favorites',
+                    count: stats?.favoriteCount,
+                    query: client.posts.usePage(
+                      query: userStripQuery(favorites),
+                    ),
+                    onAll: () => open(favorites),
+                  ),
+                if (user.stats != null) UserDetails(user: user),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
     return UserHistoryConnector(
       user: user,
       child: FilterControllerProvider<PostFilter, Post>(
         create: (_) => PostFilter(client),
         keys: (_) => [client],
-        child: Scaffold(
-          body: LimitedWidthLayout(
-            child: Builder(
-              builder: (context) => CustomScrollView(
-                controller: PrimaryScrollController.of(context),
-                slivers: [
-                  UserSliverAppBar(
-                    user: user,
-                    summary: summary,
-                    scrollController: PrimaryScrollController.of(context),
-                  ),
-                  SliverPadding(
-                    padding: defaultListPadding.add(
-                      LimitedWidthLayout.of(context).padding,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: SkeletonIgnore(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            UserInfo(user: user),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  const SizedBox(height: 8),
-                                  UserPostRow(
-                                    title: 'Uploads',
-                                    count: stats?.postUploadCount,
-                                    params: uploads,
-                                    onAll: () => open(uploads),
-                                  ),
-                                  UserPostRow(
-                                    title: 'Favorites',
-                                    count: stats?.favoriteCount,
-                                    params: favorites,
-                                    onAll: () => open(favorites),
-                                    hidden:
-                                        '${user.name} keeps their favorites '
-                                        'private',
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+        child: ghost
+            ? page(false)
+            : QueryBuilder(
+                query: client.posts.usePage(query: userStripQuery(favorites)),
+                builder: (context, favoriteState) =>
+                    page(hidesFavorites(favoriteState.error)),
               ),
-            ),
-          ),
-        ),
       ),
     );
   }
 }
 
-class UserPostRow extends StatelessWidget {
-  const UserPostRow({
+QueryMap userStripQuery(PostParams params) => {
+  ...params.toQuery(),
+  'limit': '${userStripTiles * 2}',
+};
+
+class UserSection extends StatelessWidget {
+  const UserSection({
     super.key,
-    required this.title,
-    required this.count,
-    required this.params,
-    required this.onAll,
-    this.hidden,
+    required this.label,
+    required this.child,
+    this.count,
   });
 
-  final String title;
+  final String label;
   final int? count;
-  final PostParams params;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => PostSectionBorder(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          PostSectionTitle(label: label, count: count),
+          child,
+        ],
+      ),
+    ),
+  );
+}
+
+class UserPostStrip extends StatelessWidget {
+  const UserPostStrip({
+    super.key,
+    required this.label,
+    required this.noun,
+    required this.count,
+    required this.query,
+    required this.onAll,
+  });
+
+  final String label;
+  final String noun;
+  final int? count;
+  final InfiniteQuery<List<int>, int> query;
   final VoidCallback onAll;
-  final String? hidden;
 
   @override
   Widget build(BuildContext context) {
     if (count == 0) return const SizedBox.shrink();
     if (isSkeleton(context)) {
-      return PostRowSection.loading(title: title, onAll: onAll);
+      return UserSection(
+        label: label,
+        child: Row(
+          spacing: 4,
+          children: [
+            for (int slot = 0; slot < userStripTiles; slot++)
+              const Expanded(child: ThumbnailSkeleton(height: userStripHeight)),
+          ],
+        ),
+      );
     }
     final Client client = context.watch<Client>();
-    return PagedQueryBuilder(
-      query: client.posts.usePage(query: params.toQuery()),
-      getItem: (id) => client.posts.useGet(id: id, vendored: true),
-      builder: (context, state) => QueryFilter(
-        state: state,
-        builder: (context, state) {
-          final List<Post>? posts = state.data?.pages.firstOrNull;
-          if (posts == null) {
-            if ((hidden, state.error) case (
-              final String hidden,
-              DioException(response: Response(statusCode: 403)),
-            )) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  RelationHeader(title: title),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      spacing: 12,
-                      children: [
-                        Icon(
-                          Icons.lock,
-                          size: 18,
-                          color: dimTextColor(context),
-                        ),
-                        Expanded(
-                          child: Text(
-                            hidden,
-                            style: TextStyle(color: dimTextColor(context)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Divider(),
-                ],
-              );
-            }
-            if (state.error != null) return const SizedBox.shrink();
-            return PostRowSection.loading(title: title, onAll: onAll);
-          }
-          if (posts.isEmpty) return const SizedBox.shrink();
-          return PostRowSection(
-            title: title,
-            count: count,
-            onAll: onAll,
+    return QueryBuilder(
+      query: query,
+      builder: (context, state) {
+        final PostFilter? filter = context.watch<PostFilter?>();
+        final List<int> shown = [
+          for (final int id in state.data?.pages.firstOrNull ?? const [])
+            if (client.posts.postCache.get(id) case final Post post
+                when filter?.filter(post) ?? true)
+              id,
+        ].take(userStripTiles).toList();
+        final bool loading = state.data == null && state.error == null;
+        if (!loading && shown.isEmpty) return const SizedBox.shrink();
+        final int? count = this.count;
+        return UserSection(
+          label: label,
+          count: count,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final Post post in posts)
-                PostRowTile(
-                  post: post,
-                  onTap: () => pushPostGallery(
-                    context,
-                    params: params,
-                    initialPostId: post.id,
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class UserSliverAppBar extends StatelessWidget {
-  const UserSliverAppBar({
-    super.key,
-    required this.user,
-    this.summary,
-    this.scrollController,
-  });
-
-  final User user;
-  final UserSummary? summary;
-  final ScrollController? scrollController;
-
-  @override
-  Widget build(BuildContext context) {
-    final UserSummary header = summary ?? user;
-    final bool known = header is! Ghost;
-    return DefaultSliverAppBar(
-      scrollController: scrollController,
-      pinned: true,
-      expandedHeight: 250,
-      flexibleSpace: Builder(
-        builder: (context) {
-          FlexibleSpaceBarSettings settings = context
-              .dependOnInheritedWidgetOfExactType<FlexibleSpaceBarSettings>()!;
-          double extension =
-              (settings.currentExtent - settings.minExtent) /
-              settings.maxExtent;
-          double? leadingWidth = context
-              .findAncestorWidgetOfExactType<SliverAppBar>()
-              ?.leadingWidth;
-          return FlexibleSpaceBar(
-            titlePadding: leadingWidth != null
-                ? EdgeInsets.only(left: leadingWidth + 8, bottom: 16)
-                : null,
-            collapseMode: CollapseMode.pin,
-            title: Opacity(
-              opacity: 1 - (extension * 6).clamp(0, 1),
-              child: Skeleton.keep(keep: known, child: Text(header.name)),
-            ),
-            background: SafeArea(
-              bottom: false,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+              Row(
+                spacing: 4,
                 children: [
-                  SizedBox(
-                    height: 100,
-                    width: 100,
-                    child: Skeleton.keep(
-                      keep: known,
-                      child: UserAvatar(
-                        id: header.avatarId,
-                        userId: header.id,
-                        hasCroppedAvatar: header.hasCroppedAvatar,
-                      ),
+                  for (int slot = 0; slot < userStripTiles; slot++)
+                    Expanded(
+                      child: loading
+                          ? const ThumbnailSkeleton(height: userStripHeight)
+                          : slot < shown.length
+                          ? PostThumbnail(
+                              id: shown[slot],
+                              height: userStripHeight,
+                            )
+                          : const SizedBox(),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: Skeleton.keep(
-                      keep: known,
-                      child: Text(
-                        header.name,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
-                  ),
                 ],
               ),
-            ),
-          );
-        },
-      ),
-      actions: [_UserProfileActions(user: user)],
+              PostSectionLink(
+                label: count == null
+                    ? 'All $noun'
+                    : 'All ${NumberFormat.decimalPattern().format(count)} '
+                          '$noun',
+                onTap: onAll,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
 
-class _UserProfileActions extends StatelessWidget {
-  const _UserProfileActions({required this.user});
+class UserPrivateLine extends StatelessWidget {
+  const UserPrivateLine({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 12,
+    children: [
+      Icon(Icons.lock, size: 18, color: dimTextColor(context)),
+      Expanded(
+        child: Text(text, style: TextStyle(color: dimTextColor(context))),
+      ),
+    ],
+  );
+}
+
+class UserProfileActions extends StatelessWidget {
+  const UserProfileActions({super.key, required this.user});
 
   final User user;
 
@@ -315,8 +325,8 @@ class _UserProfileActions extends StatelessWidget {
   }
 }
 
-class UserInfo extends StatelessWidget {
-  const UserInfo({super.key, required this.user});
+class UserDetails extends StatelessWidget {
+  const UserDetails({super.key, required this.user});
 
   final User user;
 
@@ -337,154 +347,79 @@ class UserInfo extends StatelessWidget {
       );
     }
 
-    return Expandables(
-      expanded: true,
-      child: Builder(
-        builder: (context) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (user.about?.bio case final bio? when bio.isNotEmpty)
-              Card(
-                child: ExpandablePanel(
-                  controller: Expandables.of(context, 'about'),
-                  header: const ListTile(
-                    leading: Icon(Icons.person),
-                    title: Text('About'),
-                  ),
-                  collapsed: const SizedBox.shrink(),
-                  expanded: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    child: DTextFold(text: bio),
-                  ),
+    return UserSection(
+      label: 'Details',
+      child: Column(
+        children: [
+          info(
+            Icons.tag,
+            'id',
+            user.id.toString(),
+            onLongPress: () {
+              Clipboard.setData(ClipboardData(text: user.id.toString()));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  duration: const Duration(seconds: 1),
+                  content: Text('Copied user id #${user.id}'),
                 ),
-              ),
-            if (user.about?.comission case final comission?
-                when comission.isNotEmpty)
-              Card(
-                child: ExpandablePanel(
-                  controller: Expandables.of(context, 'comission'),
-                  header: const ListTile(
-                    leading: Icon(Icons.attach_money),
-                    title: Text('Comission'),
-                  ),
-                  collapsed: const SizedBox.shrink(),
-                  expanded: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    child: DTextFold(text: comission),
-                  ),
-                ),
-              ),
-            Card(
-              child: ExpandablePanel(
-                controller: Expandables.of(context, 'info', expanded: false),
-                header: const ListTile(
-                  leading: Icon(Icons.info_outline),
-                  title: Text('Info'),
-                ),
-                collapsed: const SizedBox.shrink(),
-                expanded: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Column(
-                    children: [
-                      info(
-                        Icons.tag,
-                        'id',
-                        user.id.toString(),
-                        onLongPress: () {
-                          Clipboard.setData(
-                            ClipboardData(text: user.id.toString()),
-                          );
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              duration: const Duration(seconds: 1),
-                              content: Text('Copied user id #${user.id}'),
-                            ),
-                          );
-                        },
-                      ),
-                      if (user.stats case final stats?) ...[
-                        info(
-                          Icons.calendar_today,
-                          'joined',
-                          stats.createdAt != null
-                              ? DateFormatting.named(stats.createdAt!)
-                              : null,
-                        ),
-                        info(
-                          Icons.shield,
-                          'rank',
-                          stats.levelString?.toLowerCase(),
-                        ),
-                        info(Icons.upload, 'posts', stats.postUploadCount),
-                        info(Icons.edit, 'edits', stats.postUpdateCount),
-                        info(Icons.favorite, 'favorites', stats.favoriteCount),
-                        info(Icons.comment, 'comments', stats.commentCount),
-                        info(Icons.forum, 'forum', stats.forumPostCount),
-                        if (stats.poolUpdateCount case final count?
-                            when count != 0)
-                          info(Icons.collections, 'pool edits', count),
-                        if (stats.artistUpdateCount case final count?
-                            when count != 0)
-                          info(Icons.brush, 'artist edits', count),
-                        if (stats.wikiUpdateCount case final count?
-                            when count != 0)
-                          info(Icons.menu_book, 'wiki edits', count),
-                        if (stats.noteUpdateCount case final count?
-                            when count != 0)
-                          info(Icons.sticky_note_2, 'note edits', count),
-                        info(
-                          Icons.trending_up,
-                          'upload karma',
-                          stats.uploadKarma,
-                        ),
-                        info(
-                          Icons.hourglass_empty,
-                          'upload slots',
-                          stats.canUploadFree ? null : stats.uploadSlots,
-                        ),
-                        if ((
-                              stats.positiveFeedbackCount ?? 0,
-                              stats.neutralFeedbackCount ?? 0,
-                              stats.negativeFeedbackCount ?? 0,
-                            )
-                            case (final positive, final neutral, final negative)
-                            when positive + neutral + negative > 0)
-                          info(
-                            Icons.thumbs_up_down,
-                            'feedback',
-                            '$positive positive, $neutral neutral, '
-                                '$negative negative',
-                          ),
-                        if ([
-                              if (stats.canApprovePosts) 'approve posts',
-                              if (stats.canUploadFree) 'unrestricted uploads',
-                            ]
-                            case final permissions when permissions.isNotEmpty)
-                          info(
-                            Icons.verified_user,
-                            'permissions',
-                            permissions.join(', '),
-                          ),
-                        if ([
-                              if (stats.isBanned) 'banned',
-                              if (!stats.isVerified) 'unactivated',
-                            ]
-                            case final status when status.isNotEmpty)
-                          info(Icons.gavel, 'status', status.join(', ')),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
+              );
+            },
+          ),
+          if (user.stats case final stats?) ...[
+            info(
+              Icons.calendar_today,
+              'joined',
+              stats.createdAt != null
+                  ? DateFormatting.named(stats.createdAt!)
+                  : null,
             ),
+            info(Icons.shield, 'rank', stats.levelString?.toLowerCase()),
+            info(Icons.upload, 'posts', stats.postUploadCount),
+            info(Icons.edit, 'edits', stats.postUpdateCount),
+            info(Icons.favorite, 'favorites', stats.favoriteCount),
+            info(Icons.comment, 'comments', stats.commentCount),
+            info(Icons.forum, 'forum', stats.forumPostCount),
+            if (stats.poolUpdateCount case final count? when count != 0)
+              info(Icons.collections, 'pool edits', count),
+            if (stats.artistUpdateCount case final count? when count != 0)
+              info(Icons.brush, 'artist edits', count),
+            if (stats.wikiUpdateCount case final count? when count != 0)
+              info(Icons.menu_book, 'wiki edits', count),
+            if (stats.noteUpdateCount case final count? when count != 0)
+              info(Icons.sticky_note_2, 'note edits', count),
+            info(Icons.trending_up, 'upload karma', stats.uploadKarma),
+            info(
+              Icons.hourglass_empty,
+              'upload slots',
+              stats.canUploadFree ? null : stats.uploadSlots,
+            ),
+            if ((
+                  stats.positiveFeedbackCount ?? 0,
+                  stats.neutralFeedbackCount ?? 0,
+                  stats.negativeFeedbackCount ?? 0,
+                )
+                case (final positive, final neutral, final negative)
+                when positive + neutral + negative > 0)
+              info(
+                Icons.thumbs_up_down,
+                'feedback',
+                '$positive positive, $neutral neutral, '
+                    '$negative negative',
+              ),
+            if ([
+                  if (stats.canApprovePosts) 'approve posts',
+                  if (stats.canUploadFree) 'unrestricted uploads',
+                ]
+                case final permissions when permissions.isNotEmpty)
+              info(Icons.verified_user, 'permissions', permissions.join(', ')),
+            if ([
+                  if (stats.isBanned) 'banned',
+                  if (!stats.isVerified) 'unactivated',
+                ]
+                case final status when status.isNotEmpty)
+              info(Icons.gavel, 'status', status.join(', ')),
           ],
-        ),
+        ],
       ),
     );
   }
