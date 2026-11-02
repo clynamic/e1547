@@ -7,7 +7,8 @@ enum SearchKind {
     'Comics, series and other public collections',
     Icons.photo_library,
   ),
-  sets('Sets', 'Personal collections, yours and everyone’s', Icons.folder);
+  sets('Sets', 'Personal collections, yours and everyone’s', Icons.folder),
+  forum('Forum', 'Site news, tag requests and talk', Icons.forum);
 
   const SearchKind(this.label, this.description, this.icon);
 

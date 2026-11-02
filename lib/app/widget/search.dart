@@ -6,6 +6,7 @@ import 'package:e1547/query/query.dart';
 import 'package:e1547/set/set.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
+import 'package:e1547/topic/topic.dart';
 import 'package:flutter/material.dart';
 
 class SearchPage extends StatelessWidget {
@@ -24,6 +25,10 @@ class SearchPage extends StatelessWidget {
           ChangeNotifierProvider(create: (_) => PostDisplayController()),
           ChangeNotifierProvider(create: (_) => PoolParamsController()),
           ChangeNotifierProvider(create: (_) => PostSetParamsController()),
+          ChangeNotifierProvider(
+            create: (_) =>
+                TopicParamsController(const TopicParams(sticky: false)),
+          ),
         ],
         child: ListenableBuilder(
           listenable: settings.searchKind,
@@ -47,6 +52,7 @@ class SearchPage extends StatelessWidget {
                 SearchKind.posts => PostResults(top: top, dimmed: picking),
                 SearchKind.pools => SearchPools(top: top, dimmed: picking),
                 SearchKind.sets => SearchSets(top: top, dimmed: picking),
+                SearchKind.forum => SearchForum(top: top, dimmed: picking),
               },
             );
           },

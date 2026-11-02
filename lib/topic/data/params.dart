@@ -17,17 +17,21 @@ enum TopicOrder {
 }
 
 enum TopicCategory {
-  general(1),
-  siteBugReportsAndFeatureRequests(11),
-  tagWikiProjectsAndQuestions(10),
-  tagAliasAndImplicationSuggestions(2),
-  artTalk(3),
-  offTopic(5),
-  e621ToolsAndApplications(9);
+  general(1, 'General'),
+  siteBugReportsAndFeatureRequests(11, 'Bugs and features'),
+  tagWikiProjectsAndQuestions(10, 'Tag projects'),
+  tagAliasAndImplicationSuggestions(2, 'Tag requests'),
+  artTalk(3, 'Art talk'),
+  offTopic(5, 'Off topic'),
+  e621ToolsAndApplications(9, 'Tools and apps');
 
-  const TopicCategory(this.id);
+  const TopicCategory(this.id, this.label);
 
   final int id;
+  final String label;
+
+  static TopicCategory? byId(int id) =>
+      values.firstWhereOrNull((e) => e.id == id);
 }
 
 @freezed

@@ -10,8 +10,8 @@ class NameSearchSheet<P> extends StatefulWidget {
     required this.name,
     required this.hint,
     required this.suggestions,
-    required this.filters,
     required this.onSubmit,
+    this.filters,
   });
 
   final P params;
@@ -22,7 +22,7 @@ class NameSearchSheet<P> extends StatefulWidget {
     P params,
     ValueChanged<P> onChange,
     VoidCallback onClose,
-  )
+  )?
   filters;
   final void Function(P params, String? name) onSubmit;
 
@@ -95,13 +95,14 @@ class _NameSearchSheetState<P> extends State<NameSearchSheet<P>>
                 textDirection: left ? TextDirection.rtl : TextDirection.ltr,
                 spacing: 6,
                 children: [
-                  SheetButton(
-                    color: well,
-                    selected: filters,
-                    onTap: _toggleFilters,
-                    icon: Icons.tune,
-                    tooltip: 'Filters',
-                  ),
+                  if (widget.filters != null)
+                    SheetButton(
+                      color: well,
+                      selected: filters,
+                      onTap: _toggleFilters,
+                      icon: Icons.tune,
+                      tooltip: 'Filters',
+                    ),
                   const Spacer(),
                   SheetSearchButton(onTap: submit),
                 ],
@@ -122,7 +123,7 @@ class _NameSearchSheetState<P> extends State<NameSearchSheet<P>>
               Flexible(
                 child: SingleChildScrollView(
                   primary: false,
-                  child: widget.filters(
+                  child: widget.filters!(
                     params,
                     (value) => setState(() => params = value),
                     _toggleFilters,

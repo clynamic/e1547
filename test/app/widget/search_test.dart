@@ -4,6 +4,7 @@ import 'package:e1547/post/post.dart';
 import 'package:e1547/set/set.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
+import 'package:e1547/topic/topic.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -192,6 +193,7 @@ void main() {
         'Posts',
         'Pools',
         'Sets',
+        'Forum',
       ]);
       expect(
         [
@@ -263,6 +265,7 @@ void main() {
         (SearchKind.posts, PostDock),
         (SearchKind.pools, PoolDock),
         (SearchKind.sets, PostSetDock),
+        (SearchKind.forum, TopicDock),
       ]) {
         await showPage(tester, kind: kind);
         expect(find.byType(dock), findsOneWidget, reason: kind.label);
@@ -274,6 +277,148 @@ void main() {
         await tester.tap(find.text(kind.label).first);
         await env.settle(tester);
         expect(find.byType(dock), findsOneWidget, reason: kind.label);
+      }
+    });
+
+    Map<String, Object?> topic({
+      required int id,
+      required String title,
+      int replies = 0,
+      int category = 11,
+      bool locked = false,
+    }) => {
+      'id': id,
+      'creator_id': 1,
+      'creator_name': 'starter',
+      'updater_id': 2,
+      'updater_name': replies > 0 ? 'replier' : 'starter',
+      'title': title,
+      'response_count': replies + 1,
+      'is_sticky': false,
+      'is_locked': locked,
+      'is_hidden': false,
+      'category_id': category,
+      'created_at': '2026-10-01T12:00:00.000Z',
+      'updated_at': '2026-10-02T12:00:00.000Z',
+    };
+
+    void seedTopics() => env.fake.state.topics
+      ..clear()
+      ..addAll([
+        topic(id: 1, title: 'Thumbnails not loading', replies: 17),
+        topic(id: 2, title: 'Lighting tutorials?', category: 3),
+        topic(id: 3, title: 'Maintenance on Sunday', locked: true),
+      ]);
+
+    Map<String, String> lastTopicQuery() => env.fake.requests
+        .where((e) => e.path == '/forum_topics.json')
+        .last
+        .query;
+
+    displayTest('Forum lists topics by latest activity and leaves pinned '
+        'ones out', (tester) async {
+      seedTopics();
+      await showPage(tester, kind: SearchKind.forum);
+
+      expect(lastTopicQuery()['search[is_sticky]'], 'false');
+      expect(lastTopicQuery().containsKey('search[order]'), isFalse);
+      expect(find.text('Recently active'), findsOneWidget);
+    });
+
+    displayTest('a forum row shows its category, title and reply count', (
+      tester,
+    ) async {
+      seedTopics();
+      await showPage(tester, kind: SearchKind.forum);
+
+      final Finder row = find.ancestor(
+        of: find.text('Thumbnails not loading'),
+        matching: find.byType(TopicRow),
+      );
+      for (final String text in ['Bugs and features', '17']) {
+        expect(
+          find.descendant(of: row, matching: find.text(text)),
+          findsOneWidget,
+          reason: text,
+        );
+      }
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.textContaining(
+              'Maintenance on Sunday',
+              findRichText: true,
+            ),
+            matching: find.byType(TopicRow),
+          ),
+          matching: find.byIcon(Icons.lock),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    displayTest('a category chip narrows the forum to its category and All '
+        'widens it again', (tester) async {
+      seedTopics();
+      await showPage(tester, kind: SearchKind.forum);
+
+      final Finder art = find.widgetWithText(TopicCategoryChip, 'Art talk');
+      await tester.ensureVisible(art);
+      await env.settle(tester);
+      await tester.tap(art);
+      await env.settle(tester);
+      expect(lastTopicQuery()['search[category_id]'], '3');
+      expect(lastTopicQuery()['search[is_sticky]'], 'false');
+
+      final Finder all = find.widgetWithText(TopicCategoryChip, 'All');
+      await tester.ensureVisible(all);
+      await env.settle(tester);
+      await tester.tap(all);
+      await env.settle(tester);
+      expect(lastTopicQuery().containsKey('search[category_id]'), isFalse);
+    });
+
+    displayTest('the forum sheet searches titles and its dock says so', (
+      tester,
+    ) async {
+      seedTopics();
+      await showPage(tester, kind: SearchKind.forum);
+
+      await tester.tap(find.byType(TopicDock));
+      await env.settle(tester);
+      expect(find.byTooltip('Filters'), findsNothing);
+      await tester.enterText(find.byType(TextField).last, 'thumbnails');
+      await env.settle(tester);
+      await tester.tap(find.byType(SheetSearchButton));
+      await env.settle(tester);
+
+      expect(lastTopicQuery()['search[title_matches]'], 'thumbnails');
+      expect(find.text('Topics · most recent reply'), findsOneWidget);
+    });
+
+    displayTest('every kind starts its content 8 below the header', (
+      tester,
+    ) async {
+      seedTopics();
+      for (final (SearchKind kind, Finder content) in [
+        (
+          SearchKind.posts,
+          find.descendant(
+            of: find.byType(PostTile),
+            matching: find.byType(Material),
+          ),
+        ),
+        (SearchKind.pools, find.byType(CoverCard)),
+        (SearchKind.sets, find.byType(CoverCard)),
+        (SearchKind.forum, find.byType(TopicCategoryChip)),
+      ]) {
+        await showPage(tester, kind: kind);
+        expect(
+          tester.getTopLeft(content.first).dy -
+              tester.getBottomLeft(find.byType(PickerHeader)).dy,
+          8,
+          reason: kind.label,
+        );
       }
     });
 

@@ -41,34 +41,3 @@ class TopicHistoryConnector extends StatelessWidget {
     );
   }
 }
-
-class TopicsHistoryConnector extends StatelessWidget {
-  const TopicsHistoryConnector({super.key, required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final client = context.watch<Client>();
-    final controller = context.watch<TopicParamsController>();
-    final query = client.topics.usePage(query: controller.value.toQuery());
-
-    return QueryHistoryConnector<InfiniteQueryStatus<List<int>, int>>(
-      query: query,
-      getEntry: (context, state) {
-        final data = state.data;
-        if (data == null || data.pages.isEmpty) return null;
-        final topics = data.pages
-            .expand((p) => p)
-            .map((id) => client.topics.topicCache.get(id))
-            .whereType<Topic>()
-            .toList();
-        return TopicHistoryRequest.search(
-          query: controller.value.toQuery(),
-          topics: topics,
-        );
-      },
-      child: child,
-    );
-  }
-}

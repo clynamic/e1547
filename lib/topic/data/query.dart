@@ -19,6 +19,16 @@ extension TopicQuerying on TopicClient {
     config: topicCache.getConfig(vendored: vendored),
   );
 
+  Query<List<Topic>> useSearch({required QueryMap? query, int limit = 5}) =>
+      Query(
+        cache: queryCache,
+        key: [...queryKey, 'search', limit, query],
+        queryFn: () => page(limit: limit, query: query).then((topics) {
+          topicCache.savePage(topics);
+          return topics;
+        }),
+      );
+
   InfiniteQuery<List<int>, int> usePage({required QueryMap? query}) =>
       InfiniteQuery<List<int>, int>(
         cache: queryCache,
