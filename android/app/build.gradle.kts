@@ -56,6 +56,9 @@ android {
         release {
             signingConfig = signingConfigs.getByName("release")
         }
+        getByName("profile") {
+            applicationIdSuffix = ".perf"
+        }
         debug {
             applicationIdSuffix = ".debug"
         }
