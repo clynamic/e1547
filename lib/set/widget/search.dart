@@ -16,8 +16,14 @@ String postSetCountWords(PostSet set) =>
 String postSetSubtitle(PostSet set) =>
     '${postSetCountWords(set)} · ${set.public ? 'public' : 'private'}';
 
-String postSetParamsWords(PostSetParams params) =>
-    (params.order ?? PostSetOrder.updatedAt).label;
+String postSetParamsWords(PostSetParams params) => [
+  if (params.creator case final creator?) 'by $creator',
+  if (params.creator == null || params.order != null)
+    (params.order ?? PostSetOrder.updatedAt).label,
+].join(' · ');
+
+int postSetFilterCount(PostSetParams params) =>
+    [params.creator, params.order].nonNulls.length;
 
 void openPostSet(BuildContext context, PostSet set) =>
     Navigator.of(context).push(
@@ -137,8 +143,9 @@ class PostSetDock extends StatelessWidget {
   Widget build(BuildContext context) => NameSearchDock(
     params: params,
     name: () => params.value.name,
-    hint: 'Set name',
+    hint: () => 'Set name',
     words: () => postSetParamsWords(params.value),
+    count: () => postSetFilterCount(params.value),
     sheet: sheet,
   );
 }
@@ -175,16 +182,15 @@ class PostSetSearchSheet extends StatelessWidget {
   Widget build(BuildContext context) => NameSearchSheet<PostSetParams>(
     params: params,
     name: params.name,
-    hint: 'Set name',
+    hint: (_) => 'Set name',
     suggestions: (params, typed) => PostSetSuggestions(
       params: params.copyWith(name: typed),
       onPick: onOpen,
     ),
-    filters: (params, onChange, onClose) => PostSetFilterPanel(
-      params: params,
-      onChange: onChange,
-      onClose: onClose,
-    ),
+    filters: (params, onChange) =>
+        PostSetFilterPanel(params: params, onChange: onChange),
+    count: postSetFilterCount,
+    clear: (_) => const PostSetParams(),
     onSubmit: (params, name) => onSubmit(params.copyWith(name: name)),
   );
 }
@@ -232,7 +238,10 @@ class PostSetSuggestions extends StatelessWidget {
     if (me == null) {
       return QueryBuilder(
         query: everyone,
-        builder: (context, state) => list(state.data ?? const []),
+        builder: (context, state) => LastValue<List<PostSet>>(
+          value: state.data,
+          builder: (context, sets) => list(sets ?? const []),
+        ),
       );
     }
     return QueryBuilder(
@@ -243,14 +252,18 @@ class PostSetSuggestions extends StatelessWidget {
       builder: (context, own) => QueryBuilder(
         query: everyone,
         builder: (context, all) {
-          final List<PostSet> mine = own.data ?? const [];
-          final Set<int> seen = mine.map((e) => e.id).toSet();
-          return list([
-            ...mine,
-            ...(all.data ?? const <PostSet>[]).where(
-              (e) => e.public && !seen.contains(e.id),
-            ),
-          ]);
+          final List<PostSet>? mine = own.data;
+          final List<PostSet>? everyone = all.data;
+          final Set<int> seen = {...?mine?.map((e) => e.id)};
+          return LastValue<List<PostSet>>(
+            value: mine == null || everyone == null
+                ? null
+                : [
+                    ...mine,
+                    ...everyone.where((e) => e.public && !seen.contains(e.id)),
+                  ],
+            builder: (context, sets) => list(sets ?? const []),
+          );
         },
       ),
     );
@@ -262,31 +275,40 @@ class PostSetFilterPanel extends StatelessWidget {
     super.key,
     required this.params,
     required this.onChange,
-    required this.onClose,
   });
 
   final PostSetParams params;
   final ValueChanged<PostSetParams> onChange;
-  final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) {
-    final PostSetOrder order = params.order ?? PostSetOrder.updatedAt;
-    return SheetPanel(
-      title: 'Filters',
-      onClose: onClose,
-      child: MetaChoices<PostSetOrder>(
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 16,
+    children: [
+      FormSection(
+        label: 'By',
+        child: UserNameField(
+          value: params.creator,
+          hint: 'Anyone',
+          onChanged: (value) => onChange(params.copyWith(creator: value)),
+        ),
+      ),
+      FormSection(
         label: 'Order',
-        options: PostSetOrder.values,
-        name: (value) => value.label,
-        selected: order,
-        any: null,
-        onPick: (value) => onChange(
-          params.copyWith(
-            order: value == PostSetOrder.updatedAt ? null : value,
+        child: FormChips<PostSetOrder>(
+          values: PostSetOrder.values,
+          label: (value) => switch (value) {
+            PostSetOrder.updatedAt => 'Last updated',
+            _ => value.label,
+          },
+          selected: params.order ?? PostSetOrder.updatedAt,
+          onPick: (value) => onChange(
+            params.copyWith(
+              order: value == PostSetOrder.updatedAt ? null : value,
+            ),
           ),
         ),
       ),
-    );
-  }
+    ],
+  );
 }

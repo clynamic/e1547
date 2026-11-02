@@ -5,13 +5,6 @@ import 'package:e1547/query/query.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
-TextStyle capsLabelStyle(BuildContext context) => TextStyle(
-  fontSize: 12,
-  fontWeight: FontWeight.w500,
-  letterSpacing: 0.4,
-  color: dimTextColor(context),
-);
-
 bool followMatches(Follow follow, String filter) {
   final String needle = filter.trim().toLowerCase();
   if (needle.isEmpty) return true;

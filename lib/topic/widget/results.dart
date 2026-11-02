@@ -4,11 +4,31 @@ import 'package:e1547/query/query.dart';
 import 'package:e1547/reply/reply.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:e1547/topic/topic.dart';
+import 'package:e1547/user/user.dart';
 import 'package:flutter/material.dart';
 
-String topicParamsWords(TopicParams params) => params.title?.isEmpty ?? true
-    ? 'Recently active'
-    : 'Topics · most recent reply';
+String forumSearchWords(ForumSearch search) => switch (search.searchIn) {
+  ForumSearchIn.titles when search.text?.isEmpty ?? true => [
+    ?search.category?.label,
+    if (search.pinnedFirst) 'Pinned first' else 'Recently active',
+  ].join(' · '),
+  ForumSearchIn.titles => [
+    'Topics',
+    ?search.category?.label,
+    if (search.pinnedFirst) 'pinned first' else 'most recent reply',
+  ].join(' · '),
+  ForumSearchIn.posts => [
+    'Posts',
+    if (search.author case final author?) 'by $author',
+    if (search.topicTitle case final title?) 'in $title',
+    ?search.category?.label,
+  ].join(' · '),
+};
+
+String forumSearchHint(ForumSearch search) => switch (search.searchIn) {
+  ForumSearchIn.titles => 'Topic title',
+  ForumSearchIn.posts => 'Words in posts',
+};
 
 int topicReplies(Topic topic) => topic.responseCount - 1;
 
@@ -32,72 +52,138 @@ class SearchForum extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TopicParamsController params = context.watch<TopicParamsController>();
-    return TopicPageQueryBuilder(
-      builder: (context, state, query) => NavBarDock(
-        builder: dimmed
-            ? null
-            : (_) => TopicDock(
-                params: params,
-                sheet: () => topicSearchSheet(context),
+    final ForumSearchController search = context.watch<ForumSearchController>();
+    final ForumSearch value = search.value;
+    Widget page(Future<void> Function() refresh, Widget list) => NavBarDock(
+      builder: dimmed
+          ? null
+          : (_) => TopicDock(
+              search: search,
+              sheet: () => topicSearchSheet(context),
+            ),
+      child: LimitedWidthLayout(
+        child: RefreshShortcuts(
+          onRefresh: refresh,
+          child: CustomScrollView(
+            primary: true,
+            physics: refreshPhysics,
+            slivers: [
+              ...top(refresh),
+              SliverDim(
+                dimmed: dimmed,
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: TopicCategoryChips(
+                        selected: value.category,
+                        onSelect: (category) => search.update(
+                          (value) => value.copyWith(category: category),
+                        ),
+                      ),
+                    ),
+                    SliverBottomInsetPadding(
+                      padding: EdgeInsets.only(
+                        bottom: defaultListPadding.bottom,
+                      ),
+                      sliver: list,
+                    ),
+                  ],
+                ),
               ),
-        child: LimitedWidthLayout(
-          child: RefreshShortcuts(
-            onRefresh: query.invalidate,
-            child: CustomScrollView(
-              primary: true,
-              physics: refreshPhysics,
-              slivers: [
-                ...top(query.invalidate),
-                SliverDim(
-                  dimmed: dimmed,
-                  sliver: SliverMainAxisGroup(
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: TopicCategoryChips(
-                          selected: params.value.category,
-                          onSelect: (category) => params.update(
-                            (value) => value.copyWith(category: category),
-                          ),
-                        ),
-                      ),
-                      SliverBottomInsetPadding(
-                        padding: EdgeInsets.only(
-                          bottom: defaultListPadding.bottom,
-                        ),
-                        sliver: SliverSkeletonPaging<Topic>(
-                          state: state.paging,
-                          fetchNextPage: query.getNextPage,
-                          ghost: TopicGhost.new,
-                          builder: (context, paging, fetchNextPage) =>
-                              PagedSliverList<int, Topic>(
-                                state: paging,
-                                fetchNextPage: fetchNextPage,
-                                builderDelegate:
-                                    defaultPagedChildBuilderDelegate(
-                                      onRetry: query.getNextPage,
-                                      itemBuilder: (context, topic, index) =>
-                                          TopicRow(
-                                            topic: topic,
-                                            onTap: () =>
-                                                openTopic(context, topic),
-                                          ),
-                                      onEmpty: const Text('No topics'),
-                                      onError: const Text(
-                                        'Failed to load topics',
-                                      ),
-                                    ),
-                              ),
-                        ),
-                      ),
-                    ],
+            ],
+          ),
+        ),
+      ),
+    );
+    return switch (value.searchIn) {
+      ForumSearchIn.titles => TopicPageQueryBuilder(
+        query: value.topicQuery(),
+        builder: (context, state, query) => page(
+          query.invalidate,
+          SliverSkeletonPaging<Topic>(
+            state: state.paging,
+            fetchNextPage: query.getNextPage,
+            ghost: TopicGhost.new,
+            builder: (context, paging, fetchNextPage) =>
+                PagedSliverList<int, Topic>(
+                  state: paging,
+                  fetchNextPage: fetchNextPage,
+                  builderDelegate: defaultPagedChildBuilderDelegate(
+                    onRetry: query.getNextPage,
+                    itemBuilder: (context, topic, index) => TopicRow(
+                      topic: topic,
+                      onTap: () => openTopic(context, topic),
+                    ),
+                    onEmpty: const Text('No topics'),
+                    onError: const Text('Failed to load topics'),
                   ),
                 ),
-              ],
+          ),
+        ),
+      ),
+      ForumSearchIn.posts => FilterControllerProvider(
+        create: (_) => ReplyFilter(context.read<Client>()),
+        keys: (_) => [context.read<Client>()],
+        child: ReplyPageQueryBuilder(
+          query: value.postQuery(),
+          builder: (context, state, query) => page(
+            query.invalidate,
+            SliverSkeletonPaging<Reply>(
+              state: state.paging,
+              fetchNextPage: query.getNextPage,
+              ghost: ReplyGhost.new,
+              builder: (context, paging, fetchNextPage) =>
+                  PagedSliverList<int, Reply>(
+                    state: paging,
+                    fetchNextPage: fetchNextPage,
+                    builderDelegate: defaultPagedChildBuilderDelegate(
+                      onRetry: query.getNextPage,
+                      itemBuilder: (context, reply, index) =>
+                          ForumPostRow(reply: reply),
+                      onEmpty: const Text('No posts'),
+                      onError: const Text('Failed to load posts'),
+                    ),
+                  ),
             ),
           ),
         ),
       ),
+    };
+  }
+}
+
+class ForumPostRow extends StatelessWidget {
+  const ForumPostRow({super.key, required this.reply});
+
+  final Reply reply;
+
+  @override
+  Widget build(BuildContext context) {
+    final Client client = context.watch<Client>();
+    final Color dim = dimTextColor(context);
+    return QueryBuilder(
+      query: client.topics.useGet(id: reply.topicId),
+      builder: (context, state) {
+        final Topic? topic = state.data;
+        return InkWell(
+          onTap: topic == null ? null : () => openTopic(context, topic),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Text(
+                  topic == null ? loadingWords : 'In ${topic.title}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: dim),
+                ),
+              ),
+              ReplyRow(reply: reply),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -259,28 +345,29 @@ class TopicRow extends StatelessWidget {
 }
 
 class TopicDock extends StatelessWidget {
-  const TopicDock({super.key, required this.params, required this.sheet});
+  const TopicDock({super.key, required this.search, required this.sheet});
 
-  final TopicParamsController params;
+  final ForumSearchController search;
   final AppSheet<void> Function() sheet;
 
   @override
   Widget build(BuildContext context) => NameSearchDock(
-    params: params,
-    name: () => params.value.title,
-    hint: 'Topic title',
-    words: () => topicParamsWords(params.value),
+    params: search,
+    name: () => search.value.text,
+    hint: () => forumSearchHint(search.value),
+    words: () => forumSearchWords(search.value),
+    count: () => search.value.filterCount,
     sheet: sheet,
   );
 }
 
 AppSheet<void> topicSearchSheet(BuildContext context) {
-  final TopicParamsController params = context.read<TopicParamsController>();
+  final ForumSearchController search = context.read<ForumSearchController>();
   final NavigatorState page = Navigator.of(context);
   return floatingSearchSheet(
     builder: (sheetContext) => TopicSearchSheet(
-      params: params.value,
-      onSubmit: (value) => params.value = value,
+      search: search.value,
+      onSubmit: (value) => search.value = value,
       onOpen: (topic) {
         Navigator.of(sheetContext).pop();
         openTopic(page.context, topic);
@@ -292,26 +379,107 @@ AppSheet<void> topicSearchSheet(BuildContext context) {
 class TopicSearchSheet extends StatelessWidget {
   const TopicSearchSheet({
     super.key,
-    required this.params,
+    required this.search,
     required this.onSubmit,
     required this.onOpen,
   });
 
-  final TopicParams params;
-  final ValueChanged<TopicParams> onSubmit;
+  final ForumSearch search;
+  final ValueChanged<ForumSearch> onSubmit;
   final ValueChanged<Topic> onOpen;
 
   @override
-  Widget build(BuildContext context) => NameSearchSheet<TopicParams>(
-    params: params,
-    name: params.title,
-    hint: 'Topic title',
-    suggestions: (params, typed) => TopicSuggestions(
-      params: params.copyWith(title: typed),
-      onPick: onOpen,
-    ),
-    onSubmit: (params, title) => onSubmit(params.copyWith(title: title)),
+  Widget build(BuildContext context) => NameSearchSheet<ForumSearch>(
+    params: search,
+    name: search.text,
+    hint: forumSearchHint,
+    suggestions: (search, typed) => switch (search.searchIn) {
+      ForumSearchIn.titles => TopicSuggestions(
+        params: TopicParams(title: typed, category: search.category),
+        onPick: onOpen,
+      ),
+      ForumSearchIn.posts => const SizedBox.shrink(),
+    },
+    filters: (search, onChange) =>
+        ForumFilterPanel(search: search, onChange: onChange),
+    count: (search) => search.filterCount,
+    clear: (search) => search.cleared(),
+    onSubmit: (search, text) => onSubmit(search.copyWith(text: text)),
   );
+}
+
+class ForumFilterPanel extends StatelessWidget {
+  const ForumFilterPanel({
+    super.key,
+    required this.search,
+    required this.onChange,
+  });
+
+  final ForumSearch search;
+  final ValueChanged<ForumSearch> onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget category = FormSection(
+      label: 'Category',
+      child: FormChips<TopicCategory?>(
+        values: const [null, ...TopicCategory.values],
+        label: (value) => value?.label ?? 'Any',
+        selected: search.category,
+        onPick: (value) => onChange(search.copyWith(category: value)),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        FormSection(
+          label: 'Search in',
+          child: FormSegments<ForumSearchIn>(
+            values: ForumSearchIn.values,
+            label: (value) => value.label,
+            selected: search.searchIn,
+            onPick: (value) => onChange(search.copyWith(searchIn: value)),
+          ),
+        ),
+        ...switch (search.searchIn) {
+          ForumSearchIn.titles => [
+            category,
+            FormSection(
+              label: 'Order',
+              child: FormSegments<bool>(
+                values: const [false, true],
+                label: (value) => value ? 'Pinned first' : 'Recent activity',
+                selected: search.pinnedFirst,
+                onPick: (value) =>
+                    onChange(search.copyWith(pinnedFirst: value)),
+              ),
+            ),
+          ],
+          ForumSearchIn.posts => [
+            FormSection(
+              label: 'By',
+              child: UserNameField(
+                value: search.author,
+                hint: 'Anyone',
+                onChanged: (value) => onChange(search.copyWith(author: value)),
+              ),
+            ),
+            FormSection(
+              label: 'In topics titled',
+              child: FormTextField(
+                value: search.topicTitle,
+                hint: 'Any topic',
+                onChanged: (value) =>
+                    onChange(search.copyWith(topicTitle: value)),
+              ),
+            ),
+            category,
+          ],
+        },
+      ],
+    );
+  }
 }
 
 class TopicSuggestions extends StatelessWidget {
@@ -329,19 +497,67 @@ class TopicSuggestions extends StatelessWidget {
     final Client client = context.watch<Client>();
     return QueryBuilder(
       query: client.topics.useSearch(query: params.toQuery()),
-      builder: (context, state) {
-        final List<Topic> topics = (state.data ?? const <Topic>[])
-            .take(searchSheetEntries)
-            .toList();
-        if (topics.isEmpty) return const SizedBox.shrink();
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final Topic topic in topics)
-              TopicRow(topic: topic, onTap: () => onPick(topic)),
-          ],
-        );
-      },
+      builder: (context, state) => LastValue<List<Topic>>(
+        value: state.data,
+        builder: (context, data) {
+          final List<Topic> topics = (data ?? const <Topic>[])
+              .take(searchSheetEntries)
+              .toList();
+          if (topics.isEmpty) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final Topic topic in topics)
+                  TopicSuggestionRow(topic: topic, onTap: () => onPick(topic)),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
+}
+
+class TopicSuggestionRow extends StatelessWidget {
+  const TopicSuggestionRow({
+    super.key,
+    required this.topic,
+    required this.onTap,
+  });
+
+  final Topic topic;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 52),
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      alignment: Alignment.centerLeft,
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: AppStyle.of(context).line)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            topic.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14),
+          ),
+          Text(
+            topicSubtitle(topic),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: dimTextColor(context)),
+          ),
+        ],
+      ),
+    ),
+  );
 }

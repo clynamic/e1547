@@ -25,10 +25,7 @@ class SearchPage extends StatelessWidget {
           ChangeNotifierProvider(create: (_) => PostDisplayController()),
           ChangeNotifierProvider(create: (_) => PoolParamsController()),
           ChangeNotifierProvider(create: (_) => PostSetParamsController()),
-          ChangeNotifierProvider(
-            create: (_) =>
-                TopicParamsController(const TopicParams(sticky: false)),
-          ),
+          ChangeNotifierProvider(create: (_) => ForumSearchController()),
         ],
         child: ListenableBuilder(
           listenable: settings.searchKind,

@@ -4,6 +4,7 @@ import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:e1547/tag/tag.dart';
+import 'package:e1547/user/user.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
@@ -31,17 +32,27 @@ String poolSubtitle(Pool pool, {bool detailed = false}) => [
 
 String poolParamsWords(PoolParams params) {
   final PoolOrder order = params.order ?? PoolOrder.updatedAt;
-  if (params.name?.isEmpty ?? true) {
-    return [
-      if (params.category != null) params.category!.label,
-      order.label,
-    ].join(' · ');
+  final List<String> filters = [
+    if (params.category case final category?) poolKindWords(category),
+    if (params.active == true) 'active',
+    if (params.active == false) 'inactive',
+    if (params.creator case final creator?) 'by $creator',
+    if (params.description case final description?) 'about $description',
+  ];
+  if (filters.isNotEmpty) {
+    return [...filters, if (params.order != null) order.words].join(' · ');
   }
-  return [
-    params.category?.label ?? 'Series and collections',
-    order.words,
-  ].join(' · ');
+  if (params.name?.isEmpty ?? true) return order.label;
+  return ['Series and collections', order.words].join(' · ');
 }
+
+int poolFilterCount(PoolParams params) => [
+  params.category,
+  params.active,
+  params.creator,
+  params.description,
+  params.order,
+].nonNulls.length;
 
 void openPool(BuildContext context, Pool pool) => Navigator.of(
   context,
@@ -91,8 +102,9 @@ class PoolDock extends StatelessWidget {
   Widget build(BuildContext context) => NameSearchDock(
     params: params,
     name: () => params.value.name,
-    hint: 'Pool name',
+    hint: () => 'Pool name',
     words: () => poolParamsWords(params.value),
+    count: () => poolFilterCount(params.value),
     sheet: sheet,
   );
 }
@@ -128,13 +140,15 @@ class PoolSearchSheet extends StatelessWidget {
   Widget build(BuildContext context) => NameSearchSheet<PoolParams>(
     params: params,
     name: params.name,
-    hint: 'Pool name',
+    hint: (_) => 'Pool name',
     suggestions: (params, typed) => PoolSuggestions(
       params: params.copyWith(name: typed),
       onPick: onOpen,
     ),
-    filters: (params, onChange, onClose) =>
-        PoolFilterPanel(params: params, onChange: onChange, onClose: onClose),
+    filters: (params, onChange) =>
+        PoolFilterPanel(params: params, onChange: onChange),
+    count: poolFilterCount,
+    clear: (_) => const PoolParams(),
     onSubmit: (params, name) => onSubmit(params.copyWith(name: name)),
   );
 }
@@ -154,27 +168,30 @@ class PoolSuggestions extends StatelessWidget {
     final Client client = context.watch<Client>();
     return QueryBuilder(
       query: client.pools.useSearch(query: params.toQuery()),
-      builder: (context, state) {
-        final List<Pool> pools = (state.data ?? const <Pool>[])
-            .take(searchSheetEntries)
-            .toList();
-        if (pools.isEmpty) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final Pool pool in pools)
-                CoverRow(
-                  cover: pool.postIds.firstOrNull,
-                  title: tagToName(pool.name),
-                  subtitle: Text(poolSubtitle(pool, detailed: true)),
-                  onTap: () => onPick(pool),
-                ),
-            ],
-          ),
-        );
-      },
+      builder: (context, state) => LastValue<List<Pool>>(
+        value: state.data,
+        builder: (context, data) {
+          final List<Pool> pools = (data ?? const <Pool>[])
+              .take(searchSheetEntries)
+              .toList();
+          if (pools.isEmpty) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final Pool pool in pools)
+                  CoverRow(
+                    cover: pool.postIds.firstOrNull,
+                    title: tagToName(pool.name),
+                    subtitle: Text(poolSubtitle(pool, detailed: true)),
+                    onTap: () => onPick(pool),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -184,44 +201,68 @@ class PoolFilterPanel extends StatelessWidget {
     super.key,
     required this.params,
     required this.onChange,
-    required this.onClose,
   });
 
   final PoolParams params;
   final ValueChanged<PoolParams> onChange;
-  final VoidCallback onClose;
 
   @override
-  Widget build(BuildContext context) {
-    final PoolOrder order = params.order ?? PoolOrder.updatedAt;
-    return SheetPanel(
-      title: 'Filters',
-      onClose: onClose,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          MetaChoices<PoolCategory>(
-            label: 'Kind',
-            options: PoolCategory.values,
-            name: (value) => value.label,
-            selected: params.category,
-            onPick: (value) => onChange(params.copyWith(category: value)),
-          ),
-          MetaChoices<PoolOrder>(
-            label: 'Order',
-            options: PoolOrder.values,
-            name: (value) => value.label,
-            selected: order,
-            any: null,
-            onPick: (value) => onChange(
-              params.copyWith(
-                order: value == PoolOrder.updatedAt ? null : value,
-              ),
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 16,
+    children: [
+      FormSection(
+        label: 'Category',
+        child: FormSegments<PoolCategory?>(
+          values: const [null, PoolCategory.series, PoolCategory.collection],
+          label: (value) => value == null ? 'Any' : poolKindWords(value),
+          selected: params.category,
+          onPick: (value) => onChange(params.copyWith(category: value)),
+        ),
       ),
-    );
-  }
+      FormSection(
+        label: 'Status',
+        child: FormSegments<bool?>(
+          values: const [null, true, false],
+          label: (value) => switch (value) {
+            null => 'Any',
+            true => 'Active',
+            false => 'Inactive',
+          },
+          selected: params.active,
+          onPick: (value) => onChange(params.copyWith(active: value)),
+        ),
+      ),
+      FormSection(
+        label: 'By',
+        child: UserNameField(
+          value: params.creator,
+          hint: 'Anyone',
+          onChanged: (value) => onChange(params.copyWith(creator: value)),
+        ),
+      ),
+      FormSection(
+        label: 'Description',
+        child: FormTextField(
+          value: params.description,
+          hint: 'Words in the description',
+          onChanged: (value) => onChange(params.copyWith(description: value)),
+        ),
+      ),
+      FormSection(
+        label: 'Order',
+        child: FormChips<PoolOrder>(
+          values: PoolOrder.values,
+          label: (value) => switch (value) {
+            PoolOrder.updatedAt => 'Last updated',
+            _ => value.label,
+          },
+          selected: params.order ?? PoolOrder.updatedAt,
+          onPick: (value) => onChange(
+            params.copyWith(order: value == PoolOrder.updatedAt ? null : value),
+          ),
+        ),
+      ),
+    ],
+  );
 }

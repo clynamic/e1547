@@ -5,15 +5,18 @@ import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
 class ReplyPageQueryBuilder extends StatelessWidget {
-  const ReplyPageQueryBuilder({super.key, required this.builder});
+  const ReplyPageQueryBuilder({super.key, required this.builder, this.query});
 
+  final QueryMap? query;
   final PageQueryBuilderCallback<Reply, int> builder;
 
   @override
   Widget build(BuildContext context) {
     final client = context.watch<Client>();
-    final controller = context.watch<ReplyParamsController>();
-    final query = client.replies.usePage(query: controller.value.toQuery());
+    final query = client.replies.usePage(
+      query:
+          this.query ?? context.watch<ReplyParamsController>().value.toQuery(),
+    );
 
     return PagedQueryBuilder(
       query: query,

@@ -33,7 +33,8 @@ void main() {
       );
     });
 
-    test('the dock reads the order alone until a name is searched', () {
+    test('the dock reads the order alone until a name is searched, and the '
+        'filters once set', () {
       expect(poolParamsWords(const PoolParams()), 'Recently updated');
       expect(
         poolParamsWords(const PoolParams(name: 'river')),
@@ -47,7 +48,17 @@ void main() {
             order: PoolOrder.name,
           ),
         ),
-        'Collections · by name',
+        'Collection · by name',
+      );
+      expect(
+        poolParamsWords(
+          const PoolParams(
+            category: PoolCategory.series,
+            active: true,
+            creator: 'tester',
+          ),
+        ),
+        'Series · active · by tester',
       );
     });
   });
@@ -66,6 +77,27 @@ void main() {
       expect(filter.filter(sampleSet()), isTrue);
       expect(filter.filter(sampleSet(public: false)), isFalse);
       expect(filter.filter(sampleSet(creator: 3, public: false)), isTrue);
+    });
+
+    test('the set dock names the author and the order, and counts both', () {
+      expect(postSetParamsWords(const PostSetParams()), 'Recently updated');
+      expect(
+        postSetParamsWords(const PostSetParams(creator: 'tester')),
+        'by tester',
+      );
+      expect(
+        postSetParamsWords(
+          const PostSetParams(creator: 'tester', order: PostSetOrder.name),
+        ),
+        'by tester · Name',
+      );
+      expect(postSetFilterCount(const PostSetParams()), 0);
+      expect(
+        postSetFilterCount(
+          const PostSetParams(creator: 'tester', order: PostSetOrder.name),
+        ),
+        2,
+      );
     });
   });
 
@@ -315,6 +347,27 @@ void main() {
         .last
         .query;
 
+    displayTest('the forum page searches what it opens with', (tester) async {
+      seedTopics();
+      await tester.pumpWidget(
+        env.app(
+          NavBarDockScope(
+            docks: NavBarDocks(),
+            child: const TopicsPage(
+              search: ForumSearch(
+                text: 'lighting',
+                category: TopicCategory.artTalk,
+              ),
+            ),
+          ),
+        ),
+      );
+      await env.settle(tester);
+
+      expect(lastTopicQuery()['search[title_matches]'], 'lighting');
+      expect(lastTopicQuery()['search[category_id]'], '3');
+    });
+
     displayTest('Forum lists topics by latest activity and leaves pinned '
         'ones out', (tester) async {
       seedTopics();
@@ -378,15 +431,13 @@ void main() {
       expect(lastTopicQuery().containsKey('search[category_id]'), isFalse);
     });
 
-    displayTest('the forum sheet searches titles and its dock says so', (
-      tester,
-    ) async {
+    displayTest('the forum sheet searches titles, or words in posts by an '
+        'author, and its dock says which', (tester) async {
       seedTopics();
       await showPage(tester, kind: SearchKind.forum);
 
       await tester.tap(find.byType(TopicDock));
       await env.settle(tester);
-      expect(find.byTooltip('Filters'), findsNothing);
       await tester.enterText(find.byType(TextField).last, 'thumbnails');
       await env.settle(tester);
       await tester.tap(find.byType(SheetSearchButton));
@@ -394,6 +445,28 @@ void main() {
 
       expect(lastTopicQuery()['search[title_matches]'], 'thumbnails');
       expect(find.text('Topics · most recent reply'), findsOneWidget);
+
+      await tester.tap(find.byType(TopicDock));
+      await env.settle(tester);
+      await tester.tap(find.widgetWithText(SheetFiltersButton, 'Filters'));
+      await env.settle(tester);
+      await tester.tap(find.text('Posts'));
+      await env.settle(tester);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Anyone'),
+        'tester',
+      );
+      await env.settle(tester);
+      await tester.tap(find.byType(SheetSearchButton));
+      await env.settle(tester);
+
+      final Map<String, String> posts = env.fake.requests
+          .where((e) => e.path == '/forum_posts.json')
+          .last
+          .query;
+      expect(posts['search[body_matches]'], 'thumbnails');
+      expect(posts['search[creator_name]'], 'tester');
+      expect(find.text('Posts · by tester'), findsOneWidget);
     });
 
     displayTest('every kind starts its content 8 below the header', (
@@ -472,10 +545,10 @@ void main() {
     ) async {
       final result = await openSheet(tester);
       await tester.enterText(find.byType(TextField), 'river');
-      await tester.tap(find.byTooltip('Filters'));
+      await tester.tap(find.widgetWithText(SheetFiltersButton, 'Filters'));
       await env.settle(tester);
 
-      await tester.tap(find.text('Collections'));
+      await tester.tap(find.text('Collection'));
       await tester.pump();
       await tester.tap(find.byType(SheetSearchButton));
       await env.settle(tester);
@@ -483,6 +556,56 @@ void main() {
       expect(result.submitted, [
         const PoolParams(name: 'river', category: PoolCategory.collection),
       ]);
+    });
+
+    displayTest('the pool filters set status, author and description, count '
+        'them, and Clear empties them but keeps the name', (tester) async {
+      final result = await openSheet(tester);
+      await tester.enterText(find.byType(TextField), 'river');
+      await tester.tap(find.widgetWithText(SheetFiltersButton, 'Filters'));
+      await env.settle(tester);
+
+      await tester.tap(find.text('Active'));
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Anyone'),
+        'tester',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Words in the description'),
+        'comic',
+      );
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: find.byType(SheetFiltersButton),
+          matching: find.text('3'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byType(SheetSearchButton));
+      await env.settle(tester);
+      expect(
+        result.submitted.last,
+        const PoolParams(
+          name: 'river',
+          active: true,
+          creator: 'tester',
+          description: 'comic',
+        ),
+      );
+
+      final again = await openSheet(tester);
+      await tester.enterText(find.byType(TextField), 'river');
+      await tester.tap(find.widgetWithText(SheetFiltersButton, 'Filters'));
+      await env.settle(tester);
+      await tester.tap(find.text('Inactive'));
+      await tester.pump();
+      await tester.tap(find.byType(SheetClearButton));
+      await tester.pump();
+      expect(find.byType(SheetClearButton), findsNothing);
+      await tester.tap(find.byType(SheetSearchButton));
+      await env.settle(tester);
+      expect(again.submitted.last, const PoolParams(name: 'river'));
     });
 
     displayTest('each public set names who made it', (tester) async {

@@ -59,7 +59,7 @@ extension UserQuerying on UserClient {
   Query<List<PartialUser>> useSearch({required String name}) => Query(
     cache: queryCache,
     key: [...queryKey, 'search', name],
-    queryFn: () async => savePartials(await search(name: name, limit: 5)),
+    queryFn: () async => savePartials(await search(name: name, limit: 10)),
   );
 
   Query<PartialUser> usePartial({required int id}) => Query(

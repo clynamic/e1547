@@ -900,19 +900,23 @@ void main() {
       );
     });
 
-    displayTest('fav: puts you by the field, then people by name', (
-      tester,
-    ) async {
+    displayTest('fav: puts you by the field, then people by name from the '
+        'third letter', (tester) async {
       await tester.runAsync(() => env.signIn(credentials: true));
       env.fake.state.users.addAll([
         {'id': 990101, 'name': 'tester', 'avatar_id': null},
-        {'id': 990102, 'name': 'tagger', 'avatar_id': null},
-        {'id': 990103, 'name': 'translator', 'avatar_id': null},
+        {'id': 990102, 'name': 'testreader', 'avatar_id': null},
+        {'id': 990103, 'name': 'testwriter', 'avatar_id': null},
         {'id': 990104, 'name': 'archivist', 'avatar_id': null},
       ]);
       final List<String> submitted = await openSheet(tester);
 
-      await typeAndSettle(tester, 'fav:t');
+      await typeAndSettle(tester, 'fav:te');
+      expect(row('fav:tester'), findsOneWidget);
+      expect(find.text('PEOPLE'), findsNothing);
+
+      await typeAndSettle(tester, 'fav:tes');
+      await env.settle(tester);
 
       expect(
         find.descendant(
@@ -921,19 +925,19 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(row('fav:tagger'), findsOneWidget);
-      expect(row('fav:translator'), findsOneWidget);
+      expect(row('fav:testreader'), findsOneWidget);
+      expect(row('fav:testwriter'), findsOneWidget);
       expect(find.byType(MetaSuggestionRow), findsNWidgets(3));
       double top(Finder finder) => tester.getTopLeft(finder).dy;
       expect(top(find.text('YOU')), greaterThan(top(find.text('PEOPLE'))));
-      expect(top(row('fav:tester')), greaterThan(top(row('fav:tagger'))));
-      expect(top(row('fav:tester')), greaterThan(top(row('fav:translator'))));
+      expect(top(row('fav:tester')), greaterThan(top(row('fav:testreader'))));
+      expect(top(row('fav:tester')), greaterThan(top(row('fav:testwriter'))));
 
-      await tester.tap(row('fav:tagger'));
+      await tester.tap(row('fav:testreader'));
       await env.settle(tester);
       await tester.tap(find.byType(SheetSearchButton).last);
       await env.settle(tester);
-      expect(submitted, ['riolu fav:tagger']);
+      expect(submitted, ['riolu fav:testreader']);
     });
 
     displayTest('pool: lists the pools you visited apart from the recently '

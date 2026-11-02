@@ -1,4 +1,3 @@
-import 'package:e1547/app/app.dart';
 import 'package:e1547/client/client.dart';
 import 'package:e1547/history/history.dart';
 import 'package:e1547/pool/pool.dart';
@@ -149,7 +148,7 @@ class FavSuggestions extends StatelessWidget {
             ],
           )
         : null;
-    if (value.isEmpty) return SuggestionList(children: [?you]);
+    if (!userLookupReady(value)) return SuggestionList(children: [?you]);
     return QueryBuilder(
       query: client.users.useSearch(name: value),
       builder: (context, state) {
@@ -284,6 +283,7 @@ class MetaSuggestionRow extends StatelessWidget {
     required this.onTap,
     this.words,
     this.leading,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16),
   });
 
   final String typed;
@@ -291,6 +291,7 @@ class MetaSuggestionRow extends StatelessWidget {
   final String? words;
   final Widget? leading;
   final VoidCallback onTap;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
@@ -311,7 +312,7 @@ class MetaSuggestionRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        padding: padding,
         child: Container(
           constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(vertical: 4),

@@ -1,3 +1,4 @@
+import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 
 const double highTextOpacity = 0.87;
@@ -13,3 +14,10 @@ const BoxShadow floatingShadow = BoxShadow(
 const Duration quickDuration = Duration(milliseconds: 150);
 const Duration standardDuration = Duration(milliseconds: 250);
 const Duration longDuration = Duration(milliseconds: 350);
+
+TextStyle capsLabelStyle(BuildContext context) => TextStyle(
+  fontSize: 12,
+  fontWeight: FontWeight.w500,
+  letterSpacing: 0.4,
+  color: dimTextColor(context),
+);

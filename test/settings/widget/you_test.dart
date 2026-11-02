@@ -107,13 +107,18 @@ void main() {
         );
       }
     });
-    displayTest('the forum count opens the forum', (tester) async {
+    displayTest('the forum count opens the forum posts you wrote', (
+      tester,
+    ) async {
       await show(tester);
 
       await tester.tap(find.text('Forum'));
       await env.settle(tester, animating: true);
 
-      expect(find.byType(TopicsPage), findsOneWidget);
+      expect(
+        tester.widget<TopicsPage>(find.byType(TopicsPage)).search,
+        const ForumSearch(searchIn: ForumSearchIn.posts, author: 'user_34'),
+      );
     });
 
     displayTest('the switch lists each account and a tap moves to it', (

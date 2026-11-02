@@ -23,7 +23,7 @@ void main() {
     await tester.pumpWidget(env.app(TopicLoadingPage(id)));
 
     expect(skeletons(find.byType(TopicRepliesPage)), findsOneWidget);
-    expect(skeletons(find.byType(ReplyTile)), findsWidgets);
+    expect(skeletons(find.byType(ReplyRow)), findsWidgets);
 
     await env.settle(tester);
 

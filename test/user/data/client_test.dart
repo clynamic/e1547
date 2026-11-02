@@ -73,4 +73,25 @@ void main() {
       expect(asked('user_34'), 1);
     });
   });
+
+  test('looks users up by the start of their name, most uploads first, ten '
+      'at a time', () async {
+    await client.search(name: 'user', limit: 10);
+
+    expect(fake.requests.last.path, '/users.json');
+    expect(
+      fake.requests.last.query,
+      allOf(
+        containsPair('search[name_matches]', 'user*'),
+        containsPair('search[order]', 'post_upload_count'),
+        containsPair('limit', '10'),
+      ),
+    );
+  });
+
+  test('a lookup waits for three letters, wildcards not counted', () {
+    expect(userLookupReady('us'), isFalse);
+    expect(userLookupReady('us*'), isFalse);
+    expect(userLookupReady('use'), isTrue);
+  });
 }

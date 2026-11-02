@@ -234,9 +234,16 @@ class YouCounts extends StatelessWidget {
           count(
             'Forum',
             stats?.forumPostCount,
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (context) => const TopicsPage())),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => TopicsPage(
+                  search: ForumSearch(
+                    searchIn: ForumSearchIn.posts,
+                    author: username,
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),

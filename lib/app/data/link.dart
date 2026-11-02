@@ -262,13 +262,21 @@ extension LinkOnTapExtension on LinkParser {
         if (id != null) {
           return navWrapper((context) => TopicLoadingPage(id));
         }
-        return navWrapper((context) => TopicsPage(query: result.query), true);
+        return navWrapper(
+          (context) =>
+              TopicsPage(search: ForumSearch.fromTopicQuery(result.query)),
+          true,
+        );
       case LinkType.reply:
         int? id = result.id as int?;
         if (id != null) {
           return navWrapper((context) => ReplyLoadingPage(id));
         }
-        return navWrapper((context) => TopicsPage(query: result.query), true);
+        return navWrapper(
+          (context) =>
+              TopicsPage(search: ForumSearch.fromPostQuery(result.query)),
+          true,
+        );
     }
     return null;
   }
