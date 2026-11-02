@@ -42,204 +42,6 @@ String commentOrderName(CommentOrder order) => switch (order) {
   CommentOrder.newest => 'Newest first',
 };
 
-const double commentOrderExtent = 64;
-
-class CommentOrderPicking extends ValueNotifier<bool> {
-  CommentOrderPicking() : super(false);
-}
-
-class CommentOrderSegments extends StatelessWidget {
-  const CommentOrderSegments({
-    super.key,
-    required this.order,
-    required this.onPick,
-  });
-
-  final CommentOrder order;
-  final ValueChanged<CommentOrder> onPick;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppStyle.of(context).well,
-          borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(3),
-          child: Row(
-            spacing: 4,
-            children: [
-              for (final CommentOrder value in const [
-                CommentOrder.oldest,
-                CommentOrder.newest,
-              ])
-                Expanded(
-                  child: Material(
-                    color: value == order
-                        ? theme.colorScheme.primary.withValues(alpha: 0.16)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(
-                      AppStyle.of(context).smallRadius,
-                    ),
-                    child: InkWell(
-                      onTap: () => onPick(value),
-                      borderRadius: BorderRadius.circular(
-                        AppStyle.of(context).smallRadius,
-                      ),
-                      child: SizedBox(
-                        height: 40,
-                        child: Center(
-                          child: Text(
-                            commentOrderName(value),
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: value == order
-                                  ? FontWeight.w500
-                                  : FontWeight.w400,
-                              color: value == order
-                                  ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurface.withValues(
-                                      alpha: 0.7,
-                                    ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class SliverCommentOrder extends StatefulWidget {
-  const SliverCommentOrder({
-    super.key,
-    required this.open,
-    required this.order,
-    required this.onPick,
-  });
-
-  final bool open;
-  final CommentOrder order;
-  final ValueChanged<CommentOrder> onPick;
-
-  @override
-  State<SliverCommentOrder> createState() => _SliverCommentOrderState();
-}
-
-class _SliverCommentOrderState extends State<SliverCommentOrder>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController unfold = AnimationController(
-    vsync: this,
-    duration: defaultAnimationDuration,
-    value: widget.open ? 1 : 0,
-  );
-
-  @override
-  void didUpdateWidget(covariant SliverCommentOrder oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.open != oldWidget.open) {
-      if (widget.open) {
-        unfold.forward();
-      } else {
-        unfold.reverse();
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    unfold.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: unfold,
-    builder: (context, child) => SliverPersistentHeader(
-      pinned: true,
-      delegate: _CommentOrderDelegate(
-        extent:
-            Curves.easeOutCubic.transform(unfold.value) * commentOrderExtent,
-        child: child!,
-      ),
-    ),
-    child: CommentOrderSegments(order: widget.order, onPick: widget.onPick),
-  );
-}
-
-class _CommentOrderDelegate extends SliverPersistentHeaderDelegate {
-  _CommentOrderDelegate({required this.extent, required this.child});
-
-  final double extent;
-  final Widget child;
-
-  @override
-  double get minExtent => extent;
-
-  @override
-  double get maxExtent => extent;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) => ColoredBox(
-    color: Theme.of(context).scaffoldBackgroundColor,
-    child: ClipRect(
-      child: OverflowBox(
-        alignment: Alignment.bottomCenter,
-        minHeight: commentOrderExtent,
-        maxHeight: commentOrderExtent,
-        child: child,
-      ),
-    ),
-  );
-
-  @override
-  bool shouldRebuild(covariant _CommentOrderDelegate oldDelegate) =>
-      extent != oldDelegate.extent || child != oldDelegate.child;
-}
-
-class CommentTitleAction extends StatelessWidget {
-  const CommentTitleAction({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.trailing,
-  });
-
-  final String label;
-  final VoidCallback onPressed;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) => TextButton(
-    onPressed: onPressed,
-    style: TextButton.styleFrom(
-      minimumSize: const Size(0, 40),
-      padding: EdgeInsets.fromLTRB(12, 0, trailing == null ? 12 : 6, 0),
-      foregroundColor: Theme.of(context).colorScheme.onSurface,
-      textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 2,
-      children: [Text(label), ?trailing],
-    ),
-  );
-}
-
 class PostCommentsPage extends StatelessWidget {
   const PostCommentsPage({super.key, required this.postId});
 
@@ -268,8 +70,8 @@ class PostCommentsPage extends StatelessWidget {
               ChangeNotifierProvider<PostedComment>(
                 create: (_) => PostedComment(),
               ),
-              ChangeNotifierProvider<CommentOrderPicking>(
-                create: (_) => CommentOrderPicking(),
+              ChangeNotifierProvider<OrderPicking>(
+                create: (_) => OrderPicking(),
               ),
             ],
             builder: (context, _) => QueryBuilder(
@@ -282,8 +84,7 @@ class PostCommentsPage extends StatelessWidget {
                 final CommentParamsController params = context
                     .watch<CommentParamsController>();
                 final CommentOrder order = params.value.order;
-                final CommentOrderPicking picking = context
-                    .watch<CommentOrderPicking>();
+                final OrderPicking picking = context.watch<OrderPicking>();
                 return Scaffold(
                   body: GestureDetector(
                     onTap: picking.value ? () => picking.value = false : null,
@@ -305,22 +106,12 @@ class PostCommentsPage extends StatelessWidget {
                                     : commentsWords(post, order: order),
                               ),
                               actions: [
-                                CommentTitleAction(
+                                TitleOrderAction(
                                   label: commentOrderName(order),
-                                  trailing: Icon(
-                                    picking.value
-                                        ? Icons.arrow_drop_up
-                                        : Icons.arrow_drop_down,
-                                    size: 20,
-                                    color: picking.value
-                                        ? Theme.of(context).colorScheme.primary
-                                        : dimTextColor(context),
-                                  ),
-                                  onPressed: () =>
-                                      picking.value = !picking.value,
+                                  picking: picking,
                                 ),
                                 if (client.hasLogin)
-                                  CommentTitleAction(
+                                  TitleAction(
                                     label: 'Write',
                                     onPressed: () => writeComment(
                                       context: context,
@@ -345,8 +136,13 @@ class PostCommentsPage extends StatelessWidget {
                                       ),
                                     ),
                               slivers: [
-                                SliverCommentOrder(
+                                SliverOrderSegments<CommentOrder>(
                                   open: picking.value,
+                                  values: const [
+                                    CommentOrder.oldest,
+                                    CommentOrder.newest,
+                                  ],
+                                  label: commentOrderName,
                                   order: order,
                                   onPick: (value) {
                                     picking.value = false;

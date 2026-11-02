@@ -235,7 +235,7 @@ void main() {
     });
 
     (CommentOrder, bool)? segment(WidgetTester tester) {
-      final Finder segments = find.byType(CommentOrderSegments);
+      final Finder segments = find.byType(OrderSegments<CommentOrder>);
       if (find
           .descendant(of: segments, matching: find.text('Newest first'))
           .hitTestable()
@@ -243,7 +243,7 @@ void main() {
           .isEmpty) {
         return null;
       }
-      final CommentOrderSegments row = tester.widget(segments);
+      final OrderSegments<CommentOrder> row = tester.widget(segments);
       return (row.order, true);
     }
 
@@ -313,7 +313,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(
-        tester.getTopLeft(find.byType(CommentOrderSegments)).dy,
+        tester.getTopLeft(find.byType(OrderSegments<CommentOrder>)).dy,
         closeTo(largeTitleBarHeight, 1),
       );
       expect(segment(tester), (CommentOrder.oldest, true));

@@ -40,6 +40,7 @@ export 'nav_bar_reselect.dart';
 export 'nav_bar_visibility.dart';
 export 'navigation.dart';
 export 'ontap.dart';
+export 'order_segments.dart';
 export 'padding.dart';
 export 'pagination.dart';
 export 'parallax.dart';
