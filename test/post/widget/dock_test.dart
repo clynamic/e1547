@@ -1017,6 +1017,44 @@ void main() {
       );
     });
 
+    displayTest('the pools builder holds the room of its pools while they '
+        'load', (tester) async {
+      env.fake.state.pools.addAll([
+        poolJson(1, 'river_story'),
+        poolJson(2, 'snowbound', category: 'collection'),
+      ]);
+      await openSheet(tester);
+      await tester.tap(find.text('Filters'));
+      await env.settle(tester);
+      await tester.tap(find.text('Pools & sets'));
+      await tester.pump();
+      await tester.pump();
+
+      final Finder row = find
+          .ancestor(
+            of: find.byType(PoolChoiceSkeleton).first,
+            matching: find.byType(Row),
+          )
+          .first;
+      final double loading = tester.getSize(row).height;
+      await env.settle(tester);
+
+      expect(find.byType(PoolChoiceSkeleton), findsNothing);
+      expect(
+        tester
+            .getSize(
+              find
+                  .ancestor(
+                    of: find.byType(PoolChoice).first,
+                    matching: find.byType(Row),
+                  )
+                  .first,
+            )
+            .height,
+        loading,
+      );
+    });
+
     displayTest('the pools builder picks a pool from its list', (tester) async {
       addPools();
       final List<Pool> opened = [];
@@ -1048,9 +1086,8 @@ void main() {
       );
     });
 
-    displayTest('signed in, the sets builder picks one of your sets', (
-      tester,
-    ) async {
+    displayTest('signed in, the sets builder shows rows while loading and '
+        'picks one of your sets', (tester) async {
       env.fake.state.sets.add(
         setJson(5, 'wallpapers', creator: 3044, public: false, count: 1),
       );
@@ -1062,7 +1099,11 @@ void main() {
       await env.settle(tester);
 
       await tester.tap(find.text('Sets'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(CoverRowSkeleton), findsNWidgets(3));
       await env.settle(tester);
+      expect(find.byType(CoverRowSkeleton), findsNothing);
       await tester.tap(find.text('wallpapers'));
       await env.settle(tester);
       await tester.tap(find.byType(SheetSearchButton).last);

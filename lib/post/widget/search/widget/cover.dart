@@ -147,6 +147,45 @@ class CoverRow extends StatelessWidget {
 int coverCardColumns(BuildContext context) =>
     (TileLayout.of(context).crossAxisCount * 0.5).round().clamp(2, 8);
 
+class CoverRowSkeleton extends StatelessWidget {
+  const CoverRowSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 52),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: AppStyle.of(context).line)),
+      ),
+      child: Row(
+        spacing: 12,
+        children: [
+          Container(
+            width: 36,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppStyle.of(context).skeleton,
+              borderRadius: BorderRadius.circular(
+                AppStyle.of(context).smallRadius,
+              ),
+            ),
+          ),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonLine(fontSize: 14, widthFactor: 0.6),
+                SkeletonLine(fontSize: 12, widthFactor: 0.4),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class CoverCardSkeleton extends StatelessWidget {
   const CoverCardSkeleton({super.key, this.coverRatio});
 

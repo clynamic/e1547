@@ -90,7 +90,8 @@ class RecentPoolChoices extends StatelessWidget {
         limit: 4,
       ),
       builder: (context, state) {
-        final List<Pool> pools = state.data ?? const [];
+        final List<Pool>? loaded = state.data;
+        final List<Pool> pools = loaded ?? const [];
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 10,
@@ -107,6 +108,8 @@ class RecentPoolChoices extends StatelessWidget {
                             pool: pools[i],
                             onTap: () => onPick(pools[i].id),
                           )
+                        : loaded == null
+                        ? const PoolChoiceSkeleton()
                         : const SizedBox.shrink(),
                   ),
               ],
@@ -158,6 +161,27 @@ class PoolChoice extends StatelessWidget {
   }
 }
 
+class PoolChoiceSkeleton extends StatelessWidget {
+  const PoolChoiceSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 4,
+    children: [
+      Container(
+        height: 92,
+        decoration: BoxDecoration(
+          color: AppStyle.of(context).skeleton,
+          borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
+        ),
+      ),
+      const SkeletonLine(fontSize: 13, widthFactor: 0.8),
+      const SkeletonLine(fontSize: 11, widthFactor: 0.5),
+    ],
+  );
+}
+
 class PickedPool extends StatelessWidget {
   const PickedPool({
     super.key,
@@ -177,7 +201,23 @@ class PickedPool extends StatelessWidget {
       query: context.watch<Client>().pools.useGet(id: id),
       builder: (context, state) {
         final Pool? pool = state.data;
-        if (pool == null) return const SizedBox(height: 52);
+        if (pool == null) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
+            children: [
+              const CoverRowSkeleton(),
+              if (onOpen != null)
+                Material(
+                  color: AppStyle.of(context).well,
+                  borderRadius: BorderRadius.circular(
+                    AppStyle.of(context).smallRadius,
+                  ),
+                  child: const SizedBox(height: 44),
+                ),
+            ],
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 10,
@@ -228,10 +268,19 @@ class OwnSetChoices extends StatelessWidget {
     return QueryBuilder(
       query: client.sets.useSearch(query: PostSetParams(creator: me).toQuery()),
       builder: (context, state) {
-        final List<PostSet> sets = state.data ?? const [];
-        if (sets.isEmpty && state.data != null) {
-          return const MetaLabel('You have no sets');
+        final List<PostSet>? loaded = state.data;
+        if (loaded == null) {
+          return const Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CoverRowSkeleton(),
+              CoverRowSkeleton(),
+              CoverRowSkeleton(),
+            ],
+          );
         }
+        final List<PostSet> sets = loaded;
+        if (sets.isEmpty) return const MetaLabel('You have no sets');
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
