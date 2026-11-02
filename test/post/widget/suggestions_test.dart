@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../_support/environment.dart';
 import '../../_support/harness.dart';
+import '../../_support/pools.dart';
 
 void main() {
   setUpAll(initializeTestApp);
@@ -53,5 +54,45 @@ void main() {
 
     expect(find.text('riolu', findRichText: true), findsOneWidget);
     expect(find.text('rioichi', findRichText: true), findsNothing);
+  });
+
+  displayTest('pool suggestions stay while the next ones load', (tester) async {
+    env.fake.state.pools.addAll([
+      poolJson(40, 'river_story'),
+      poolJson(41, 'river_sketches'),
+    ]);
+    final ValueNotifier<String> typed = ValueNotifier('pool:river');
+    addTearDown(typed.dispose);
+    await tester.runAsync(
+      () => tester.pumpWidget(
+        env.app(
+          Scaffold(
+            body: ValueListenableBuilder<String>(
+              valueListenable: typed,
+              builder: (context, value, child) =>
+                  PostSearchSuggestions(typed: value, onPick: (_) {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    await env.settle(tester);
+    expect(
+      find.text('pool:river sketches', findRichText: true),
+      findsOneWidget,
+    );
+
+    typed.value = 'pool:river_st';
+    await tester.pump();
+
+    expect(
+      find.text('pool:river sketches', findRichText: true),
+      findsOneWidget,
+    );
+
+    await env.settle(tester);
+
+    expect(find.text('pool:river story', findRichText: true), findsOneWidget);
+    expect(find.text('pool:river sketches', findRichText: true), findsNothing);
   });
 }

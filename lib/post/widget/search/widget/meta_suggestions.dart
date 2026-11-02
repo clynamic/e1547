@@ -230,44 +230,47 @@ class PoolMetaSuggestions extends StatelessWidget {
         query: client.pools.useSearch(
           query: PoolParams(name: value.isEmpty ? null : value).toQuery(),
         ),
-        builder: (context, search) {
-          final List<int> yours = {
-            for (final History entry in history.data ?? const <History>[])
-              if (poolIdOfLink(entry.link) case final int id
-                  when (entry.title ?? '')
-                      .replaceAll('_', ' ')
-                      .toLowerCase()
-                      .contains(name))
-                id,
-          }.take(2).toList();
-          final List<Pool> recent = [
-            for (final Pool pool in search.data ?? const <Pool>[])
-              if (!yours.contains(pool.id)) pool,
-          ].take(searchSheetEntries - yours.length).toList();
-          return SuggestionList(
-            children: [
-              if (yours.isNotEmpty)
-                SuggestionSection(
-                  label: 'Yours',
-                  children: [
-                    for (final int id in yours)
-                      QueryBuilder(
-                        query: client.pools.useGet(id: id),
-                        builder: (context, state) => switch (state.data) {
-                          final Pool pool => row(pool),
-                          null => const SizedBox.shrink(),
-                        },
-                      ),
-                  ],
-                ),
-              if (recent.isNotEmpty)
-                SuggestionSection(
-                  label: 'Recently updated',
-                  children: [for (final Pool pool in recent) row(pool)],
-                ),
-            ],
-          );
-        },
+        builder: (context, search) => LastValue<List<Pool>>(
+          value: search.data,
+          builder: (context, pools) {
+            final List<int> yours = {
+              for (final History entry in history.data ?? const <History>[])
+                if (poolIdOfLink(entry.link) case final int id
+                    when (entry.title ?? '')
+                        .replaceAll('_', ' ')
+                        .toLowerCase()
+                        .contains(name))
+                  id,
+            }.take(2).toList();
+            final List<Pool> recent = [
+              for (final Pool pool in pools ?? const <Pool>[])
+                if (!yours.contains(pool.id)) pool,
+            ].take(searchSheetEntries - yours.length).toList();
+            return SuggestionList(
+              children: [
+                if (yours.isNotEmpty)
+                  SuggestionSection(
+                    label: 'Yours',
+                    children: [
+                      for (final int id in yours)
+                        QueryBuilder(
+                          query: client.pools.useGet(id: id),
+                          builder: (context, state) => switch (state.data) {
+                            final Pool pool => row(pool),
+                            null => const SizedBox.shrink(),
+                          },
+                        ),
+                    ],
+                  ),
+                if (recent.isNotEmpty)
+                  SuggestionSection(
+                    label: 'Recently updated',
+                    children: [for (final Pool pool in recent) row(pool)],
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
