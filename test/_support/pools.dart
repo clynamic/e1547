@@ -43,9 +43,11 @@ Map<String, Object?> setJson(
   required int creator,
   bool public = true,
   int count = 2,
+  List<int> maintainers = const [],
 }) => {
   'id': id,
   'name': name,
+  'maintainers': maintainers,
   'shortname': name,
   'description': '',
   'is_public': public,

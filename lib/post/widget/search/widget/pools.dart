@@ -273,7 +273,7 @@ class OwnSetChoices extends StatelessWidget {
             for (final PostSet set in sets)
               CoverRow(
                 cover: set.postIds.firstOrNull,
-                title: tagToName(set.name),
+                title: postSetName(set),
                 subtitle: Text(
                   [
                     postSetCountWords(set),

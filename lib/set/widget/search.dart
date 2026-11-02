@@ -3,12 +3,13 @@ import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/set/set.dart';
 import 'package:e1547/shared/shared.dart';
-import 'package:e1547/tag/tag.dart';
 import 'package:e1547/user/user.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
 final NumberFormat postSetCountFormat = NumberFormat.decimalPattern('en');
+
+String postSetName(PostSet set) => set.name.replaceAll('_', ' ');
 
 String postSetCountWords(PostSet set) =>
     '${postSetCountFormat.format(set.postCount)} posts';
@@ -51,6 +52,23 @@ class VisiblePostSetFilter extends FilterController<PostSet> {
   bool filter(PostSet item) => item.public || item.creatorId == userId;
 }
 
+class MaintainedPostSetFilter extends FilterController<PostSet> {
+  MaintainedPostSetFilter({required this.userId, this.name});
+
+  final int userId;
+  final String? name;
+
+  @override
+  Object idOf(PostSet item) => item.id;
+
+  @override
+  bool filter(PostSet item) =>
+      item.creatorId != userId &&
+      postSetName(item).toLowerCase().contains(
+        (name ?? '').replaceAll('_', ' ').trim().toLowerCase(),
+      );
+}
+
 class PostSetRow extends StatelessWidget {
   const PostSetRow({
     super.key,
@@ -68,7 +86,7 @@ class PostSetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CoverRow(
     cover: set.postIds.firstOrNull,
-    title: tagToName(set.name),
+    title: postSetName(set),
     subtitle: switch ((owned, tag)) {
       (true, null) => Text(postSetSubtitle(set)),
       (true, final String tag) => Text('${postSetCountWords(set)} · $tag'),
@@ -87,7 +105,7 @@ class PostSetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CoverCard(
     cover: CardCover(id: set.postIds.firstOrNull),
-    title: tagToName(set.name),
+    title: postSetName(set),
     subtitle: PostSetByline(set: set),
     onTap: onTap,
   );

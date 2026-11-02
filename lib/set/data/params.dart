@@ -37,6 +37,22 @@ abstract class PostSetParams with _$PostSetParams {
   }.toQuery();
 }
 
+QueryMap postSetMaintainerQuery(int userId) => {'maintainer_id': '$userId'};
+
+enum PostSetScope {
+  all('All'),
+  mine('Mine'),
+  maintained('Maintained');
+
+  const PostSetScope(this.label);
+
+  final String label;
+}
+
+class PostSetScopeController extends ValueNotifier<PostSetScope> {
+  PostSetScopeController() : super(PostSetScope.all);
+}
+
 class PostSetParamsController extends ValueNotifier<PostSetParams> {
   PostSetParamsController([PostSetParams? initial])
     : super(initial ?? const PostSetParams());

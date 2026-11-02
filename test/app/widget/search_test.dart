@@ -636,6 +636,7 @@ void main() {
     displayTest('Sets lists public sets with your private ones among them', (
       tester,
     ) async {
+      env.fake.state.sets.add(setJson(5, 'Rain studies', creator: 7));
       await tester.runAsync(signIn);
       await showPage(tester, kind: SearchKind.sets);
       expect(find.text('ref sheets'), findsOneWidget);
@@ -646,6 +647,12 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('reference'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Rain studies'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Rain studies'), findsOneWidget);
       expect(find.text('hidden drafts'), findsNothing);
     });
 
@@ -666,6 +673,73 @@ void main() {
       );
       expect(cover, findsOneWidget);
       expect(tester.widget<PostImageWidget>(cover).post.id, 1021);
+    });
+
+    displayTest('only a signed in reader gets the All, Mine and Maintained '
+        'scopes', (tester) async {
+      await showPage(tester, kind: SearchKind.sets);
+      expect(find.byType(Segments<PostSetScope>), findsNothing);
+
+      await tester.runAsync(signIn);
+      await showPage(tester, kind: SearchKind.sets);
+      expect(find.byType(Segments<PostSetScope>), findsOneWidget);
+    });
+
+    displayTest('Mine lists your sets with their size and privacy', (
+      tester,
+    ) async {
+      await tester.runAsync(signIn);
+      await showPage(tester, kind: SearchKind.sets);
+
+      await tester.tap(find.text('Mine'));
+      await env.settle(tester);
+
+      expect(
+        find.descendant(
+          of: find.byType(PostSetRow),
+          matching: find.text('reference'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('4 posts · private'), findsOneWidget);
+      expect(find.text('ref sheets'), findsNothing);
+    });
+
+    displayTest('Mine without sets says there are none yet', (tester) async {
+      env.fake.state.sets.removeWhere((e) => e['creator_id'] == 3044);
+      await tester.runAsync(signIn);
+      await showPage(tester, kind: SearchKind.sets);
+
+      await tester.tap(find.text('Mine'));
+      await env.settle(tester);
+
+      expect(find.text('No sets yet'), findsOneWidget);
+    });
+
+    displayTest('Maintained lists the sets you help with apart from your '
+        'own', (tester) async {
+      env.fake.state.sets
+        ..clear()
+        ..addAll([
+          setJson(3, 'den_archive', creator: 7, maintainers: [3044]),
+          setJson(1, 'reference', creator: 3044, maintainers: [7]),
+          setJson(2, 'ref_sheets', creator: 7),
+        ]);
+      await tester.runAsync(signIn);
+      await showPage(tester, kind: SearchKind.sets);
+
+      await tester.tap(find.text('Maintained'));
+      await env.settle(tester);
+
+      expect(
+        find.descendant(
+          of: find.byType(PostSetRow),
+          matching: find.text('den archive'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('reference'), findsNothing);
+      expect(find.text('ref sheets'), findsNothing);
     });
 
     displayTest('a signed out reader sees only public sets', (tester) async {
