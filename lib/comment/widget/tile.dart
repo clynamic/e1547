@@ -142,33 +142,35 @@ class CommentActions extends StatelessWidget {
   Widget build(BuildContext context) {
     final Client client = context.watch<Client>();
     final Color dim = dimTextColor(context);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      spacing: 2,
-      children: [
-        IconButton(
-          tooltip: 'More',
-          onPressed: () => showCommentSheet(context, comment: comment),
-          icon: Icon(Icons.more_horiz, color: dim),
-          constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-          padding: EdgeInsets.zero,
-        ),
-        if (client.hasLogin)
-          TextButton(
-            onPressed: () => replyComment(context: context, comment: comment),
-            style: TextButton.styleFrom(
-              minimumSize: const Size(0, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              foregroundColor: dim,
-              textStyle: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            child: const Text('Reply'),
+    return Skeleton.ignore(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        spacing: 2,
+        children: [
+          IconButton(
+            tooltip: 'More',
+            onPressed: () => showCommentSheet(context, comment: comment),
+            icon: Icon(Icons.more_horiz, color: dim),
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+            padding: EdgeInsets.zero,
           ),
-        CommentVotes(comment: comment),
-      ],
+          if (client.hasLogin)
+            TextButton(
+              onPressed: () => replyComment(context: context, comment: comment),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                foregroundColor: dim,
+                textStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              child: const Text('Reply'),
+            ),
+          CommentVotes(comment: comment),
+        ],
+      ),
     );
   }
 }

@@ -734,8 +734,9 @@ void main() {
       ),
     );
 
-    expect(find.byType(PostCommentPreviewSkeleton), findsNWidgets(3));
+    expect(skeletons(find.byType(PostCommentPreview)), findsNWidgets(3));
     await env.settle(tester);
+    expect(skeletons(find.byType(PostCommentPreview)), findsNothing);
     expect(find.byType(PostCommentPreview), findsNWidgets(3));
   });
 

@@ -381,6 +381,17 @@ void main() {
       expect(lastTopicQuery()['search[category_id]'], '3');
     });
 
+    displayTest('the forum loads behind placeholder rows', (tester) async {
+      seedTopics();
+      await showPage(tester, kind: SearchKind.forum, settled: false);
+      await tester.pump();
+
+      expect(skeletons(find.byType(TopicRow)), findsWidgets);
+      await env.settle(tester);
+      expect(skeletons(find.byType(TopicRow)), findsNothing);
+      expect(find.byType(TopicRow), findsNWidgets(3));
+    });
+
     displayTest('Forum lists topics by latest activity and leaves pinned '
         'ones out', (tester) async {
       seedTopics();

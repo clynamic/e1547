@@ -161,6 +161,21 @@ class ForumPostRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final Client client = context.watch<Client>();
     final Color dim = dimTextColor(context);
+    if (isSkeleton(context)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Text(
+              'In ${const TopicGhost().title}',
+              style: TextStyle(fontSize: 12, color: dim),
+            ),
+          ),
+          ReplyRow(reply: reply),
+        ],
+      );
+    }
     return QueryBuilder(
       query: client.topics.useGet(id: reply.topicId),
       builder: (context, state) {

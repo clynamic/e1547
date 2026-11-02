@@ -88,12 +88,30 @@ class PostCommentsSection extends StatelessWidget {
                               ],
                             )
                           else if (state.data == null)
-                            for (
-                              int i = 0;
-                              i < min(post.commentCount, commentPreviewCount);
-                              i++
+                            Skeletonizer(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                spacing: 14,
+                                children: [
+                                  for (final Comment comment in [
+                                    for (
+                                      int i = 0;
+                                      i <
+                                          min(
+                                            post.commentCount,
+                                            commentPreviewCount,
+                                          );
+                                      i++
+                                    )
+                                      CommentGhost(i),
+                                  ])
+                                    PostCommentPreview(
+                                      comment: comment,
+                                      onTap: () {},
+                                    ),
+                                ],
+                              ),
                             )
-                              const PostCommentPreviewSkeleton()
                           else
                             for (final Comment comment in newest.reversed)
                               PostCommentPreview(
@@ -208,37 +226,4 @@ class PostCommentPreview extends StatelessWidget {
       ),
     );
   }
-}
-
-class PostCommentPreviewSkeleton extends StatelessWidget {
-  const PostCommentPreviewSkeleton({super.key});
-
-  @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 12,
-    children: [
-      Container(
-        width: commentPreviewAvatar * 2,
-        height: commentPreviewAvatar * 2,
-        decoration: BoxDecoration(
-          color: AppStyle.of(context).skeleton,
-          borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
-        ),
-      ),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 2,
-          children: [
-            const SkeletonLine(fontSize: 13, widthFactor: 0.4),
-            DefaultTextStyle.merge(
-              style: const TextStyle(height: commentPreviewLine / 14),
-              child: const SkeletonLine(fontSize: 14, widthFactor: 0.9),
-            ),
-          ],
-        ),
-      ),
-    ],
-  );
 }

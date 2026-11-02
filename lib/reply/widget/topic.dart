@@ -119,23 +119,21 @@ class TopicRepliesPage extends StatelessWidget {
                                           defaultPagedChildBuilderDelegate(
                                             onRetry: query.getNextPage,
                                             itemBuilder:
-                                                (context, reply, index) =>
-                                                    ReplyRow(
-                                                      reply: reply,
-                                                      opening: replyOpens(
-                                                        order: order,
-                                                        index: index,
-                                                        count:
-                                                            state
-                                                                .paging
-                                                                .items
-                                                                ?.length ??
-                                                            0,
-                                                        hasMore: state
-                                                            .paging
-                                                            .hasNextPage,
-                                                      ),
-                                                    ),
+                                                (
+                                                  context,
+                                                  reply,
+                                                  index,
+                                                ) => ReplyRow(
+                                                  reply: reply,
+                                                  opening: replyOpens(
+                                                    order: order,
+                                                    index: index,
+                                                    count:
+                                                        paging.items?.length ??
+                                                        0,
+                                                    hasMore: paging.hasNextPage,
+                                                  ),
+                                                ),
                                             onEmpty: const Text('No replies'),
                                             onError: const Text(
                                               'Failed to load replies',

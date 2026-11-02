@@ -107,36 +107,41 @@ class ReplyRow extends StatelessWidget {
                         ),
                       ],
                     ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    spacing: 2,
-                    children: [
-                      IconButton(
-                        tooltip: 'More',
-                        onPressed: () => showReplySheet(context, reply: reply),
-                        icon: Icon(Icons.more_horiz, color: dim),
-                        constraints: const BoxConstraints.tightFor(
-                          width: 36,
-                          height: 36,
-                        ),
-                        padding: EdgeInsets.zero,
-                      ),
-                      if (client.hasLogin)
-                        TextButton(
+                  Skeleton.ignore(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      spacing: 2,
+                      children: [
+                        IconButton(
+                          tooltip: 'More',
                           onPressed: () =>
-                              quoteReply(context: context, reply: reply),
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size(0, 36),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            foregroundColor: dim,
-                            textStyle: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
+                              showReplySheet(context, reply: reply),
+                          icon: Icon(Icons.more_horiz, color: dim),
+                          constraints: const BoxConstraints.tightFor(
+                            width: 36,
+                            height: 36,
                           ),
-                          child: const Text('Reply'),
+                          padding: EdgeInsets.zero,
                         ),
-                    ],
+                        if (client.hasLogin)
+                          TextButton(
+                            onPressed: () =>
+                                quoteReply(context: context, reply: reply),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, 36),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                              ),
+                              foregroundColor: dim,
+                              textStyle: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            child: const Text('Reply'),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
               ),
