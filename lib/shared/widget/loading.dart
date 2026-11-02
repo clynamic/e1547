@@ -100,22 +100,26 @@ class LoadingPage extends StatelessWidget {
       return SkeletonPage(child: Builder(builder: skeleton));
     }
 
-    Widget content(BuildContext context) {
-      switch (state) {
-        case LoadingPageState.loading:
-          return const Center(child: HexagonalLoadingIndicator());
-        case LoadingPageState.error:
-          return IconMessage(
-            icon: const Icon(Icons.warning_amber_outlined),
-            title: onError ?? const Text('Failed to load'),
-            action: PagedChildBuilderRetryButton(onRetry),
+    Widget status(BuildContext context) => switch (state) {
+      LoadingPageState.loading => const Center(
+        child: HexagonalLoadingIndicator(),
+      ),
+      LoadingPageState.error => IconMessage(
+        icon: const Icon(Icons.warning_amber_outlined),
+        title: onError ?? const Text('Failed to load'),
+        action: PagedChildBuilderRetryButton(onRetry),
+      ),
+      _ => Center(child: onEmpty ?? const Text('Nothing to see here')),
+    };
+
+    Widget content(BuildContext context) => state == LoadingPageState.done
+        ? child(context)
+        : Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.paddingOf(context).bottom,
+            ),
+            child: status(context),
           );
-        case LoadingPageState.empty:
-          return Center(child: onEmpty ?? const Text('Nothing to see here'));
-        case LoadingPageState.done:
-          return child(context);
-      }
-    }
 
     Widget body() {
       Widget? body;

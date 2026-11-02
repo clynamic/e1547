@@ -255,6 +255,40 @@ void main() {
     expect(params.value.tags, 'riolu solo rating:s');
   });
 
+  testWidgets('no posts sits above the bars over the bottom of the page', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(padding: const EdgeInsets.only(bottom: 120)),
+          child: TileLayout(
+            child: CustomScrollView(
+              slivers: [
+                PostGridSliver(
+                  state: PagingState<int, Post>(
+                    pages: const [[]],
+                    keys: const [1],
+                    hasNextPage: false,
+                  ),
+                  fetchNextPage: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester.getBottomLeft(find.text('No posts')).dy,
+      lessThanOrEqualTo(tester.getSize(find.byType(Scaffold)).height - 120),
+    );
+  });
+
   testWidgets('a feed with no posts offers nothing to remove', (tester) async {
     final PostParamsController params = PostParamsController(
       initial: const PostParams(tags: 'order:rank'),

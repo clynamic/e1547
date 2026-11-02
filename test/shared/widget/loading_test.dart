@@ -41,4 +41,31 @@ void main() {
     expect(find.byType(HexagonalLoadingIndicator), findsOneWidget);
     expect(wrapper(tester), MaterialType.canvas);
   });
+
+  testWidgets('a page that found nothing centres its words above the bars '
+      'over the bottom of the screen', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(padding: const EdgeInsets.only(bottom: 120)),
+            child: LoadingPage(
+              isEmpty: true,
+              isBuilt: false,
+              onEmpty: const Text('No pool'),
+              onRetry: null,
+              child: (context) => const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester.getCenter(find.text('No pool')).dy,
+      (tester.getSize(find.byType(LoadingPage)).height - 120) / 2,
+    );
+  });
 }

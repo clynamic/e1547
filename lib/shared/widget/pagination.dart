@@ -46,14 +46,20 @@ PagedChildBuilderDelegate<T> defaultPagedChildBuilderDelegate<T>({
     ),
     noItemsFoundIndicatorBuilder: (context) => pageBuilder!(
       context,
-      Center(child: onEmpty ?? const Text('Nothing to see here')),
+      Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: Center(child: onEmpty ?? const Text('Nothing to see here')),
+      ),
     ),
     firstPageErrorIndicatorBuilder: (context) => pageBuilder!(
       context,
-      IconMessage(
-        icon: const Icon(Icons.warning_amber_outlined),
-        title: onError ?? const Text('Failed to load'),
-        action: PagedChildBuilderRetryButton(onRetry),
+      Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: IconMessage(
+          icon: const Icon(Icons.warning_amber_outlined),
+          title: onError ?? const Text('Failed to load'),
+          action: PagedChildBuilderRetryButton(onRetry),
+        ),
       ),
     ),
     newPageErrorIndicatorBuilder: (context) => pageBuilder!(
