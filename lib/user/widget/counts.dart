@@ -59,11 +59,13 @@ class UserCounts extends StatelessWidget {
                                 ),
                               ),
                       ),
-                      Text(
-                        count.label,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: dimTextColor(context),
+                      Skeleton.keep(
+                        child: Text(
+                          count.label,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: dimTextColor(context),
+                          ),
                         ),
                       ),
                     ],

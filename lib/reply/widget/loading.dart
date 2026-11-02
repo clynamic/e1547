@@ -14,30 +14,27 @@ class ReplyLoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final client = context.watch<Client>();
-    final query = client.replies.useGet(id: id);
+    final Query<Reply> query = client.replies.useGet(id: id);
     return QueryBuilder(
       query: query,
-      builder: (context, state) => LoadingPage(
-        isLoading: state.isLoading || state.isInitial,
-        isError: state.isError,
-        isEmpty: state.data == null,
-        loadingBuilder: (context, child) => Scaffold(
-          appBar: AppBar(
-            leading: const CloseButton(),
-            title: Text('Reply #$id'),
-          ),
-          body: child(context),
-        ),
-        skeleton: (context) => TopicRepliesPage(
-          topic: const TopicGhost(),
+      builder: (context, state) => switch (state.data) {
+        final Reply reply => TopicLoadingPage(
+          reply.topicId,
           orderByOldest: orderByOldest,
         ),
-        onError: const Text('Failed to load reply'),
-        onRetry: query.invalidate,
-        onEmpty: const Text('Reply not found'),
-        child: (context) =>
-            TopicLoadingPage(state.data!.topicId, orderByOldest: orderByOldest),
-      ),
+        null when state.isError => LargeTitleFailure(
+          title: 'Forum post #$id',
+          error: state.error,
+          onRetry: query.invalidate,
+          notFound: 'There is no such forum post',
+        ),
+        null => SkeletonPage(
+          child: TopicRepliesPage(
+            topic: const TopicGhost(),
+            orderByOldest: orderByOldest,
+          ),
+        ),
+      },
     );
   }
 }

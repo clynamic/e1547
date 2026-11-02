@@ -35,7 +35,9 @@ class PostTagsSection extends StatelessWidget {
     return PostDetailSection(
       section: PostSection.tags,
       label: 'Tags',
-      count: groups.fold<int>(0, (sum, group) => sum + group.$2.length),
+      count: isSkeleton(context)
+          ? null
+          : groups.fold<int>(0, (sum, group) => sum + group.$2.length),
       summary: groups.take(3).map((e) => tagToName(e.$2.first)).join(' · '),
       child: QueryBuilder(
         query: context.watch<Client>().follows.useAll(),

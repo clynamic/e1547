@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:e1547/client/client.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/shared/shared.dart';
@@ -13,7 +12,7 @@ PagedChildBuilderDelegate<Post> postPagedChildBuilderDelegate({
   return PagedChildBuilderDelegate<Post>(
     itemBuilder: itemBuilder,
     firstPageErrorIndicatorBuilder: (context) =>
-        PostResultsFailure(error: state.error, onRetry: fetchNextPage),
+        LoadFailure(error: state.error, onRetry: fetchNextPage),
     noItemsFoundIndicatorBuilder: (context) => const PostResultsEmpty(),
     newPageProgressIndicatorBuilder: (context) =>
         const LoadMoreFooter(state: HexagonState.loading),
@@ -27,153 +26,6 @@ PagedChildBuilderDelegate<Post> postPagedChildBuilderDelegate({
       label: Text('No more posts'),
     ),
   );
-}
-
-class ResultsMessage extends StatelessWidget {
-  const ResultsMessage({
-    super.key,
-    required this.title,
-    this.icon,
-    this.body,
-    this.details = const [],
-    this.action,
-  });
-
-  final Widget? icon;
-  final String title;
-  final String? body;
-  final List<Widget> details;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        16,
-        16,
-        16,
-        24 + MediaQuery.paddingOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 14,
-        children: [
-          ?icon,
-          Text(
-            title,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
-          ),
-          if (body case final body?)
-            Text(
-              body,
-              style: TextStyle(
-                fontSize: 14,
-                height: 20 / 14,
-                color: dimTextColor(context),
-              ),
-            ),
-          ...details,
-          ?action,
-        ],
-      ),
-    );
-  }
-}
-
-class ResultsButton extends StatelessWidget {
-  const ResultsButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-    this.icon,
-    this.filled = false,
-  });
-
-  final String label;
-  final IconData? icon;
-  final bool filled;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final Color accent = theme.colorScheme.primary;
-    return Material(
-      color: filled ? accent : Colors.transparent,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
-        side: filled ? BorderSide.none : BorderSide(color: accent),
-      ),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(AppStyle.of(context).smallRadius),
-        child: SizedBox(
-          height: 44,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(icon == null ? 16 : 12, 0, 16, 0),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
-              children: [
-                if (icon case final icon?)
-                  Icon(
-                    icon,
-                    size: 18,
-                    color: filled ? theme.colorScheme.onPrimary : accent,
-                  ),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w500,
-                    color: filled ? theme.colorScheme.onPrimary : accent,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-String hostWords(BuildContext context) =>
-    Uri.tryParse(context.read<Client>().identity.host)?.host ?? 'The server';
-
-bool isConnectionError(Object? error) =>
-    error is DioException &&
-    error.response == null &&
-    error.type != DioExceptionType.cancel;
-
-class PostResultsFailure extends StatelessWidget {
-  const PostResultsFailure({super.key, required this.error, this.onRetry});
-
-  final Object? error;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool offline = isConnectionError(error);
-    final String host = hostWords(context);
-    return ResultsMessage(
-      icon: Icon(
-        offline ? Icons.cloud_off : Icons.error_outline,
-        size: 28,
-        color: dimTextColor(context),
-      ),
-      title: offline ? 'No connection' : 'Did not load',
-      body: offline ? '$host did not answer.' : '$host answered with an error.',
-      action: onRetry == null
-          ? null
-          : ResultsButton(
-              label: 'Retry',
-              icon: Icons.refresh,
-              filled: true,
-              onPressed: onRetry!,
-            ),
-    );
-  }
 }
 
 class PostResultsEmpty extends StatelessWidget {

@@ -14,30 +14,27 @@ class TopicLoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final client = context.watch<Client>();
-    final query = client.topics.useGet(id: id);
+    final Query<Topic> query = client.topics.useGet(id: id);
     return QueryBuilder(
       query: query,
-      builder: (context, state) => LoadingPage(
-        isLoading: state.isLoading || state.isInitial,
-        isError: state.isError,
-        isEmpty: state.data == null,
-        loadingBuilder: (context, child) => Scaffold(
-          appBar: AppBar(
-            leading: const CloseButton(),
-            title: Text('Topic #$id'),
-          ),
-          body: child(context),
-        ),
-        skeleton: (context) => TopicRepliesPage(
-          topic: const TopicGhost(),
+      builder: (context, state) => switch (state.data) {
+        final Topic topic => TopicRepliesPage(
+          topic: topic,
           orderByOldest: orderByOldest,
         ),
-        onError: const Text('Failed to load topic'),
-        onRetry: query.invalidate,
-        onEmpty: const Text('Topic not found'),
-        child: (context) =>
-            TopicRepliesPage(topic: state.data!, orderByOldest: orderByOldest),
-      ),
+        null when state.isError => LargeTitleFailure(
+          title: 'Topic #$id',
+          error: state.error,
+          onRetry: query.invalidate,
+          notFound: 'There is no such topic',
+        ),
+        null => SkeletonPage(
+          child: TopicRepliesPage(
+            topic: const TopicGhost(),
+            orderByOldest: orderByOldest,
+          ),
+        ),
+      },
     );
   }
 }

@@ -12,22 +12,23 @@ class PostLoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final client = context.watch<Client>();
-    final query = client.posts.useGet(id: id);
+    final Query<Post> query = client.posts.useGet(id: id);
     final Widget page = QueryBuilder(
       query: query,
-      builder: (context, state) => LoadingPage(
-        isLoading: state.isLoading || state.isInitial,
-        isError: state.isError,
-        isEmpty: state.data == null,
-        skeleton: (context) => PostDetail(
-          post: const PostGhost(),
-          summary: client.posts.partialPostCache.get(id),
+      builder: (context, state) => switch (state.data) {
+        final Post post => PostDetail(post: post),
+        null when state.isError => PostLoadFailure(
+          id: id,
+          error: state.error,
+          onRetry: query.invalidate,
         ),
-        onError: const Text('Failed to load post'),
-        onRetry: query.invalidate,
-        onEmpty: const Text('Post not found'),
-        child: (context) => PostDetail(post: state.data!),
-      ),
+        null => SkeletonPage(
+          child: PostDetail(
+            post: const PostGhost(),
+            summary: client.posts.partialPostCache.get(id),
+          ),
+        ),
+      },
     );
     if (context.watch<PostFilter?>() != null) {
       return NavBarCovered(child: page);

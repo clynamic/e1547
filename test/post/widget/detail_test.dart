@@ -772,7 +772,37 @@ void main() {
 
     await env.settle(tester, animating: true);
 
+    expect(skeletons(find.byType(PostDetail)), findsNothing);
     expect(find.byType(PostDetail), findsOneWidget);
+  });
+
+  displayTest('a post that did not load says so and loads on a retry', (
+    tester,
+  ) async {
+    env.fake.failing.add('/posts.json');
+    await tester.runAsync(
+      () => tester.pumpWidget(env.app(const PostLoadingPage(1000))),
+    );
+    await env.settle(tester, animating: true);
+
+    expect(find.text('Post #1000 did not load'), findsOneWidget);
+
+    env.fake.failing.clear();
+    await tester.tap(find.text('Retry'));
+    await env.settle(tester, animating: true);
+
+    expect(skeletons(find.byType(PostDetail)), findsNothing);
+    expect(find.byType(PostDetail), findsOneWidget);
+  });
+
+  displayTest('a post that does not exist says there is none', (tester) async {
+    await tester.runAsync(
+      () => tester.pumpWidget(env.app(const PostLoadingPage(999999))),
+    );
+    await env.settle(tester, animating: true);
+
+    expect(find.text('There is no post #999999'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
   });
 
   displayTest('sources group per site and the summary names each site', (

@@ -12,27 +12,21 @@ class CommentLoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final client = context.watch<Client>();
-    final query = client.comments.useGet(id: id);
+    final Query<Comment> query = client.comments.useGet(id: id);
     return QueryBuilder(
       query: query,
-      builder: (context, state) => LoadingPage(
-        isLoading: state.isLoading || state.isInitial,
-        isError: state.isError,
-        isEmpty: state.data == null,
-        loadingBuilder: (context, child) => Scaffold(
-          appBar: AppBar(
-            leading: const CloseButton(),
-            title: Text('Comment #$id'),
-          ),
-          body: child(context),
+      builder: (context, state) => switch (state.data) {
+        final Comment comment => PostCommentsPage(postId: comment.postId),
+        null when state.isError => LargeTitleFailure(
+          title: 'Comment #$id',
+          error: state.error,
+          onRetry: query.invalidate,
+          notFound: 'There is no such comment',
         ),
-        skeleton: (context) =>
-            PostCommentsPage(postId: const CommentGhost().postId),
-        onError: const Text('Failed to load comment'),
-        onRetry: query.invalidate,
-        onEmpty: const Text('Comment not found'),
-        child: (context) => PostCommentsPage(postId: state.data!.postId),
-      ),
+        null => SkeletonPage(
+          child: PostCommentsPage(postId: const CommentGhost().postId),
+        ),
+      },
     );
   }
 }

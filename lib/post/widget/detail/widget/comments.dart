@@ -24,6 +24,14 @@ class PostCommentsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isSkeleton(context)) {
+      return const PostSectionBorder(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 14),
+          child: PostSectionTitle(label: 'Comments'),
+        ),
+      );
+    }
     if (post.commentCount <= 0) return const SizedBox.shrink();
     final Client client = context.watch<Client>();
     void open() => openPostComments(context, post);

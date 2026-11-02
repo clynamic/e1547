@@ -339,16 +339,20 @@ class _LargeTitleDelegate extends SliverPersistentHeaderDelegate {
                   id: _LargeTitleSlot.row,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Row(children: [if (back) const BackButton()]),
+                    child: Skeleton.keep(
+                      child: Row(children: [if (back) const BackButton()]),
+                    ),
                   ),
                 ),
                 LayoutId(
                   id: _LargeTitleSlot.actions,
                   child: Padding(
                     padding: const EdgeInsets.only(right: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: actions,
+                    child: Skeleton.keep(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: actions,
+                      ),
                     ),
                   ),
                 ),

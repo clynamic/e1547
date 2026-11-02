@@ -185,5 +185,27 @@ void main() {
       expect(find.widgetWithText(TitleAction, 'Reply'), findsNothing);
       expect(find.text('Locked · replies are closed'), findsOneWidget);
     });
+
+    displayTest('a topic opened by number waits as its page', (tester) async {
+      await tester.runAsync(
+        () => tester.pumpWidget(env.app(const TopicLoadingPage(1140))),
+      );
+
+      expect(skeletons(find.byType(ReplyRow)), findsWidgets);
+      await env.settle(tester);
+      expect(skeletons(find.byType(ReplyRow)), findsNothing);
+      expect(find.text('Title 1'), findsWidgets);
+    });
+
+    displayTest('a topic that does not exist says there is none', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => tester.pumpWidget(env.app(const TopicLoadingPage(999999))),
+      );
+      await env.settle(tester);
+
+      expect(find.text('There is no such topic'), findsOneWidget);
+    });
   });
 }

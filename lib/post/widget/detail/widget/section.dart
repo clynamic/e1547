@@ -11,22 +11,25 @@ class PostSectionTitle extends StatelessWidget {
   final int? count;
 
   @override
-  Widget build(BuildContext context) => Text.rich(
-    TextSpan(
-      text: label.toUpperCase(),
-      children: [
-        if (count != null)
-          TextSpan(
-            text: ' $count',
-            style: const TextStyle(fontWeight: FontWeight.w400),
-          ),
-      ],
-    ),
-    style: TextStyle(
-      fontSize: 12,
-      fontWeight: FontWeight.w500,
-      letterSpacing: 0.4,
-      color: dimTextColor(context),
+  Widget build(BuildContext context) => Skeleton.keep(
+    keep: count == null,
+    child: Text.rich(
+      TextSpan(
+        text: label.toUpperCase(),
+        children: [
+          if (count != null)
+            TextSpan(
+              text: ' $count',
+              style: const TextStyle(fontWeight: FontWeight.w400),
+            ),
+        ],
+      ),
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.4,
+        color: dimTextColor(context),
+      ),
     ),
   );
 }
@@ -184,7 +187,12 @@ class PostDetailSection extends StatelessWidget {
                         Expanded(
                           child: PostSectionTitle(label: label, count: count),
                         ),
-                        Icon(Icons.expand_less, color: dimTextColor(context)),
+                        Skeleton.keep(
+                          child: Icon(
+                            Icons.expand_less,
+                            color: dimTextColor(context),
+                          ),
+                        ),
                       ],
                     ),
                   ),

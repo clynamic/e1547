@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:dio/dio.dart';
+import 'package:e1547/client/client.dart';
 import 'package:e1547/post/post.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/shared/shared.dart';
@@ -329,7 +330,7 @@ void main() {
     int retries = 0;
     await show(
       tester,
-      PostResultsFailure(
+      LoadFailure(
         error: DioException(
           requestOptions: RequestOptions(),
           type: DioExceptionType.connectionError,
@@ -350,7 +351,7 @@ void main() {
   testWidgets('a server error says the page did not load', (tester) async {
     await show(
       tester,
-      PostResultsFailure(
+      LoadFailure(
         error: DioException(
           requestOptions: RequestOptions(),
           type: DioExceptionType.badResponse,

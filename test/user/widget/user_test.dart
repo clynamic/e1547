@@ -202,4 +202,24 @@ void main() {
     expect(shown('permissions', 'approve posts'), findsOneWidget);
     expect(shown('status', 'unactivated'), findsOneWidget);
   });
+
+  displayTest('a user opened by number waits as their page', (tester) async {
+    await tester.runAsync(
+      () => tester.pumpWidget(env.app(const UserLoadingPage(3044))),
+    );
+
+    expect(skeletons(find.byType(UserCounts)), findsOneWidget);
+    await env.settle(tester);
+    expect(skeletons(find.byType(UserCounts)), findsNothing);
+    expect(find.text('user_34'), findsWidgets);
+  });
+
+  displayTest('a user that does not exist says there is none', (tester) async {
+    await tester.runAsync(
+      () => tester.pumpWidget(env.app(const UserLoadingPage(999999))),
+    );
+    await env.settle(tester);
+
+    expect(find.text('There is no such user'), findsOneWidget);
+  });
 }

@@ -135,7 +135,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byType(SkeletonLine), findsNothing);
+    expect(find.text(loadingWords), findsWidgets);
     await env.settle(tester);
 
     expect(

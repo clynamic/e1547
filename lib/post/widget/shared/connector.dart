@@ -11,24 +11,28 @@ class PostHistoryConnector extends StatelessWidget {
     super.key,
     required this.post,
     required this.child,
+    this.enabled = true,
   });
 
   final Post post;
   final Widget child;
+  final bool enabled;
 
   @override
-  Widget build(BuildContext context) => ItemHistoryConnector<Post>(
-    item: post,
-    getEntry: (context, item) {
-      final request = PostHistoryRequest.item(post: post);
-      final filter = context.read<PostFilter?>();
-      if ((filter?.denies(post) ?? false) && !post.isFavorited) {
-        return request.copyWith(thumbnails: []);
-      }
-      return request;
-    },
-    child: child,
-  );
+  Widget build(BuildContext context) => !enabled
+      ? child
+      : ItemHistoryConnector<Post>(
+          item: post,
+          getEntry: (context, item) {
+            final request = PostHistoryRequest.item(post: post);
+            final filter = context.read<PostFilter?>();
+            if ((filter?.denies(post) ?? false) && !post.isFavorited) {
+              return request.copyWith(thumbnails: []);
+            }
+            return request;
+          },
+          child: child,
+        );
 }
 
 class PostPageHistoryConnector extends StatelessWidget {

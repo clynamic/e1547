@@ -16,31 +16,26 @@ class UserLoadingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final users = context.watch<Client>().users;
     final id = this.id;
-    final query = id != null
+    final Query<User> query = id != null
         ? users.useGet(id: id)
         : users.useGetByName(name: name!);
     return QueryBuilder(
       query: query,
-      builder: (context, state) => LoadingPage(
-        isLoading: state.isLoading || state.isInitial,
-        isError: state.isError,
-        isEmpty: state.data == null,
-        loadingBuilder: (context, child) => Scaffold(
-          appBar: AppBar(
-            leading: const CloseButton(),
-            title: Text(id != null ? 'User #$id' : 'User $name'),
+      builder: (context, state) => switch (state.data) {
+        final User user => UserPage(user: user),
+        null when state.isError => LargeTitleFailure(
+          title: name ?? 'User #$id',
+          error: state.error,
+          onRetry: query.invalidate,
+          notFound: 'There is no such user',
+        ),
+        null => SkeletonPage(
+          child: UserPage(
+            user: const UserGhost(),
+            summary: id == null ? null : users.partialUserCache.get(id),
           ),
-          body: child(context),
         ),
-        skeleton: (context) => UserPage(
-          user: const UserGhost(),
-          summary: id == null ? null : users.partialUserCache.get(id),
-        ),
-        onError: const Text('Failed to load user'),
-        onRetry: query.invalidate,
-        onEmpty: const Text('User not found'),
-        child: (context) => UserPage(user: state.data!),
-      ),
+      },
     );
   }
 }

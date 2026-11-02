@@ -50,6 +50,7 @@ export 'popups.dart';
 export 'prompt.dart';
 export 'range.dart';
 export 'refreshing.dart';
+export 'results.dart';
 export 'scaffold.dart';
 export 'scroll.dart';
 export 'segments.dart';
