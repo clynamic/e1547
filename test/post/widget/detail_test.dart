@@ -351,9 +351,12 @@ void main() {
       ),
     );
 
-    expect(find.byType(ThumbnailSkeleton), findsNWidgets(PostPoolEntry.strip));
+    expect(
+      skeletons(find.byType(PostThumbnail)),
+      findsNWidgets(PostPoolEntry.strip),
+    );
     await env.settle(tester);
-    expect(find.byType(ThumbnailSkeleton), findsNothing);
+    expect(skeletons(find.byType(PostThumbnail)), findsNothing);
   });
 
   displayTest('each artist name opens its own search', (tester) async {

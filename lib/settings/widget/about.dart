@@ -113,6 +113,9 @@ class _AboutPageState extends State<AboutPage> {
                       ],
                     ),
                   ),
+                  const SliverCollapseRoom(
+                    range: aboutHeaderHeight - largeTitleBarHeight,
+                  ),
                 ],
               ),
               Positioned(
@@ -840,7 +843,7 @@ class AboutDonations extends StatelessWidget {
   Widget build(BuildContext context) {
     final Query<List<Donor>>? bundled = bundledDonors;
     final Query<List<Donor>>? remote = donors;
-    if (bundled == null || remote == null) return donorsSection(null, null);
+    if (bundled == null || remote == null) return const SizedBox();
     return QueryBuilder(
       query: bundled,
       builder: (context, assetDonations) => QueryBuilder(
@@ -895,15 +898,12 @@ class AboutDonorsCard extends StatelessWidget {
               ],
             ),
           ),
-          if (list == null)
-            for (int i = 0; i < 3; i++)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-                child: SkeletonLine(fontSize: 15, widthFactor: 0.5),
-              )
-          else
-            for (final Donor donor in list.sortByDonation())
-              Padding(
+          for (final Donor donor
+              in list?.sortByDonation() ??
+                  [for (int i = 0; i < 3; i++) DonorGhost(i)])
+            Skeletonizer(
+              enabled: list == null,
+              child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 8,
@@ -935,6 +935,7 @@ class AboutDonorsCard extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
           if (email != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),

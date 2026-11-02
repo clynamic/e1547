@@ -56,10 +56,12 @@ class UserPage extends StatelessWidget {
         ),
         subtitle: stats == null ? null : Text(userJoinedWords(stats)),
         actions: [
-          IconButton(
-            tooltip: 'Share',
-            icon: const Icon(Icons.share),
-            onPressed: () => Share.text(context, client.withHost(user.link)),
+          ShareAnchor(
+            builder: (context) => IconButton(
+              tooltip: 'Share',
+              icon: const Icon(Icons.share),
+              onPressed: () => Share.text(context, client.withHost(user.link)),
+            ),
           ),
           UserProfileActions(user: user),
         ],
@@ -198,7 +200,9 @@ class UserPostStrip extends StatelessWidget {
           spacing: 4,
           children: [
             for (int slot = 0; slot < userStripTiles; slot++)
-              const Expanded(child: ThumbnailSkeleton(height: userStripHeight)),
+              Expanded(
+                child: PostThumbnail(id: -1 - slot, height: userStripHeight),
+              ),
           ],
         ),
       );
@@ -223,21 +227,27 @@ class UserPostStrip extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                spacing: 4,
-                children: [
-                  for (int slot = 0; slot < userStripTiles; slot++)
-                    Expanded(
-                      child: loading
-                          ? const ThumbnailSkeleton(height: userStripHeight)
-                          : slot < shown.length
-                          ? PostThumbnail(
-                              id: shown[slot],
-                              height: userStripHeight,
-                            )
-                          : const SizedBox(),
-                    ),
-                ],
+              Skeletonizer(
+                enabled: loading,
+                child: Row(
+                  spacing: 4,
+                  children: [
+                    for (int slot = 0; slot < userStripTiles; slot++)
+                      Expanded(
+                        child: loading
+                            ? PostThumbnail(
+                                id: -1 - slot,
+                                height: userStripHeight,
+                              )
+                            : slot < shown.length
+                            ? PostThumbnail(
+                                id: shown[slot],
+                                height: userStripHeight,
+                              )
+                            : const SizedBox(),
+                      ),
+                  ],
+                ),
               ),
               PostSectionLink(
                 label: count == null

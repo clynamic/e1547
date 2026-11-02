@@ -82,8 +82,8 @@ as List<Donation>,
 /// @nodoc
 @JsonSerializable()
 
-class _Donor implements Donor {
-  const _Donor({required this.name, this.avatar, required final  Map<String, String> handles, required final  List<Donation> donations}): _handles = handles,_donations = donations;
+class _Donor extends Donor {
+  const _Donor({required this.name, this.avatar, required final  Map<String, String> handles, required final  List<Donation> donations}): _handles = handles,_donations = donations,super._();
   factory _Donor.fromJson(Map<String, dynamic> json) => _$DonorFromJson(json);
 
 @override final  String name;

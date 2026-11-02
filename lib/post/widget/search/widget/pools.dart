@@ -126,13 +126,11 @@ class PoolChoice extends StatelessWidget {
         children: [
           SizedBox(
             height: 92,
-            child: Skeleton.leaf(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(
-                  AppStyle.of(context).smallRadius,
-                ),
-                child: PostCover(id: pool.postIds.firstOrNull),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(
+                AppStyle.of(context).smallRadius,
               ),
+              child: PostCover(id: pool.postIds.firstOrNull),
             ),
           ),
           Text(

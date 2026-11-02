@@ -116,22 +116,25 @@ class PostPoolEntry extends StatelessWidget {
               ),
             ),
             if (pool == null || shown.isNotEmpty)
-              Row(
-                spacing: 4,
-                children: [
-                  for (int slot = 0; slot < strip; slot++)
-                    Expanded(
-                      child: pool == null
-                          ? const ThumbnailSkeleton(height: 72)
-                          : slot < shown.length
-                          ? PostThumbnail(
-                              id: shown[slot],
-                              height: 72,
-                              current: shown[slot] == post.id,
-                            )
-                          : const SizedBox(),
-                    ),
-                ],
+              Skeletonizer(
+                enabled: pool == null,
+                child: Row(
+                  spacing: 4,
+                  children: [
+                    for (int slot = 0; slot < strip; slot++)
+                      Expanded(
+                        child: pool == null
+                            ? PostThumbnail(id: -1 - slot, height: 72)
+                            : slot < shown.length
+                            ? PostThumbnail(
+                                id: shown[slot],
+                                height: 72,
+                                current: shown[slot] == post.id,
+                              )
+                            : const SizedBox(),
+                      ),
+                  ],
+                ),
               ),
           ],
         );

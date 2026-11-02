@@ -48,13 +48,14 @@ class UserCounts extends StatelessWidget {
                                 size: 18,
                                 color: dimTextColor(context),
                               )
-                            : count.value == null
-                            ? const SkeletonLine(fontSize: 18, widthFactor: 0.4)
-                            : Text(
-                                format.format(count.value),
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w500,
+                            : Skeletonizer(
+                                enabled: count.value == null,
+                                child: Text(
+                                  format.format(count.value ?? 1000),
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ),
                       ),

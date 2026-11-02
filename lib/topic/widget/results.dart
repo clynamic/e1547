@@ -188,7 +188,11 @@ class ForumPostRow extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Text(
-                  topic == null ? loadingWords : 'In ${topic.title}',
+                  switch (topic) {
+                    final Topic topic => 'In ${topic.title}',
+                    null when state.isError => 'In topic #${reply.topicId}',
+                    null => loadingWords,
+                  },
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 12, color: dim),

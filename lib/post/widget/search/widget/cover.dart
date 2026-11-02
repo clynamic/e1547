@@ -36,6 +36,12 @@ class PostCover extends StatelessWidget {
       ),
       emptyRatio,
     );
+    if (isSkeleton(context)) {
+      return shape(
+        const Bone(width: double.infinity, height: double.infinity),
+        emptyRatio,
+      );
+    }
     final int? id = this.id;
     if (id == null) return shape(empty, emptyRatio);
     return QueryBuilder(
@@ -107,13 +113,11 @@ class CoverRow extends StatelessWidget {
             SizedBox(
               width: 36,
               height: 44,
-              child: Skeleton.leaf(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(
-                    AppStyle.of(context).smallRadius,
-                  ),
-                  child: PostCover(id: cover),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(
+                  AppStyle.of(context).smallRadius,
                 ),
+                child: PostCover(id: cover),
               ),
             ),
             Expanded(
@@ -176,13 +180,11 @@ class CoverCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 6,
         children: [
-          Skeleton.leaf(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(
-                AppStyle.of(context).smallRadius,
-              ),
-              child: cover,
+          ClipRRect(
+            borderRadius: BorderRadius.circular(
+              AppStyle.of(context).smallRadius,
             ),
+            child: cover,
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,

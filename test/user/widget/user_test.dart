@@ -124,7 +124,7 @@ void main() {
     expect(
       find.descendant(
         of: section('Uploads'),
-        matching: find.byType(ThumbnailSkeleton),
+        matching: skeletons(find.byType(PostThumbnail)),
       ),
       findsNWidgets(4),
     );

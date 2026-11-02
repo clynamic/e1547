@@ -55,21 +55,23 @@ class DonorAvatar extends StatelessWidget {
   final Donor donor;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 40,
-    height: 40,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: AppStyle.of(context).well,
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: switch (donor.avatar) {
-      final String avatar => CachedNetworkImage(
-        imageUrl: avatar,
-        fit: BoxFit.cover,
-        errorWidget: (context, url, error) => const Icon(Icons.person),
-      ),
-      null => const Icon(Icons.person),
-    },
-  );
+  Widget build(BuildContext context) => isSkeleton(context)
+      ? const Bone(width: 40, height: 40, shape: BoxShape.circle)
+      : Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppStyle.of(context).well,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: switch (donor.avatar) {
+            final String avatar => CachedNetworkImage(
+              imageUrl: avatar,
+              fit: BoxFit.cover,
+              errorWidget: (context, url, error) => const Icon(Icons.person),
+            ),
+            null => const Icon(Icons.person),
+          },
+        );
 }
