@@ -28,6 +28,8 @@ void main() {
     expect(metaKindOf('-date:week'), MetaKind.date);
     expect(metaKindOf('tagcount:>=5'), MetaKind.counts);
     expect(metaKindOf('order:rank'), MetaKind.order);
+    expect(metaKindOf('pool:40'), MetaKind.pools);
+    expect(metaKindOf('set:wallpapers'), MetaKind.sets);
     expect(metaKindOf('riolu'), isNull);
   });
 

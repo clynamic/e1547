@@ -32,7 +32,11 @@ void main() {
     MetaKind? picked;
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: MetaCatalog(onPick: (kind) => picked = kind)),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: MetaCatalog(onPick: (kind) => picked = kind),
+          ),
+        ),
       ),
     );
 

@@ -232,6 +232,7 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
     final ThemeData theme = Theme.of(context);
     final bool left = Handedness.of(context) == Handedness.left;
     final Color well = AppStyle.of(context).well;
+    final String? me = context.watch<Client>().identity.username;
     return ListenableBuilder(
       listenable: Listenable.merge([controller, focus]),
       builder: (context, child) => QueryBuilder(
@@ -264,12 +265,14 @@ class _PostSearchSheetState extends State<PostSearchSheet> with FocusOnArrival {
                       alignment: Alignment.bottomCenter,
                       child: MetaPanel(
                         controller: controller,
-                        me: context.watch<Client>().identity.username,
-                        pools: PoolSetBuilder(
+                        me: me,
+                        pools: PoolBuilder(
                           controller: controller,
-                          me: context.watch<Client>().identity.username,
                           onOpenPool: widget.onOpenPool,
                         ),
+                        sets: me == null
+                            ? null
+                            : SetBuilder(controller: controller, me: me),
                         kind: building,
                         onPick: _openPanel,
                         onBack: building != null

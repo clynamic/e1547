@@ -1026,7 +1026,7 @@ void main() {
       await openSheet(tester);
       await tester.tap(find.text('Filters'));
       await env.settle(tester);
-      await tester.tap(find.text('Pools & sets'));
+      await tester.tap(find.text('Pools'));
       await tester.pump();
       await tester.pump();
 
@@ -1061,7 +1061,7 @@ void main() {
       await openSheet(tester, onOpenPool: opened.add);
       await tester.tap(find.text('Filters'));
       await env.settle(tester);
-      await tester.tap(find.text('Pools & sets'));
+      await tester.tap(find.text('Pools'));
       await env.settle(tester);
 
       await tester.tap(find.text('river story'));
@@ -1086,6 +1086,15 @@ void main() {
       );
     });
 
+    displayTest('signed out, the filters leave out Sets', (tester) async {
+      await openSheet(tester);
+      await tester.tap(find.text('Filters'));
+      await env.settle(tester);
+
+      expect(find.text('Pools'), findsOneWidget);
+      expect(find.text('Sets'), findsNothing);
+    });
+
     displayTest('signed in, the sets builder shows rows while loading and '
         'picks one of your sets', (tester) async {
       env.fake.state.sets.add(
@@ -1095,9 +1104,6 @@ void main() {
       final List<String> submitted = await openSheet(tester);
       await tester.tap(find.text('Filters'));
       await env.settle(tester);
-      await tester.tap(find.text('Pools & sets'));
-      await env.settle(tester);
-
       await tester.tap(find.text('Sets'));
       await tester.pump();
       await tester.pump();
@@ -1110,6 +1116,31 @@ void main() {
       await env.settle(tester);
 
       expect(submitted, ['riolu set:wallpapers']);
+    });
+
+    displayTest('a second tap on the picked set takes it out', (tester) async {
+      env.fake.state.sets.add(
+        setJson(5, 'wallpapers', creator: 3044, public: false, count: 1),
+      );
+      await tester.runAsync(() => env.signIn(username: 'user_34'));
+      final List<String> submitted = await openSheet(tester);
+      await tester.tap(find.text('Filters'));
+      await env.settle(tester);
+      await tester.tap(find.text('Sets'));
+      await env.settle(tester);
+
+      final Finder row = find.descendant(
+        of: find.byType(OwnSetChoices),
+        matching: find.text('wallpapers'),
+      );
+      await tester.tap(row);
+      await env.settle(tester);
+      await tester.tap(row);
+      await env.settle(tester);
+      await tester.tap(find.byType(SheetSearchButton).last);
+      await env.settle(tester);
+
+      expect(submitted, ['riolu']);
     });
   });
 }

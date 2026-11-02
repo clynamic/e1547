@@ -11,6 +11,7 @@ class MetaPanel extends StatelessWidget {
     required this.onBack,
     this.me,
     this.pools,
+    this.sets,
   });
 
   final QueryFieldController controller;
@@ -19,6 +20,7 @@ class MetaPanel extends StatelessWidget {
   final VoidCallback onBack;
   final String? me;
   final Widget? pools;
+  final Widget? sets;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +48,18 @@ class MetaPanel extends StatelessWidget {
             ),
           ),
           child: switch (kind) {
-            null => MetaCatalog(onPick: onPick),
+            null => MetaCatalog(
+              kinds: [
+                for (final MetaKind value in MetaKind.values)
+                  if (switch (value) {
+                    MetaKind.pools => pools != null,
+                    MetaKind.sets => sets != null,
+                    _ => true,
+                  })
+                    value,
+              ],
+              onPick: onPick,
+            ),
             MetaKind.date => DateBuilder(controller: controller),
             MetaKind.counts => CountsBuilder(controller: controller),
             MetaKind.order => OrderBuilder(controller: controller),
@@ -75,6 +88,7 @@ class MetaPanel extends StatelessWidget {
             ),
             MetaKind.status => StatusBuilder(controller: controller),
             MetaKind.pools => pools ?? const SizedBox.shrink(),
+            MetaKind.sets => sets ?? const SizedBox.shrink(),
           },
         );
       },
@@ -83,8 +97,13 @@ class MetaPanel extends StatelessWidget {
 }
 
 class MetaCatalog extends StatelessWidget {
-  const MetaCatalog({super.key, required this.onPick});
+  const MetaCatalog({
+    super.key,
+    this.kinds = MetaKind.values,
+    required this.onPick,
+  });
 
+  final List<MetaKind> kinds;
   final ValueChanged<MetaKind> onPick;
 
   @override
@@ -98,7 +117,7 @@ class MetaCatalog extends StatelessWidget {
       crossAxisSpacing: 6,
       childAspectRatio: 2,
       children: [
-        for (final MetaKind kind in MetaKind.values)
+        for (final MetaKind kind in kinds)
           Material(
             color: AppStyle.of(context).well,
             borderRadius: BorderRadius.circular(

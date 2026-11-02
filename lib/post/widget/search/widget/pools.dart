@@ -13,64 +13,50 @@ String? setNameOf(String term) {
   return meta.value;
 }
 
-class PoolSetBuilder extends StatefulWidget {
-  const PoolSetBuilder({
-    super.key,
-    required this.controller,
-    this.me,
-    this.onOpenPool,
-  });
+class PoolBuilder extends StatelessWidget {
+  const PoolBuilder({super.key, required this.controller, this.onOpenPool});
 
   final QueryFieldController controller;
-  final String? me;
   final ValueChanged<Pool>? onOpenPool;
 
-  @override
-  State<PoolSetBuilder> createState() => _PoolSetBuilderState();
-}
-
-class _PoolSetBuilderState extends State<PoolSetBuilder> {
-  late bool sets =
-      widget.me != null &&
-      widget.controller.terms.any((e) => setNameOf(e) != null);
-
-  void _write(String key, String? term) =>
-      widget.controller.replaceWhere((e) => splitMeta(e)?.name == key, [?term]);
+  void _write(String? term) =>
+      controller.replaceWhere((e) => splitMeta(e)?.name == 'pool', [?term]);
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: widget.controller,
+    listenable: controller,
     builder: (context, child) {
-      final List<String> terms = widget.controller.terms;
-      final int? pool = terms.map(poolIdOf).nonNulls.firstOrNull;
-      final String? set = terms.map(setNameOf).nonNulls.firstOrNull;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 10,
-        children: [
-          if (widget.me != null)
-            Segments<bool>(
-              values: const [false, true],
-              label: (value) => value ? 'Sets' : 'Pools',
-              selected: sets,
-              onPick: (value) => setState(() => sets = value),
-            ),
-          if (sets)
-            OwnSetChoices(
-              me: widget.me!,
-              picked: set,
-              onPick: (value) =>
-                  _write('set', value == set ? null : 'set:$value'),
-            )
-          else if (pool != null)
-            PickedPool(
-              id: pool,
-              onRemove: () => _write('pool', null),
-              onOpen: widget.onOpenPool,
-            )
-          else
-            RecentPoolChoices(onPick: (value) => _write('pool', 'pool:$value')),
-        ],
+      final int? pool = controller.terms.map(poolIdOf).nonNulls.firstOrNull;
+      if (pool != null) {
+        return PickedPool(
+          id: pool,
+          onRemove: () => _write(null),
+          onOpen: onOpenPool,
+        );
+      }
+      return RecentPoolChoices(onPick: (value) => _write('pool:$value'));
+    },
+  );
+}
+
+class SetBuilder extends StatelessWidget {
+  const SetBuilder({super.key, required this.controller, required this.me});
+
+  final QueryFieldController controller;
+  final String me;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: controller,
+    builder: (context, child) {
+      final String? set = controller.terms.map(setNameOf).nonNulls.firstOrNull;
+      return OwnSetChoices(
+        me: me,
+        picked: set,
+        onPick: (value) => controller.replaceWhere(
+          (e) => splitMeta(e)?.name == 'set',
+          [if (value != set) 'set:$value'],
+        ),
       );
     },
   );

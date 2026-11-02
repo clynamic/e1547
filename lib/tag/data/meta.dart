@@ -260,7 +260,8 @@ enum MetaKind {
   file('File type', Icons.insert_drive_file_outlined),
   size('Size & shape', Icons.aspect_ratio),
   people('People', Icons.person_outline),
-  pools('Pools & sets', Icons.collections_outlined),
+  pools('Pools', Icons.photo_library),
+  sets('Sets', Icons.folder),
   properties('Properties', Icons.tune),
   family('Parent & child', Icons.account_tree_outlined),
   status('Status', Icons.flag_outlined),
@@ -454,7 +455,8 @@ MetaKind? metaKindOf(String term) {
     'user' ||
     'commenter' ||
     'noter' => MetaKind.people,
-    'pool' || 'set' => MetaKind.pools,
+    'pool' => MetaKind.pools,
+    'set' => MetaKind.sets,
     'inpool' || 'artverified' => MetaKind.properties,
     'ischild' || 'isparent' || 'parent' => MetaKind.family,
     'status' => MetaKind.status,
