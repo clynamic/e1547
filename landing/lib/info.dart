@@ -36,7 +36,8 @@ const List<FeatureItem> features = [
         '• Autocomplete, add and subtract tags from searches\n\n'
         '• Click tags to search and long click to read their wiki\n\n'
         '• Reach parents, children and pools of a post in a single tap\n\n'
-        '• Read descriptions with beautiful DText\n\n',
+        '• Read descriptions with beautiful DText\n\n'
+        '• Go back to any page you visited in the history\n\n',
   ),
   FeatureItem(
     title: 'Like',
@@ -58,6 +59,8 @@ const List<FeatureItem> features = [
         '• Multi-download posts by long clicking them in the grid\n\n'
         '• Follow artists, tag searches and pools\n\n'
         '• Keep track of how many new posts for your follows are available\n\n'
+        '• Get notified about new posts from your follows\n\n'
+        '• See new posts from all your follows in the timeline\n\n'
         '• Share links or open posts in your browser\n\n',
   ),
   FeatureItem(
@@ -89,10 +92,10 @@ const List<FeatureItem> features = [
     icon: Icon(Icons.wb_twighlight),
     description:
         '• Choose from light, dark, amoled and the blue theme\n\n'
-        '• Shrink or enlarge post tiles in the grid settings\n\n'
+        '• Shrink or enlarge post tiles in the settings\n\n'
         '• Show post infos on tiles or have simple images only\n\n'
         '• Enable automatic upvoting when favoriting\n\n'
-        '• Test out new features or keep it stable with the beta switch\n\n',
+        '• Log into multiple accounts and switch between them\n\n',
   ),
 ];
 
@@ -116,6 +119,7 @@ const List<DownloadItem> downloads = [
     url: 'https://github.com/clynamic/e1547/#readme',
     icon: FaIcon(FontAwesomeIcons.github),
     platforms: [TargetPlatform.android, TargetPlatform.iOS],
+    experimental: [TargetPlatform.windows, TargetPlatform.linux],
   ),
 ];
 

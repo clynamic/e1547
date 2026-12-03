@@ -8,12 +8,14 @@ class DownloadItem {
     required this.url,
     required this.icon,
     required this.platforms,
+    this.experimental = const [],
   });
 
   final String title;
   final String url;
   final Widget icon;
   final List<TargetPlatform> platforms;
+  final List<TargetPlatform> experimental;
 }
 
 class DownloadList extends StatelessWidget {
@@ -84,7 +86,11 @@ class DownloadCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                item.platforms.map((e) => e.name).join(', '),
+                [
+                  item.platforms.map((e) => e.name).join(', '),
+                  if (item.experimental.isNotEmpty)
+                    'experimental: ${item.experimental.map((e) => e.name).join(', ')}',
+                ].join(' · '),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
