@@ -6,7 +6,7 @@ version: 1.0.0+1
 
 environment:
   sdk: ">=3.8.0 <4.0.0"
-  flutter: ">=3.32.0 <4.0.0"
+  flutter: ">=3.47.4 <4.0.0"
 
 dependencies:
   font_awesome_flutter: ^11.0.0

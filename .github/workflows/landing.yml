@@ -1,0 +1,60 @@
+name: Landing Build
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - landing/**
+      - .github/workflows/landing.yml
+      - .github/workflows/get_flutter_version.sh
+  pull_request:
+    paths:
+      - landing/**
+      - .github/workflows/landing.yml
+      - .github/workflows/get_flutter_version.sh
+  workflow_dispatch:
+
+concurrency:
+  group: landing-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: landing
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: setup actions
+        uses: actions/checkout@v7
+
+      - name: parse flutter version
+        run: |
+          export FLUTTER_VERSION=$(../.github/workflows/get_flutter_version.sh)
+          echo "FLUTTER_VERSION=$FLUTTER_VERSION" >> $GITHUB_ENV
+
+      - name: setup flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: get flutter dependencies
+        run: flutter pub get
+
+      - name: verify formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: analyze sources
+        run: flutter analyze
+
+      - name: build web
+        run: flutter build web
+
+      - name: upload web build to artifacts
+        if: ${{ github.event_name != 'pull_request' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: landing
+          path: landing/build/web
