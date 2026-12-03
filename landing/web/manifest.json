@@ -1,11 +1,11 @@
 {
-    "name": "e1547_landing",
-    "short_name": "e1547_landing",
+    "name": "clynamic - e1547",
+    "short_name": "e1547",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FDB245",
     "theme_color": "#FDB245",
-    "description": "e1547 landing page",
+    "description": "A e621 and e926 mobile app",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
