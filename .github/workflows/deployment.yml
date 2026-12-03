@@ -414,6 +414,86 @@ jobs:
         if: ${{ github.event.inputs.skip_playstore != 'true' }}
         run: bundle exec fastlane android upload validate_only:${{ github.event.inputs.dry_run }}
 
+      - name: write altstore source
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import plistlib
+          import re
+          import struct
+          import zipfile
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from urllib.parse import quote
+
+          repository = os.environ['GITHUB_REPOSITORY']
+          tag = quote(os.environ['VERSION'])
+          metadata = Path('fastlane/metadata/android/en-US')
+          images = f'https://raw.githubusercontent.com/{repository}/{tag}/{metadata}/images'
+          app_info = Path('lib/app/data/initialize.dart').read_text()
+          ipa = Path('e1547.ipa')
+
+          with zipfile.ZipFile(ipa) as archive:
+              info = plistlib.loads(archive.read('Payload/Runner.app/Info.plist'))
+
+
+          def constant(name):
+              return re.search(rf"{name}:\s*'([^']+)'", app_info).group(1)
+
+
+          def screenshot(path):
+              width, height = struct.unpack('>II', path.read_bytes()[16:24])
+              return {
+                  'imageURL': f'{images}/phoneScreenshots/{path.name}',
+                  'width': width,
+                  'height': height,
+              }
+
+
+          source = {
+              'name': 'clynamic LLC',
+              'website': f"https://{constant('website')}",
+              'tintColor': 'fdb245',
+              'apps': [
+                  {
+                      'name': info['CFBundleName'],
+                      'bundleIdentifier': info['CFBundleIdentifier'],
+                      'developerName': constant('developer'),
+                      'subtitle': (metadata / 'short_description.txt').read_text().strip(),
+                      'localizedDescription': (metadata / 'full_description.txt').read_text().strip(),
+                      'iconURL': f'{images}/icon.png',
+                      'tintColor': 'fdb245',
+                      'screenshots': [
+                          screenshot(path)
+                          for path in sorted((metadata / 'images/phoneScreenshots').glob('*.png'))
+                      ],
+                      'versions': [
+                          {
+                              'version': info['CFBundleShortVersionString'],
+                              'buildVersion': info['CFBundleVersion'],
+                              'date': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                              'localizedDescription': (metadata / 'changelogs' / f"{info['CFBundleVersion']}.txt").read_text().strip(),
+                              'downloadURL': f'https://github.com/{repository}/releases/download/{tag}/{ipa}',
+                              'size': ipa.stat().st_size,
+                              'minOSVersion': info['MinimumOSVersion'],
+                          }
+                      ],
+                      'appPermissions': {
+                          'entitlements': [],
+                          'privacy': {
+                              key: value
+                              for key, value in sorted(info.items())
+                              if key.endswith('UsageDescription')
+                          },
+                      },
+                  }
+              ],
+          }
+
+          Path('altstore.json').write_text(json.dumps(source, indent=2) + '\n')
+          EOF
+
       - name: create release
         if: ${{ github.event.inputs.dry_run != 'true' && github.event.inputs.skip_github_release != 'true' }}
         uses: softprops/action-gh-release@v3
@@ -427,6 +507,7 @@ jobs:
             e1547-arm64.apk
             e1547-armv7.apk
             e1547.ipa
+            altstore.json
             e1547-setup.exe
             e1547.deb
             e1547.tar.gz
