@@ -106,12 +106,6 @@ const List<DownloadItem> downloads = [
     platforms: [TargetPlatform.android],
   ),
   DownloadItem(
-    title: 'Fdroid',
-    url: 'https://f-droid.org/de/packages/net.e1547/',
-    icon: FaIcon(FontAwesomeIcons.android),
-    platforms: [TargetPlatform.android],
-  ),
-  DownloadItem(
     title: 'Sideloadly',
     url: 'https://sideloadly.io/',
     icon: FaIcon(FontAwesomeIcons.apple),
@@ -119,7 +113,7 @@ const List<DownloadItem> downloads = [
   ),
   DownloadItem(
     title: 'GitHub',
-    url: 'https://github.com/clragon/e1547/#readme',
+    url: 'https://github.com/clynamic/e1547/#readme',
     icon: FaIcon(FontAwesomeIcons.github),
     platforms: [TargetPlatform.android, TargetPlatform.iOS],
   ),
@@ -166,7 +160,7 @@ const String socialInfo = 'Connect with us!';
 const List<SocialItem> socials = [
   SocialItem(
     title: 'Report bugs',
-    url: 'https://github.com/clragon/e1547/issues',
+    url: 'https://github.com/clynamic/e1547/issues',
     icon: FaIcon(FontAwesomeIcons.bug),
   ),
   SocialItem(
