@@ -3,7 +3,27 @@ name: Application Validation
 on:
   push:
     branches: [master]
+    paths:
+      - "**.dart"
+      - test/**
+      - assets/**
+      - pubspec.yaml
+      - pubspec.lock
+      - analysis_options.yaml
+      - .github/workflows/validation.yml
+      - .github/workflows/get_flutter_version.sh
+      - "!landing/**"
   pull_request:
+    paths:
+      - "**.dart"
+      - test/**
+      - assets/**
+      - pubspec.yaml
+      - pubspec.lock
+      - analysis_options.yaml
+      - .github/workflows/validation.yml
+      - .github/workflows/get_flutter_version.sh
+      - "!landing/**"
   workflow_call:
 
 concurrency:
@@ -16,6 +36,11 @@ jobs:
     steps:
       - name: setup actions
         uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            /*
+            !/landing/
+          sparse-checkout-cone-mode: false
 
       - name: parse flutter version
         run: |
