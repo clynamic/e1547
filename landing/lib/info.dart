@@ -109,6 +109,17 @@ const List<DownloadItem> downloads = [
     platforms: [TargetPlatform.android],
   ),
   DownloadItem(
+    title: 'AltStore',
+    url:
+        'https://github.com/clynamic/e1547/releases/latest/download/altstore.json',
+    icon: FaIcon(FontAwesomeIcons.appStore),
+    platforms: [TargetPlatform.iOS],
+    platformUrls: {
+      TargetPlatform.iOS:
+          'altstore://source?url=https://github.com/clynamic/e1547/releases/latest/download/altstore.json',
+    },
+  ),
+  DownloadItem(
     title: 'Sideloadly',
     url: 'https://sideloadly.io/',
     icon: FaIcon(FontAwesomeIcons.apple),

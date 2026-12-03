@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:seo/seo.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -9,6 +10,7 @@ class DownloadItem {
     required this.icon,
     required this.platforms,
     this.experimental = const [],
+    this.platformUrls = const {},
   });
 
   final String title;
@@ -16,6 +18,7 @@ class DownloadItem {
   final Widget icon;
   final List<TargetPlatform> platforms;
   final List<TargetPlatform> experimental;
+  final Map<TargetPlatform, String> platformUrls;
 }
 
 class DownloadList extends StatelessWidget {
@@ -49,6 +52,9 @@ class DownloadCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Uri url = Uri.parse(
+      item.platformUrls[defaultTargetPlatform] ?? item.url,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: ConstrainedBox(
@@ -60,7 +66,10 @@ class DownloadCard extends StatelessWidget {
             Card(
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: () => launchUrl(Uri.parse(item.url)),
+                onTap: () => launchUrl(
+                  url,
+                  webOnlyWindowName: url.isScheme('https') ? '_blank' : '_self',
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(32),
                   child: Row(
