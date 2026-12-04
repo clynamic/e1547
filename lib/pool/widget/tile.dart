@@ -154,9 +154,7 @@ class PoolCover extends StatelessWidget {
               ),
             ],
           ),
-          post.file == null
-              ? emptyRatio
-              : (post.width / post.height).clamp(0.6, 1.4),
+          post.file == null ? emptyRatio : post.aspectRatio.clamp(0.6, 1.4),
         );
       },
     );

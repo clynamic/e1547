@@ -16,18 +16,22 @@ void main() {
 
   tearDown(() => env.dispose());
 
-  Future<void> show(WidgetTester tester, PagingState<int, Post> state) =>
-      tester.pumpWidget(
-        env.app(
-          Scaffold(
-            body: TileLayout(
-              child: CustomScrollView(
-                slivers: [PostGridSliver(state: state, fetchNextPage: () {})],
-              ),
-            ),
+  Future<void> show(
+    WidgetTester tester,
+    PagingState<int, Post> state, {
+    GridQuilt? stagger,
+  }) => tester.pumpWidget(
+    env.app(
+      Scaffold(
+        body: TileLayout(
+          stagger: stagger,
+          child: CustomScrollView(
+            slivers: [PostGridSliver(state: state, fetchNextPage: () {})],
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   displayTest('a grid loading its first page shows ghost tiles', (
     tester,
@@ -51,5 +55,32 @@ void main() {
 
     expect(find.byType(PostImageTile), findsOneWidget);
     expect(skeletons(find.byType(PostImageTile)), findsNothing);
+  });
+
+  displayTest('a staggered grid keeps each tile between half and twice as wide '
+      'as it is tall', (tester) async {
+    await show(
+      tester,
+      PagingState<int, Post>(
+        pages: [
+          [
+            samplePost(id: 2, width: 10, height: 1000),
+            samplePost(id: 3, width: 1000, height: 10),
+            samplePost(id: 4, width: 0, height: 0),
+          ],
+        ],
+        keys: const [1],
+        hasNextPage: false,
+      ),
+      stagger: GridQuilt.vertical,
+    );
+
+    expect(
+      [
+        for (final Element tile in find.byType(PostTile).evaluate())
+          tile.size!.aspectRatio,
+      ],
+      [0.5, 2, 1],
+    );
   });
 }

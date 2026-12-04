@@ -36,7 +36,7 @@ class PostDetail extends StatelessWidget {
                 tag: PostLinking.getPostLink(summary.id),
                 content: FittedContent(
                   fit: BoxFit.contain,
-                  aspectRatio: summary.width / summary.height,
+                  aspectRatio: summary.aspectRatio,
                 ),
                 child: PostImageWidget(
                   post: summary,

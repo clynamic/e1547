@@ -41,7 +41,7 @@ class PostReportImage extends StatelessWidget {
                   tag: post.link,
                   content: FittedContent(
                     fit: BoxFit.cover,
-                    aspectRatio: post.width / post.height,
+                    aspectRatio: post.aspectRatio,
                   ),
                   child: PostImageWidget(
                     post: post,

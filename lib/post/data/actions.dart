@@ -179,6 +179,10 @@ extension PostTyping on PostSummary {
   }
 }
 
+extension PostShaping on PostSummary {
+  double get aspectRatio => width > 0 && height > 0 ? width / height : 1;
+}
+
 extension PostVideoPlaying on Post {
   VideoPlayer? getVideo(BuildContext context) {
     if (type == PostType.video && file != null) {

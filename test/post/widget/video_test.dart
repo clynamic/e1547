@@ -3,6 +3,9 @@ import 'package:e1547/shared/shared.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../_support/environment.dart';
+import '../../_support/harness.dart';
+import '../../_support/posts.dart';
 import '../../_support/video.dart';
 
 void main() {
@@ -95,5 +98,42 @@ void main() {
     await tester.pump();
 
     expect(find.text('00:07'), findsOneWidget);
+  });
+
+  group('PostVideoWidget', () {
+    setUpAll(initializeTestApp);
+
+    late TestEnvironment env;
+
+    setUp(() async => env = await TestEnvironment.start());
+
+    tearDown(() => env.dispose());
+
+    displayTest('a video of a post without dimensions is shown as a square', (
+      tester,
+    ) async {
+      final Post post = samplePost(
+        ext: 'webm',
+        file: 'video.webm',
+        width: 0,
+        height: 0,
+      );
+
+      await tester.pumpWidget(
+        env.app(
+          Scaffold(
+            body: Center(
+              child: SizedBox(width: 200, child: PostVideoWidget(post: post)),
+            ),
+          ),
+        ),
+      );
+      final VideoPlayer player = env.videos.getVideo(post.file!);
+      (player.platform! as FakePlatformPlayer).fail();
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.getSize(find.byType(Video)), const Size(200, 200));
+    });
   });
 }

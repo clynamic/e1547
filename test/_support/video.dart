@@ -11,6 +11,8 @@ class FakePlatformPlayer extends PlatformPlayer {
     playingController.add(playing);
   }
 
+  void fail() => errorController.add('failed');
+
   // We have no ref to a native player so we pretend it never arrives
   @override
   Future<int> get handle => Completer<int>().future;

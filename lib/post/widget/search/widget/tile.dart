@@ -64,7 +64,7 @@ class PostImageTile extends StatelessWidget {
                       tag: post.link,
                       content: FittedContent(
                         fit: fit ?? BoxFit.cover,
-                        aspectRatio: post.width / post.height,
+                        aspectRatio: post.aspectRatio,
                       ),
                       child: PostImageWidget(
                         post: post,
@@ -261,7 +261,7 @@ class PostComicTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AspectRatio(
-      aspectRatio: post.width / post.height,
+      aspectRatio: post.aspectRatio,
       child: PostImageTile(
         post: post,
         size: post.type == PostType.video
@@ -400,7 +400,7 @@ class PostFeedTile extends StatelessWidget {
       return ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 400),
         child: AspectRatio(
-          aspectRatio: max(post.width / post.height, 0.9),
+          aspectRatio: max(post.aspectRatio, 0.9),
           child: PostImageTile(
             post: post,
             onTap: () => Navigator.of(context).push(

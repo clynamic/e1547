@@ -29,7 +29,7 @@ class PostFullscreen extends StatelessWidget {
                       tag: post.link,
                       content: FittedContent(
                         fit: BoxFit.contain,
-                        aspectRatio: post.width / post.height,
+                        aspectRatio: post.aspectRatio,
                       ),
                       child: player != null
                           ? VideoGestures(
@@ -86,7 +86,7 @@ class _PostFullscreenImageState extends State<_PostFullscreenImage> {
   @override
   Widget build(BuildContext context) {
     final Post post = widget.post;
-    final Size content = Size(post.width.toDouble(), post.height.toDouble());
+    final Size content = Size(post.aspectRatio, 1);
     return Stack(
       fit: StackFit.expand,
       children: [

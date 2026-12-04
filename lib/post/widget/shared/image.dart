@@ -51,7 +51,7 @@ class PostImageWidget extends StatelessWidget {
     return RepaintBoundary(
       child: Builder(
         builder: (context) {
-          double aspectRatio = post.width / post.height;
+          double aspectRatio = post.aspectRatio;
 
           switch (size) {
             case PostImageSize.preview:

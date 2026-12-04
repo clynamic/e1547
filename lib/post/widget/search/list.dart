@@ -114,7 +114,7 @@ class PostGridSliver extends StatelessWidget {
               fetchNextPage: fetchNextPage,
               builderDelegate: buildBuilderDelegate(
                 (context, item, index) => AspectRatio(
-                  aspectRatio: 1 / (item.height / item.width),
+                  aspectRatio: item.aspectRatio.clamp(0.5, 2.0),
                   child: itemBuilder(context, item, index),
                 ),
               ),

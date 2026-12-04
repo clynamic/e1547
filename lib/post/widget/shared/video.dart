@@ -535,7 +535,7 @@ class PostVideoWidget extends StatelessWidget {
         bool initialized = snapshot.data ?? player.isInitialized;
         if (!initialized) return placeholder();
         return AspectRatio(
-          aspectRatio: post.width / post.height,
+          aspectRatio: post.aspectRatio,
           child: Video(
             controller: player.controller,
             fill: Colors.transparent,
