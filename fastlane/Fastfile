@@ -152,6 +152,7 @@ platform :linux do
       FileUtils.cp_r(Dir.glob("build/linux/x64/release/bundle/*"), "#{destdir}/opt/e1547")
       FileUtils.chmod(0755, "#{destdir}/opt/e1547/e1547")
       FileUtils.ln_sf("/opt/e1547/e1547", "#{destdir}/usr/bin/e1547")
+      
       icon_dest = "#{destdir}/usr/share/icons/hicolor/256x256/apps/e1547.png"
       FileUtils.mkdir_p(File.dirname(icon_dest))
       FileUtils.install("linux/packaging/e1547.png", icon_dest, mode: 0644)
@@ -162,7 +163,26 @@ platform :linux do
     end
   end
 
-  desc "Packages the staging root into a deb"
+  desc "Builds Flatpak Package"
+  lane :flatpak do
+    Dir.chdir("../") do
+
+      destdir = fetch_destdir
+      pkgbuilddir = "build/flatpak/"
+      FileUtils.mkdir_p(pkgbuilddir)
+      Dir.chdir("#{destdir}") do
+        sh("tar -czf ../e1547.build.tar.gz ./")
+      end
+      FileUtils.mv("#{destdir}/../e1547.build.tar.gz", "#{pkgbuilddir}/e1547.build.tar.gz")
+      FileUtils.install("linux/packaging/net.clynamic.e1547.yaml", pkgbuilddir)
+
+      Dir.chdir(pkgbuilddir) do
+        sh("flatpak-builder --force-clean --user --install-deps-from=flathub --repo=repo builddir net.clynamic.e1547.yaml")
+      end
+    end
+  end
+
+  desc "Builds .DEB package"
   lane :pkgdeb do
     version = fetch_current_version
     Dir.chdir("../") do
