@@ -99,8 +99,8 @@ platform :ios do
   desc "Package ios archive into ipa"
   lane :package_release do
     Dir.chdir("build/ios/iphoneos") do
-      sh("mkdir Payload")
-      sh("mv Runner.app Payload/Runner.app")
+      FileUtils.mkdir_p("Payload")
+      FileUtils.mv("Runner.app", "Payload/Runner.app")
       sh("zip -9 -r Runner.ipa Payload")
     end
   end
@@ -152,8 +152,13 @@ platform :linux do
       FileUtils.cp_r(Dir.glob("build/linux/x64/release/bundle/*"), "#{destdir}/opt/e1547")
       FileUtils.chmod(0755, "#{destdir}/opt/e1547/e1547")
       FileUtils.ln_sf("/opt/e1547/e1547", "#{destdir}/usr/bin/e1547")
-      sh("install -Dm644 linux/packaging/e1547.png '#{destdir}/usr/share/icons/hicolor/256x256/apps/e1547.png'")
-      sh("install -Dm644 linux/packaging/net.e1547.desktop '#{destdir}/usr/share/applications/net.e1547.desktop'")
+      icon_dest = "#{destdir}/usr/share/icons/hicolor/256x256/apps/e1547.png"
+      FileUtils.mkdir_p(File.dirname(icon_dest))
+      FileUtils.install("linux/packaging/e1547.png", icon_dest, mode: 0644)
+      
+      desktop_dest = "#{destdir}/usr/share/applications/net.e1547.desktop"
+      FileUtils.mkdir_p(File.dirname(desktop_dest))
+      FileUtils.install("linux/packaging/net.e1547.desktop", desktop_dest, mode: 0644)
     end
   end
 
