@@ -165,6 +165,7 @@ platform :linux do
 
   desc "Builds Flatpak Package"
   lane :flatpak do
+    version = fetch_current_version
     Dir.chdir("../") do
 
       destdir = fetch_destdir
@@ -178,7 +179,10 @@ platform :linux do
 
       Dir.chdir(pkgbuilddir) do
         sh("flatpak-builder --force-clean --user --install-deps-from=flathub --repo=repo builddir net.clynamic.e1547.yaml")
+        sh("flatpak build-bundle repo net.clynamic.e1547.flatpak net.clynamic.e1547")
       end
+
+      FileUtils.install("#{pkgbuilddir}/net.clynamic.e1547.flatpak", "dist/linux/net.clynamic.e1547-#{version}.flatpak")
     end
   end
 
