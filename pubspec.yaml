@@ -62,7 +62,7 @@ dependencies:
   file_picker: ^10.2.4
   flutter_local_notifications: ^22.0.1
   freezed_annotation: ^3.0.0
-  image_gallery_saver_plus: ^4.0.1
+  image_gallery_saver_plus: ^5.1.1
   json_annotation: ^4.9.0
   logging: ^1.2.0
   mime: ^2.0.0
