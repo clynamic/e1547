@@ -88,17 +88,20 @@ class _LockScreenState extends State<LockScreen> {
 
   void unlock() => setState(() => locked = false);
 
+  void _relockIfAway() {
+    final DateTime? hiddenAt = _hiddenAt;
+    _hiddenAt = null;
+    if (hiddenAt == null || locked || !enabled) return;
+    if (clock.now().difference(hiddenAt) >= widget.relockAfter) lock();
+  }
+
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(
       onHide: () => _hiddenAt = clock.now(),
-      onShow: () {
-        final DateTime? hiddenAt = _hiddenAt;
-        _hiddenAt = null;
-        if (hiddenAt == null || locked || !enabled) return;
-        if (clock.now().difference(hiddenAt) >= widget.relockAfter) lock();
-      },
+      onShow: _relockIfAway,
+      onResume: _relockIfAway,
     );
   }
 

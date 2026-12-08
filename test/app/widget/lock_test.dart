@@ -273,18 +273,22 @@ void main() {
     expect(inside(), findsOneWidget);
   });
 
-  Future<void> away(WidgetTester tester, Duration gone) async {
-    for (final AppLifecycleState state in const [
+  Future<void> away(
+    WidgetTester tester,
+    Duration gone, {
+    bool detached = false,
+  }) async {
+    for (final AppLifecycleState state in [
       AppLifecycleState.inactive,
       AppLifecycleState.hidden,
       AppLifecycleState.paused,
+      if (detached) AppLifecycleState.detached,
     ]) {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pump(gone);
-    for (final AppLifecycleState state in const [
-      AppLifecycleState.hidden,
-      AppLifecycleState.inactive,
+    for (final AppLifecycleState state in [
+      if (!detached) ...[AppLifecycleState.hidden, AppLifecycleState.inactive],
       AppLifecycleState.resumed,
     ]) {
       tester.binding.handleAppLifecycleStateChanged(state);
@@ -304,6 +308,12 @@ void main() {
 
     expect(inside(), findsNothing);
     expect(find.text('Enter your PIN'), findsOneWidget);
+
+    await type(tester, '1234');
+    await away(tester, const Duration(minutes: 1), detached: true);
+
+    expect(inside(), findsNothing);
+    expect(find.text('Enter your PIN'), findsOneWidget);
   });
 
   testWidgets('the app stays open after less than the relock time away', (
@@ -314,6 +324,10 @@ void main() {
     await type(tester, '1234');
 
     await away(tester, const Duration(seconds: 59));
+
+    expect(inside(), findsOneWidget);
+
+    await away(tester, const Duration(seconds: 59), detached: true);
 
     expect(inside(), findsOneWidget);
   });
