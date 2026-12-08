@@ -27,4 +27,21 @@ void main() {
 
     expect((await follows.all()).map((e) => e.tags).toSet(), {'cat', 'Dog'});
   });
+
+  test(
+    'collapses whitespace in the tags of a created or renamed follow',
+    () async {
+      final FollowClient follows = env.client.follows;
+      await follows.create(tags: 'cat\r', type: FollowType.update);
+      await follows.create(tags: 'bird', type: FollowType.update);
+      final Follow bird = (await follows.getByTags(tags: 'bird'))!;
+
+      await follows.update(id: bird.id, tags: ' dog\r\n\trating:s ');
+
+      expect((await follows.all()).map((e) => e.tags).toSet(), {
+        'cat',
+        'dog rating:s',
+      });
+    },
+  );
 }

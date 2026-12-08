@@ -4,6 +4,7 @@ import 'package:e1547/follow/follow.dart';
 import 'package:e1547/history/history.dart';
 import 'package:e1547/identity/data/database.dart';
 import 'package:e1547/query/query.dart';
+import 'package:e1547/tag/tag.dart';
 import 'package:e1547/task/task.dart';
 import 'package:e1547/traits/traits.dart';
 import 'package:notified_preferences/notified_preferences.dart';
@@ -29,7 +30,7 @@ class AppDatabase extends $AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -107,6 +108,37 @@ class AppDatabase extends $AppDatabase {
         // createTable does not create indexes, unlike createAll.
         await m.create(fileCacheLookup);
         await m.create(fileCacheTouched);
+      }
+      if (from < 10) {
+        final List<FollowIdentity> links = await select(
+          followsIdentitiesTable,
+        ).get();
+        Set<String> keysOf(int follow, String tags) => links
+            .where((e) => e.follow == follow)
+            .map((e) => '${e.identity} $tags')
+            .toSet();
+        final List<Follow> follows = await select(followsTable).get();
+        final Set<String> taken = follows
+            .expand((e) => keysOf(e.id, e.tags))
+            .toSet();
+        for (final Follow follow in follows) {
+          final String tags = TagMap(follow.tags).toString();
+          if (tags == follow.tags) continue;
+          final Set<String> keys = keysOf(follow.id, tags);
+          if (keys.any(taken.contains)) {
+            await (delete(
+              followsIdentitiesTable,
+            )..where((tbl) => tbl.follow.equals(follow.id))).go();
+            await (delete(
+              followsTable,
+            )..where((tbl) => tbl.id.equals(follow.id))).go();
+          } else {
+            await (update(followsTable)
+                  ..where((tbl) => tbl.id.equals(follow.id)))
+                .write(FollowCompanion(tags: Value(tags)));
+            taken.addAll(keys);
+          }
+        }
       }
     },
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),

@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:e1547/client/client.dart';
 import 'package:e1547/follow/follow.dart';
 import 'package:e1547/shared/shared.dart';
+import 'package:e1547/tag/tag.dart';
 import 'package:flutter/material.dart';
 
 class FollowEditor extends StatefulWidget {
@@ -100,7 +101,11 @@ class _FollowEditorState extends State<FollowEditor> {
                 .map(
                   (e) => MapEntry(
                     e.key,
-                    e.value!.split('\n').whereNot((e) => e.isEmpty).toList(),
+                    e.value!
+                        .split('\n')
+                        .map((e) => TagMap(e).toString())
+                        .whereNot((e) => e.isEmpty)
+                        .toList(),
                   ),
                 ),
           );

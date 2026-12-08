@@ -4,6 +4,7 @@ import 'package:e1547/follow/follow.dart';
 import 'package:e1547/identity/identity.dart';
 import 'package:e1547/query/query.dart';
 import 'package:e1547/shared/shared.dart';
+import 'package:e1547/tag/tag.dart';
 
 class FollowTagsTakenException implements Exception {
   const FollowTagsTakenException(this.tags);
@@ -65,7 +66,12 @@ class FollowClient {
     String? alias,
   }) async {
     await repository.add(
-      FollowRequest(tags: tags, type: type, title: title, alias: alias),
+      FollowRequest(
+        tags: TagMap(tags).toString(),
+        type: type,
+        title: title,
+        alias: alias,
+      ),
       identity.id,
     );
     _invalidateAll();
@@ -77,6 +83,7 @@ class FollowClient {
     String? title,
     FollowType? type,
   }) async {
+    tags = tags == null ? null : TagMap(tags).toString();
     if (tags?.nullWhenEmpty case final String tags) {
       final Follow? taken = await getByTags(tags: tags);
       if (taken != null && taken.id != id) {
