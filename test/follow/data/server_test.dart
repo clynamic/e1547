@@ -93,6 +93,22 @@ void main() {
     expect(await refreshed.timeout(const Duration(seconds: 2)), [follow.id]);
   });
 
+  test('a sync ends when a pass updates no follow', () async {
+    await client.follows.create(tags: 'tag_none', type: FollowType.update);
+    final follow = (await client.follows.getByTags(tags: 'tag_none'))!;
+    addTearDown(() => client.follows.delete(follow.id));
+    final Map<String, Object?> recorded = fake.state.posts.first;
+    fake.state.posts.addAll([
+      for (int id = 90001; id <= 90005; id++) {...recorded, 'id': id},
+    ]);
+
+    await client.followServer
+        .sync(force: true)
+        .timeout(const Duration(seconds: 2));
+
+    expect(fake.requests.where((e) => e.path == '/posts.json'), hasLength(1));
+  });
+
   test('a cancelled sync ends and lets the next one run', () async {
     await client.follows.create(tags: 'tag_1', type: FollowType.update);
     final follow = (await client.follows.getByTags(tags: 'tag_1'))!;

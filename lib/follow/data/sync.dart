@@ -95,12 +95,10 @@ class FollowSync {
 
   List<String> _previousTags = [];
 
-  void _assertNoDuplicates(List<String> tags) {
-    bool tagsAreDifferent = !const DeepCollectionEquality().equals(
-      _previousTags,
-      tags,
-    );
-    assert(tagsAreDifferent, 'Sync tried refreshing same follows twice!');
+  void _checkNoDuplicates(List<String> tags) {
+    if (const DeepCollectionEquality().equals(_previousTags, tags)) {
+      throw StateError('Sync tried refreshing same follows twice!');
+    }
     _previousTags = tags;
   }
 
@@ -175,7 +173,7 @@ class FollowSync {
   Future<List<Follow>> _refreshSingles(List<Follow> singles) async {
     List<Follow> follows = singles.take(40).toList();
     List<String> tags = follows.map((e) => e.tags).toList();
-    _assertNoDuplicates(tags);
+    _checkNoDuplicates(tags);
 
     int limit = follows.length * refreshAmount;
     List<Post> allPosts = await rateLimit(
@@ -244,7 +242,7 @@ class FollowSync {
 
   Future<Follow> _refreshMultiples(List<Follow> multiples) async {
     Follow follow = multiples.first;
-    _assertNoDuplicates([follow.tags]);
+    _checkNoDuplicates([follow.tags]);
 
     List<Post> posts = await rateLimit(
       postsClient.page(query: {'tags': follow.tags}, limit: refreshAmount),
