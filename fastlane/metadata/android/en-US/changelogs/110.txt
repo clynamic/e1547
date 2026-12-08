@@ -1,0 +1,2 @@
+### Fixed
+- Infinite loops on garbage follow tags
