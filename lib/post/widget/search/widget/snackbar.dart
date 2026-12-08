@@ -18,7 +18,7 @@ Future<void> postDownloadingNotification(
         postId: post.id,
         metadata: TaskMetadata(
           previewUrl: post.preview,
-          fileUrl: post.file,
+          fileUrl: post.downloadUrl,
           fileName: post.downloadFileName,
         ),
       ),

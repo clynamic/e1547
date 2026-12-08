@@ -121,6 +121,32 @@ void main() {
     });
   });
 
+  test('parses the mp4 variant of a video', () async {
+    final recorded = fake.state.posts.firstWhere(
+      (e) => (e['files']! as Map)['meta']['ext'] == 'webm',
+    );
+    final files = recorded['files']! as Map<String, Object?>;
+    final video = files['video']! as Map<String, Object?>;
+    fake.state.posts
+      ..clear()
+      ..add({
+        ...recorded,
+        'files': {
+          ...files,
+          'video': {
+            ...video,
+            'variants': {
+              'mp4': {'url': 'https://static.test/variant.mp4'},
+            },
+          },
+        },
+      });
+
+    final post = (await client.page()).single;
+
+    expect(post.mp4, 'https://static.test/variant.mp4');
+  });
+
   test('parses child relationships', () async {
     final recorded = loadFixtureList('posts.json').firstWhere(
       (e) => ((e['relationships']! as Map)['children']! as List).isNotEmpty,

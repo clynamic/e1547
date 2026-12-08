@@ -62,6 +62,7 @@ abstract final class E621Post {
           ),
         };
       }),
+      mp4: post('files', 'video', 'variants', 'mp4', 'url').asStringOrNull(),
       tags: post('tags').letOrThrow(
         (pick) => pick.asMapOrThrow<String, List<dynamic>>().map(
           (key, value) => MapEntry(key, List.from(value)),

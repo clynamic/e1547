@@ -40,6 +40,7 @@ abstract class Post with _$Post implements PostSummary {
     required String ext,
     required int size,
     required Map<String, String?>? variants,
+    required String? mp4,
     required Map<String, List<String>> tags,
     required int uploaderId,
     required String? uploaderName,

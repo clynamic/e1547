@@ -8,6 +8,7 @@ Post samplePost({
   int id = 1,
   Map<String, List<String>> tags = const {},
   String? file,
+  String? mp4,
   String? preview,
   Relationships relationships = const Relationships(
     parentId: null,
@@ -37,6 +38,7 @@ Post samplePost({
   ext: ext,
   size: size,
   variants: null,
+  mp4: mp4,
   tags: tags,
   uploaderId: uploaderId,
   uploaderName: uploaderName,

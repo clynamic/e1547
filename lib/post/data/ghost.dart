@@ -36,6 +36,9 @@ class PostGhost extends Post with Ghost {
   Map<String, String?>? get variants => null;
 
   @override
+  String? get mp4 => null;
+
+  @override
   Map<String, List<String>> get tags => {
     'artist': [words(3, 1)],
     'general': [for (int i = 0; i < 7; i++) words(4 + i, 1, 2)],

@@ -18,6 +18,7 @@ _Post _$PostFromJson(Map<String, dynamic> json) => _Post(
   variants: (json['variants'] as Map<String, dynamic>?)?.map(
     (k, e) => MapEntry(k, e as String?),
   ),
+  mp4: json['mp4'] as String?,
   tags: (json['tags'] as Map<String, dynamic>).map(
     (k, e) =>
         MapEntry(k, (e as List<dynamic>).map((e) => e as String).toList()),
@@ -53,6 +54,7 @@ Map<String, dynamic> _$PostToJson(_Post instance) => <String, dynamic>{
   'ext': instance.ext,
   'size': instance.size,
   'variants': instance.variants,
+  'mp4': instance.mp4,
   'tags': instance.tags,
   'uploader_id': instance.uploaderId,
   'uploader_name': instance.uploaderName,

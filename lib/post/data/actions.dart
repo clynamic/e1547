@@ -5,6 +5,7 @@ import 'package:e1547/post/post.dart';
 import 'package:e1547/settings/settings.dart';
 import 'package:e1547/shared/shared.dart';
 import 'package:e1547/tag/tag.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 extension PostTagging on PostSummary {
@@ -220,6 +221,11 @@ extension PostVideoPlaying on Post {
 }
 
 extension PostDownloading on Post {
+  String? get downloadUrl => switch (defaultTargetPlatform) {
+    TargetPlatform.iOS => mp4 ?? file,
+    _ => file,
+  };
+
   String get downloadFileName {
     final String file = '$id.$ext';
     final List<String> artists = filterArtists(tags['artist'] ?? const []);

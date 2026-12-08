@@ -1,4 +1,5 @@
 import 'package:e1547/post/post.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../_support/posts.dart';
@@ -29,5 +30,17 @@ void main() {
       ).downloadFileName,
       '7.${samplePost().ext}',
     );
+  });
+
+  test('downloads the mp4 variant on iOS and the original elsewhere', () {
+    final Post video = samplePost(file: 'original.webm', mp4: 'variant.mp4');
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    expect(video.downloadUrl, 'variant.mp4');
+    expect(samplePost(file: 'original.webm').downloadUrl, 'original.webm');
+
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    expect(video.downloadUrl, 'original.webm');
   });
 }
