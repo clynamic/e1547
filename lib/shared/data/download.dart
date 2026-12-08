@@ -166,7 +166,18 @@ abstract final class FileDownloader {
     void Function(String dir)? onDirectoryChanged,
   }) async {
     if (Platform.isIOS) {
-      await ImageGallerySaverPlus.saveFile(file.path);
+      final result = await ImageGallerySaverPlus.saveFile(
+        file.path,
+        creationDate: DateTime.now(),
+      );
+      switch (result) {
+        case {'isSuccess': true}:
+          return;
+        case {'errorMessage': final String message}:
+          throw FileDownloadException(message);
+        default:
+          throw FileDownloadException('Saving to Photos failed');
+      }
     } else {
       await downloadFile(
         file: file,
