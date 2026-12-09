@@ -30,7 +30,7 @@ class AppDatabase extends $AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -139,6 +139,9 @@ class AppDatabase extends $AppDatabase {
             taken.addAll(keys);
           }
         }
+      }
+      if (from < 11) {
+        await m.create(historiesVisited);
       }
     },
     beforeOpen: (details) => customStatement('PRAGMA foreign_keys = ON'),

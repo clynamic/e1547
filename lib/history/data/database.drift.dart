@@ -1492,3 +1492,8 @@ class HistoryIdentityCompanion extends i0.UpdateCompanion<i2.HistoryIdentity> {
         .toString();
   }
 }
+
+i0.Index get historiesVisited => i0.Index(
+  'histories_visited',
+  'CREATE INDEX histories_visited ON histories_table (visited_at)',
+);

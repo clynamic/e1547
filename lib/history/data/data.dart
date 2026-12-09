@@ -1,6 +1,7 @@
 export 'actions.dart';
 export 'client.dart';
 export 'database.dart';
+export 'database.drift.dart';
 export 'history.dart';
 export 'params.dart';
 export 'query.dart';

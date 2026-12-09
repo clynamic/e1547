@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:e1547/app/app.dart';
 import 'package:e1547/history/history.dart';
@@ -68,4 +69,53 @@ void main() {
       expect(await repository.isDuplicate(request, other), isFalse);
     });
   });
+
+  test(
+    'a history page reads entries in visit order through an index',
+    () async {
+      final _SelectRecorder recorder = _SelectRecorder();
+      final AppDatabase recorded = AppDatabase(
+        NativeDatabase.memory().interceptWith(recorder),
+      );
+      addTearDown(recorded.close);
+      final int owner = (await IdentityRepository(
+        recorded,
+      ).add(const IdentityRequest(host: 'e621.net', username: 'tester'))).id;
+
+      recorder.selects.clear();
+      await HistoryRepository(
+        database: recorded,
+      ).page(page: 1, limit: 20, identity: owner);
+
+      final (String sql, List<Object?> args) = recorder.selects.singleWhere(
+        (e) => e.$1.contains('histories_table'),
+      );
+      final List<String> plan = [
+        for (final row
+            in await recorded
+                .customSelect(
+                  'EXPLAIN QUERY PLAN $sql',
+                  variables: [for (final arg in args) Variable(arg)],
+                )
+                .get())
+          row.read<String>('detail'),
+      ];
+      expect(plan, contains(contains('USING INDEX histories_visited')));
+      expect(plan, isNot(contains(contains('TEMP B-TREE'))));
+    },
+  );
+}
+
+class _SelectRecorder extends QueryInterceptor {
+  final List<(String, List<Object?>)> selects = [];
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    selects.add((statement, args));
+    return executor.runSelect(statement, args);
+  }
 }

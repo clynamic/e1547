@@ -1,12 +1,12 @@
 import 'dart:math';
 
 import 'package:drift/drift.dart';
-import 'package:e1547/history/data/database.drift.dart';
 import 'package:e1547/history/history.dart';
 import 'package:e1547/identity/identity.dart';
 import 'package:e1547/shared/shared.dart';
 
 @UseRowClass(History, generateInsertable: true)
+@TableIndex(name: 'histories_visited', columns: {#visitedAt})
 class HistoriesTable extends Table {
   IntColumn get id => integer().autoIncrement()();
   DateTimeColumn get visitedAt => dateTime()();
@@ -49,14 +49,13 @@ class HistoryRepository extends DatabaseAccessor<GeneratedDatabase>
   )..where((tbl) => tbl.id.equals(id))).watchSingle().future;
 
   Expression<bool> _identityQuery($HistoriesTableTable tbl, int? identity) {
-    final subQuery = historiesIdentitiesTable.selectOnly()
-      ..addColumns([historiesIdentitiesTable.history])
-      ..where(
-        Variable(identity).isNull() |
-            historiesIdentitiesTable.identity.equalsNullable(identity),
-      );
-
-    return tbl.id.isInQuery(subQuery);
+    if (identity == null) return const Constant(true);
+    return existsQuery(
+      select(historiesIdentitiesTable)..where(
+        (link) =>
+            link.identity.equals(identity) & link.history.equalsExp(tbl.id),
+      ),
+    );
   }
 
   SimpleSelectStatement<HistoriesTable, History> _querySelect({

@@ -59,14 +59,13 @@ class FollowRepository extends DatabaseAccessor<GeneratedDatabase>
           .future;
 
   Expression<bool> _identityQuery($FollowsTableTable tbl, int? identity) {
-    final subQuery = followsIdentitiesTable.selectOnly()
-      ..addColumns([followsIdentitiesTable.follow])
-      ..where(
-        Variable(identity).isNull() |
-            followsIdentitiesTable.identity.equalsNullable(identity),
-      );
-
-    return tbl.id.isInQuery(subQuery);
+    if (identity == null) return const Constant(true);
+    return existsQuery(
+      select(followsIdentitiesTable)..where(
+        (link) =>
+            link.identity.equals(identity) & link.follow.equalsExp(tbl.id),
+      ),
+    );
   }
 
   SimpleSelectStatement<FollowsTable, Follow> _querySelect({
