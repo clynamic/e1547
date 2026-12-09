@@ -119,5 +119,16 @@ void main() {
       );
       expect(result.attributes['note'], 'no url here');
     });
+
+    test('leaves question marks that end a word alone', () {
+      expect(redactor.redactUrl('why? a?'), 'why? a?');
+    });
+
+    test('scans long text without spaces in linear time', () {
+      final String text = 'a?' * 4000;
+      final Stopwatch watch = Stopwatch()..start();
+      expect(redactor.redactUrl(text), text);
+      expect(watch.elapsed, lessThan(const Duration(milliseconds: 200)));
+    });
   });
 }

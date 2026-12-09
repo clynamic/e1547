@@ -51,11 +51,19 @@ class LogRedactor {
     _ => redactUrl(value.toString()),
   };
 
-  static final RegExp _queried = RegExp(r'\S+\?\S+=\S*');
+  static final RegExp _token = RegExp(r'\S+');
 
   String redactUrl(String value) {
     if (!value.contains('?')) return value;
-    return value.replaceAllMapped(_queried, (match) => _scrub(match.group(0)!));
+    return value.splitMapJoin(
+      _token,
+      onMatch: (match) {
+        final String token = match.group(0)!;
+        final int query = token.indexOf('?', 1);
+        if (query == -1 || token.lastIndexOf('=') < query + 2) return token;
+        return _scrub(token);
+      },
+    );
   }
 
   String _scrub(String value) {
