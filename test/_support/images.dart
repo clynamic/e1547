@@ -49,6 +49,25 @@ class PendingImageCacheManager implements BaseCacheManager {
       throw UnimplementedError('${invocation.memberName} holds no image');
 }
 
+class RecordingImageCacheManager implements BaseCacheManager {
+  final Set<String> requested = {};
+
+  @override
+  Stream<FileResponse> getFileStream(
+    String url, {
+    String? key,
+    Map<String, String>? headers,
+    bool? withProgress,
+  }) async* {
+    requested.add(url);
+    await Completer<void>().future;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName} holds no image');
+}
+
 class FailingImageCacheManager implements BaseCacheManager {
   const FailingImageCacheManager();
 

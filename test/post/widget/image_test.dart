@@ -149,4 +149,40 @@ void main() {
 
     expect(imageCache.liveImageCount, 0);
   });
+
+  testWidgets('a fast fling starts no downloads for the tiles it passes', (
+    tester,
+  ) async {
+    final RecordingImageCacheManager images = RecordingImageCacheManager();
+    await tester.pumpWidget(
+      Provider<BaseCacheManager>.value(
+        value: images,
+        child: MaterialApp(
+          home: Scaffold(
+            body: GridView.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+              ),
+              itemCount: 500,
+              itemBuilder: (context, index) => RawPostImageWidget(
+                post: samplePost(
+                  file: 'http://example.invalid/$index.png',
+                  preview: 'http://example.invalid/$index.png',
+                ),
+                size: PostImageSize.preview,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final Set<String> visible = {...images.requested};
+
+    await tester.fling(find.byType(GridView), const Offset(0, -200), 8000);
+    for (int frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    expect(images.requested, visible);
+  });
 }

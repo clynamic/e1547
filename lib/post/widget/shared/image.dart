@@ -146,6 +146,8 @@ class RawPostImageWidget extends StatefulWidget {
 }
 
 class _RawPostImageWidgetState extends State<RawPostImageWidget> {
+  late final DisposableBuildContext<State<RawPostImageWidget>> _scrollContext =
+      DisposableBuildContext(this);
   ImageProvider? _held;
   ImageStream? _stream;
   late final ImageStreamListener _listener = ImageStreamListener(
@@ -182,8 +184,10 @@ class _RawPostImageWidgetState extends State<RawPostImageWidget> {
     if (image == _held) return;
     _held = image;
     _stream?.removeListener(_listener);
-    _stream = image.resolve(createLocalImageConfiguration(context))
-      ..addListener(_listener);
+    _stream = ScrollAwareImageProvider(
+      context: _scrollContext,
+      imageProvider: image,
+    ).resolve(createLocalImageConfiguration(context))..addListener(_listener);
   }
 
   @override
@@ -201,6 +205,7 @@ class _RawPostImageWidgetState extends State<RawPostImageWidget> {
   @override
   void dispose() {
     _stream?.removeListener(_listener);
+    _scrollContext.dispose();
     super.dispose();
   }
 
