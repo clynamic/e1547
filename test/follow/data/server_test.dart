@@ -14,6 +14,7 @@ import 'package:notified_preferences/notified_preferences.dart';
 
 import '../../_support/fake_e621.dart';
 import '../../_support/harness.dart';
+import '../../_support/posts.dart';
 
 void main() {
   late FakeE621 fake;
@@ -128,6 +129,24 @@ void main() {
       (await repository.getByTags('tag_other', other.id))!.updated,
       updated,
     );
+  });
+
+  test('a follow\'s latest post id only increases', () async {
+    await client.follows.create(tags: 'tag_1', type: FollowType.update);
+    final follow = (await client.follows.getByTags(tags: 'tag_1'))!;
+    addTearDown(() => client.follows.delete(follow.id));
+    await client.follows.repository.replace(
+      follow.copyWith(latest: 1000, thumbnail: 'newest.jpg'),
+    );
+
+    await client.followServer.syncWith(
+      id: follow.id,
+      posts: [samplePost(id: 900, preview: 'older.jpg')],
+    );
+
+    final stored = (await client.follows.getByTags(tags: 'tag_1'))!;
+    expect(stored.latest, 1000);
+    expect(stored.thumbnail, 'newest.jpg');
   });
 
   test('a cancelled sync ends and lets the next one run', () async {
