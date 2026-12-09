@@ -1184,9 +1184,15 @@ class DTextGrammar {
   Parser<String> _textileUrl() => [
     (
       char('['),
-      pattern('^]\n').plusString(),
+      [
+        string('http://', ignoreCase: true),
+        string('https://', ignoreCase: true),
+        char('/'),
+        char('#'),
+      ].toChoiceParser().flatten(),
+      pattern('^ \t\n\r\f\v]').plusString(),
       char(']'),
-    ).toSequenceParser().map((parts) => parts.$2),
+    ).toSequenceParser().map((parts) => '${parts.$2}${parts.$3}'),
     (
       [
         string('http://', ignoreCase: true),

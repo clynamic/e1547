@@ -1124,5 +1124,41 @@
     },
     "input": "https://a.b.example.com/x/y/z",
     "label": "url with multiple path segments"
+  },
+  {
+    "expected": {
+      "children": [
+        {
+          "children": [
+            {
+              "content": "\"A link\":[market://details?id=example]",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "type": "document"
+    },
+    "input": "\"A link\":[market://details?id=example]",
+    "label": "textile link bracketed with another scheme"
+  },
+  {
+    "expected": {
+      "children": [
+        {
+          "children": [
+            {
+              "content": "\"A link\":[javascript:alert(1)]",
+              "type": "text"
+            }
+          ],
+          "type": "paragraph"
+        }
+      ],
+      "type": "document"
+    },
+    "input": "\"A link\":[javascript:alert(1)]",
+    "label": "textile link bracketed with a script scheme"
   }
 ]
