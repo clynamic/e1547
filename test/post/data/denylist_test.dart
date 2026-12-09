@@ -69,6 +69,19 @@ void main() {
       expect(post.isDeniedBy(['', '   ']), false);
     });
 
+    test('a line made only of prefixes is ignored', () {
+      final post = samplePost(
+        tags: {
+          'general': ['cat'],
+        },
+      );
+      expect(post.isDeniedBy(['-']), false);
+      expect(post.isDeniedBy(['~']), false);
+      expect(post.isDeniedBy(['-~ ~']), false);
+      expect(post.isDeniedBy(['- cat']), true);
+      expect(post.isDeniedBy(['cat ~']), true);
+    });
+
     test('surrounding whitespace does not matter', () {
       final post = samplePost(
         tags: {

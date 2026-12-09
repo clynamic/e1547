@@ -115,6 +115,7 @@ extension PostDenying on PostSummary {
       bool pass = true;
       bool isOptional = false;
       bool hasOptional = false;
+      bool hasTags = false;
 
       for (String tag in line.split(' ')) {
         if (tag.isEmpty) continue;
@@ -130,6 +131,7 @@ extension PostDenying on PostSummary {
         }
 
         if (tag.isEmpty) continue;
+        hasTags = true;
 
         bool matches = hasTag(tag);
 
@@ -154,7 +156,7 @@ extension PostDenying on PostSummary {
         pass = hasOptional;
       }
 
-      if (!pass) continue;
+      if (!pass || !hasTags) continue;
 
       yield line;
     }
