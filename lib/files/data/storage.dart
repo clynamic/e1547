@@ -33,8 +33,15 @@ class FileCacheRepository extends DatabaseAccessor<GeneratedDatabase>
   Future<List<FileCacheTableData>> all(String cache) =>
       (select(fileCacheTable)..where((tbl) => tbl.cache.equals(cache))).get();
 
-  Future<int> add(FileCacheTableDataCompanion entry) =>
-      into(fileCacheTable).insert(entry);
+  Future<int> add(FileCacheTableDataCompanion entry) => into(fileCacheTable)
+      .insertReturning(
+        entry,
+        onConflict: DoUpdate(
+          (_) => entry,
+          target: [fileCacheTable.cache, fileCacheTable.key],
+        ),
+      )
+      .then((row) => row.id);
 
   Future<void> updateAll(List<FileCacheTableDataCompanion> entries) =>
       batch((b) {

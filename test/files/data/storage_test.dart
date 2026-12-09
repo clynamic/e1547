@@ -46,6 +46,22 @@ void main() {
       expect(stored?.length, 1024);
     });
 
+    test('inserting an existing key updates its row', () async {
+      final DriftFileCacheStorage other = DriftFileCacheStorage(
+        repository: FileCacheRepository(database: sqlite),
+        cache: fileCacheKey,
+        flushDelay: const Duration(milliseconds: 10),
+      );
+      await other.open();
+      addTearDown(other.close);
+
+      final first = await repository.insert(object('a'));
+      final second = await other.insert(object('a', path: 'b.jpg'));
+
+      expect(second.id, first.id);
+      expect((await repository.get('a'))?.relativePath, 'b.jpg');
+    });
+
     test('assigns its own id, ignoring any the caller sends', () async {
       final first = await repository.insert(object('a'));
       final second = await repository.insert(
