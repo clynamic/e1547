@@ -109,6 +109,27 @@ void main() {
     expect(fake.requests.where((e) => e.path == '/posts.json'), hasLength(1));
   });
 
+  test('a forced sync resets only its own account\'s follows', () async {
+    final other = await IdentityRepository(
+      sqlite,
+    ).add(IdentityRequest(host: fake.url, username: 'other'));
+    final repository = client.follows.repository;
+    await repository.add(const FollowRequest(tags: 'tag_other'), other.id);
+    final follow = (await repository.getByTags('tag_other', other.id))!;
+    addTearDown(() => repository.remove(follow.id));
+    final DateTime updated = DateTime(2026);
+    await repository.replace(follow.copyWith(updated: updated));
+
+    await client.followServer
+        .sync(force: true)
+        .timeout(const Duration(seconds: 2));
+
+    expect(
+      (await repository.getByTags('tag_other', other.id))!.updated,
+      updated,
+    );
+  });
+
   test('a cancelled sync ends and lets the next one run', () async {
     await client.follows.create(tags: 'tag_1', type: FollowType.update);
     final follow = (await client.follows.getByTags(tags: 'tag_1'))!;

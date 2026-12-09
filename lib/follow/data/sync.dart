@@ -115,6 +115,7 @@ class FollowSync {
         await repository.transaction(() async {
           List<Follow> follows = await repository.all(
             types: [FollowType.notify, FollowType.update],
+            identity: identity.id,
           );
           for (final follow in follows) {
             await repository.replace(follow.copyWith(updated: null));
