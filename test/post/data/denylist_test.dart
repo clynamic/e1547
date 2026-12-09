@@ -131,6 +131,15 @@ void main() {
       expect(post.getDeniers(['dog', 'bird']), isEmpty);
     });
 
+    test('reports a repeated line once', () {
+      final post = samplePost(
+        tags: {
+          'general': ['cat'],
+        },
+      );
+      expect(post.getDeniers(['cat', ' Cat # again', 'cat']), ['cat']);
+    });
+
     test('reports the line without its comment', () {
       final post = samplePost(
         tags: {

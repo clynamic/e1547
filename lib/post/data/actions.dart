@@ -105,12 +105,13 @@ extension PostDenying on PostSummary {
       getDeniers(denylist).iterator.moveNext();
 
   Iterable<String> getDeniers(List<String> denylist) sync* {
+    final Set<String> seen = {};
     for (String line in denylist) {
       line = line.trim().toLowerCase();
       if (line.isEmpty || line.startsWith('#')) continue;
 
       line = line.replaceFirst(RegExp(r' #.*$'), '').trim();
-      if (line.isEmpty) continue;
+      if (line.isEmpty || !seen.add(line)) continue;
 
       bool pass = true;
       bool isOptional = false;
