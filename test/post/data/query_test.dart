@@ -82,4 +82,31 @@ void main() {
 
     expect(env.fake.requests.single.query['tags'], '~tag_1');
   });
+
+  test('a vote sets the score from its response', () async {
+    final int id = recordedIds().first;
+    env.client.posts.postCache.set(samplePost(id: id));
+
+    await env.client.posts.useVote(id: id).mutate((
+      upvote: true,
+      replace: false,
+    ));
+
+    final Post? post = env.client.posts.postCache.get(id);
+    expect(post?.score, 7705);
+    expect(post?.vote, 1);
+  });
+
+  test('a favorite sets the count from its response', () async {
+    final int id = recordedIds().first;
+    env.client.posts.postCache.set(samplePost(id: id));
+
+    await env.client.posts.useAddFavorite().mutate(id);
+
+    expect(env.client.posts.postCache.get(id)?.favCount, 4057);
+
+    await env.client.posts.useRemoveFavorite().mutate(id);
+
+    expect(env.client.posts.postCache.get(id)?.favCount, 4056);
+  });
 }

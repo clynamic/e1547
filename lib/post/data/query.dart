@@ -189,30 +189,44 @@ extension PostQuerying on PostClient {
     onSuccess: (_, _) => get(id: id).then(postCache.set).ignore(),
   );
 
-  Mutation<void, VoteRequest> useVote({required int id}) => Mutation(
-    mutationFn: (p) {
+  Mutation<VoteResult, VoteRequest> useVote({required int id}) => Mutation(
+    mutationFn: (p) async {
       final (:upvote, :replace) = p;
-      return postCache.optimistic(
+      final VoteResult result = await postCache.optimistic(
         id,
         (post) => post.withVote(upvote: upvote, replace: replace),
         () => vote(id: id, upvote: upvote, replace: replace),
       );
+      postCache.update(
+        id,
+        (post) => post.copyWith(score: result.score, vote: result.ourScore),
+      );
+      return result;
     },
   );
 
-  Mutation<void, int> useAddFavorite() => Mutation(
-    mutationFn: (postId) => postCache.optimistic(
-      postId,
-      (post) => post.copyWith(isFavorited: true, favCount: post.favCount + 1),
-      () => addFavorite(postId),
-    ),
+  Mutation<int, int> useAddFavorite() => Mutation(
+    mutationFn: (postId) async {
+      final int count = await postCache.optimistic(
+        postId,
+        (post) => post.copyWith(isFavorited: true, favCount: post.favCount + 1),
+        () => addFavorite(postId),
+      );
+      postCache.update(postId, (post) => post.copyWith(favCount: count));
+      return count;
+    },
   );
 
-  Mutation<void, int> useRemoveFavorite() => Mutation(
-    mutationFn: (postId) => postCache.optimistic(
-      postId,
-      (post) => post.copyWith(isFavorited: false, favCount: post.favCount - 1),
-      () => removeFavorite(postId),
-    ),
+  Mutation<int, int> useRemoveFavorite() => Mutation(
+    mutationFn: (postId) async {
+      final int count = await postCache.optimistic(
+        postId,
+        (post) =>
+            post.copyWith(isFavorited: false, favCount: post.favCount - 1),
+        () => removeFavorite(postId),
+      );
+      postCache.update(postId, (post) => post.copyWith(favCount: count));
+      return count;
+    },
   );
 }

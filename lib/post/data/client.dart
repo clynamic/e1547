@@ -149,14 +149,16 @@ class PostClient {
   Future<void> update({required int id, required Map<String, String?> data}) =>
       dio.put('/posts/$id.json', data: FormData.fromMap(data));
 
-  Future<void> vote({
+  Future<VoteResult> vote({
     required int id,
     required bool upvote,
     required bool replace,
-  }) => dio.post(
-    '/posts/$id/votes.json',
-    queryParameters: {'score': upvote ? 1 : -1, 'no_unvote': replace},
-  );
+  }) => dio
+      .post(
+        '/posts/$id/votes.json',
+        queryParameters: {'score': upvote ? 1 : -1, 'no_unvote': replace},
+      )
+      .then((response) => VoteResult.fromJson(response.data));
 
   Future<List<Post>> favorites({
     int? page,
@@ -183,9 +185,11 @@ class PostClient {
             .toList(),
       );
 
-  Future<void> addFavorite(int postId) =>
-      dio.post('/favorites.json', queryParameters: {'post_id': postId});
+  Future<int> addFavorite(int postId) => dio
+      .post('/favorites.json', queryParameters: {'post_id': postId})
+      .then((response) => response.data['favorite_count'] as int);
 
-  Future<void> removeFavorite(int postId) =>
-      dio.delete('/favorites/$postId.json');
+  Future<int> removeFavorite(int postId) => dio
+      .delete('/favorites/$postId.json')
+      .then((response) => response.data['favorite_count'] as int);
 }

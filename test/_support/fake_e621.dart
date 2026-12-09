@@ -51,6 +51,7 @@ class FakeE621 {
       (Request request, String id) => _json(_find(state.comments, id)),
     )
     ..patch('/comments/<id|[0-9]+>.json', _updateComment)
+    ..post('/comments/<id|[0-9]+>/votes.json', _voteComment)
     ..get(
       '/forum_topics.json',
       (Request request) => _list(state.topics, request),
@@ -390,14 +391,21 @@ class FakeE621 {
 
   Response _addFavorite(Request request) {
     final int id = int.parse(request.url.queryParameters['post_id']!);
-    _find(state.posts, '$id');
+    final Map stats = _find(state.posts, '$id')['stats']! as Map;
     state.favorites.add(id);
-    return _json({'post_id': id});
+    return _json({
+      'post_id': id,
+      'favorite_count': (stats['fav_count']! as int) + 1,
+    });
   }
 
   Response _removeFavorite(Request request, String id) {
+    final Map stats = _find(state.posts, id)['stats']! as Map;
     state.favorites.remove(int.parse(id));
-    return Response(204);
+    return _json({
+      'post_id': int.parse(id),
+      'favorite_count': stats['fav_count'],
+    });
   }
 
   Response _listFavorites(Request request) {
@@ -464,6 +472,15 @@ class FakeE621 {
     return {...post, 'tags': tags.values.expand((e) => e! as List).toList()};
   }
 
+  Response _voteComment(Request request, String id) {
+    final int score = int.parse(request.url.queryParameters['score']!);
+    final Map<String, Object?> comment = _find(state.comments, id);
+    return _json({
+      'score': (comment['score']! as int) + score,
+      'our_score': score,
+    });
+  }
+
   Response _votePost(Request request, String id) {
     final query = request.url.queryParameters;
     final score = int.tryParse(query['score'] ?? '');
@@ -483,8 +500,13 @@ class FakeE621 {
       (e) => e['id'] == int.parse(id),
       orElse: () => throw FakeE621Error(404, 'Not found'),
     );
-    final total = ((post['stats']! as Map)['score']! as Map)['total']! as int;
-    return _json({'score': total + score!, 'our_score': score});
+    final Map votes = (post['stats']! as Map)['score']! as Map;
+    return _json({
+      'score': (votes['total']! as int) + score!,
+      'up': (votes['up']! as int) + (score > 0 ? 1 : 0),
+      'down': (votes['down']! as int) - (score < 0 ? 1 : 0),
+      'our_score': score,
+    });
   }
 
   Response _listReplies(Request request) {

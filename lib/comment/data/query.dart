@@ -60,13 +60,19 @@ extension CommentQuerying on CommentClient {
       );
 
   Mutation<VoteResult, VoteRequest> useVote({required int id}) => Mutation(
-    mutationFn: (params) {
+    mutationFn: (params) async {
       final (:upvote, :replace) = params;
-      return commentCache.optimistic(
+      final VoteResult result = await commentCache.optimistic(
         id,
         (comment) => comment.withVote(upvote: upvote, replace: replace),
         () => vote(id: id, upvote: upvote, replace: replace),
       );
+      commentCache.update(
+        id,
+        (comment) =>
+            comment.copyWith(score: result.score, vote: result.ourScore),
+      );
+      return result;
     },
   );
 }

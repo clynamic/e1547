@@ -118,11 +118,11 @@ void main() {
     ]);
     final Post? favorited = await cachedAfter(
       1000,
-      (e) => e.isFavorited && env.fake.state.favorites.isNotEmpty,
+      (e) => e.isFavorited && e.favCount == 4057,
     );
 
     expect(favorited?.isFavorited, isTrue);
-    expect(favorited?.favCount, 4);
+    expect(favorited?.favCount, 4057);
     expect(env.fake.state.favorites, {1000});
 
     await tasks.enqueueAll([
@@ -130,11 +130,11 @@ void main() {
     ]);
     final Post? unfavorited = await cachedAfter(
       1000,
-      (e) => !e.isFavorited && env.fake.state.favorites.isEmpty,
+      (e) => !e.isFavorited && e.favCount == 4056,
     );
 
     expect(unfavorited?.isFavorited, isFalse);
-    expect(unfavorited?.favCount, 3);
+    expect(unfavorited?.favCount, 4056);
     expect(env.fake.state.favorites, isEmpty);
   });
 
@@ -145,10 +145,10 @@ void main() {
     await tasks.enqueueAll([
       const TaskRequest(action: TaskAction.favorite, postId: 1000),
     ]);
-    final Post? voted = await cachedAfter(1000, (e) => e.vote == 1);
+    final Post? voted = await cachedAfter(1000, (e) => e.score == 7705);
 
     expect(voted?.vote, 1);
-    expect(voted?.score, 6);
+    expect(voted?.score, 7705);
   });
 
   test('queues a favorite that reverses the one queued before it', () async {
