@@ -1,4 +1,5 @@
 export 'actions.dart';
+export 'adapter.dart';
 export 'client.dart';
 export 'credentials.dart';
 export 'dio.dart';

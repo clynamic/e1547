@@ -22,7 +22,7 @@ Dio createDefaultDio(Identity identity, {CachedQuery? queryCache}) {
       connectTimeout: const Duration(seconds: 30),
     ),
   );
-  dio.httpClientAdapter = NativeAdapter();
+  dio.httpClientAdapter = DrainingAdapter(NativeAdapter());
   dio.interceptors.add(NewlineReplaceInterceptor());
   dio.interceptors.add(LoggingDioInterceptor());
   if (queryCache != null) {
