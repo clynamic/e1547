@@ -118,10 +118,12 @@ class _LoginLoadingDialogState extends State<LoginLoadingDialog> {
                 child: HexagonalLoadingIndicator(),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'Connecting to ${linkToDisplay(widget.host)} as ${widget.username ?? 'anonymous'}...',
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'Connecting to ${linkToDisplay(widget.host)} as ${widget.username ?? 'anonymous'}...',
+                ),
               ),
             ),
           ],
