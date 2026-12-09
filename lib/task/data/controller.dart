@@ -164,10 +164,16 @@ class TasksController extends ChangeNotifier {
     return _add(list);
   }
 
-  Future<List<Task>> _add(List<TaskRequest> list) async {
+  Future<List<Task>> _add(
+    List<TaskRequest> list, {
+    Iterable<int> replacing = const [],
+  }) async {
     _hideTimer?.cancel();
     _hideTimer = null;
     final List<Task> created = await repository.transaction(() async {
+      for (final int id in replacing) {
+        await repository.remove(id);
+      }
       final Map<TaskLane, TaskAction> queued = await repository.queuedActions(
         identity: identity,
       );
@@ -355,9 +361,6 @@ class TasksController extends ChangeNotifier {
       for (final id in taskIds) await repository.get(id),
     ];
     if (!await _prepareDownloads(retried.map((e) => e.action))) return;
-    for (final task in retried) {
-      await repository.remove(task.id);
-    }
     await _add([
       for (final task in retried)
         TaskRequest(
@@ -365,7 +368,7 @@ class TasksController extends ChangeNotifier {
           postId: task.postId,
           metadata: task.metadata,
         ),
-    ]);
+    ], replacing: retried.map((e) => e.id));
   }
 
   /// Cancels every queued and in-progress task. Canceled tasks stay in the

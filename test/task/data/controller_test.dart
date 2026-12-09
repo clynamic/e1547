@@ -291,6 +291,27 @@ void main() {
       );
     });
 
+    test('a failed task is removed only once its retry is queued', () async {
+      final Task failed = (await tasks.enqueueAll([download(1)])).single;
+      await until(() => downloads.transfers.length == 1);
+      downloads.fail(urlOf(1));
+      await until(() => !tasks.isRunning(failed.id));
+      await env.sqlite.customStatement(
+        'CREATE TRIGGER refuse_tasks BEFORE INSERT ON tasks_table '
+        "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+      );
+      addTearDown(
+        () => env.sqlite.customStatement('DROP TRIGGER refuse_tasks'),
+      );
+
+      await expectLater(tasks.retryAll([failed.id]), throwsA(anything));
+
+      expect(
+        (await TaskRepository(database: env.sqlite).get(failed.id)).id,
+        failed.id,
+      );
+    });
+
     test('asks for a download folder once for a retried batch', () async {
       final List<Task> failed = await tasks.enqueueAll([
         download(1),
