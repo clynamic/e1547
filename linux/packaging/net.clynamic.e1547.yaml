@@ -1,0 +1,50 @@
+id: net.clynamic.e1547
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: e1547
+finish-args:
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+modules:
+  - name: libass
+    buildsystem: meson
+    sources:
+      - type: archive
+        url: https://github.com/libass/libass/archive/refs/tags/0.17.5.zip
+        sha256: d8cdab241e764c3b27052adb4686e240d313a6a1b55d2134e3c78b52e9ef6583
+
+  - name: libplacebo
+    buildsystem: meson
+    config-opts:
+      - -Ddemos=false
+    sources:
+      - type: git
+        url: https://code.videolan.org/videolan/libplacebo.git
+        commit: 3f80346842d3d7a8fb82a51a444efa2b652dbc10
+        branch: master
+
+  - name: mpv
+    buildsystem: meson
+    config-opts:
+      - -Dlibmpv=true
+      - -Dcplayer=false
+    sources:
+      - type: archive
+        url: https://github.com/mpv-player/mpv/archive/refs/tags/v0.42.0.tar.gz
+        sha256: bcfebbfa2b65a6d88dc97ea18117831072373e38b5785a2afb874ed4df5070dd 
+  - name: e1547
+    buildsystem: simple
+    sources:
+      - type: archive
+        path: ./e1547.build.tar.gz
+    build-commands:
+      - "mkdir -p /app/opt/e1547 /app/bin"
+      - "cp -r opt/e1547/* /app/opt/e1547/"
+      - "ln -sf /app/opt/e1547/e1547 /app/bin/e1547"
+      - "mkdir -p /app/usr/share/icons/hicolor/256x256/apps/"
+      - "install usr/share/icons/hicolor/256x256/apps/e1547.png /app/usr/share/icons/hicolor/256x256/apps/e1547.png"
+      - "mkdir -p /app/share/applications/"
+      - "install usr/share/applications/net.e1547.desktop /app/share/applications/net.clynamic.e1547.desktop"
