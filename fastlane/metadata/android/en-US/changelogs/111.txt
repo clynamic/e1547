@@ -1,0 +1,3 @@
+### Fixed
+- Saving to photos on iOS
+- Video player crashes
