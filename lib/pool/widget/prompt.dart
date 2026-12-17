@@ -56,11 +56,15 @@ class PoolActions extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ActionButton(
-            icon: const Icon(Icons.share),
-            label: const Text('share'),
-            onTap: () async =>
-                Share.text(context, context.read<Client>().withHost(pool.link)),
+          ShareAnchor(
+            builder: (context) => ActionButton(
+              icon: const Icon(Icons.share),
+              label: const Text('share'),
+              onTap: () async => Share.text(
+                context,
+                context.read<Client>().withHost(pool.link),
+              ),
+            ),
           ),
           TagListActions(tag: 'pool:${pool.id}'),
         ],

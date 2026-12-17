@@ -17,11 +17,13 @@ Future<void> showTopicPrompt({
       style: Theme.of(context).textTheme.titleLarge,
       softWrap: true,
     ),
-    actions: ActionButton(
-      icon: const Icon(Icons.share),
-      onTap: () async =>
-          Share.text(context, context.read<Client>().withHost(topic.link)),
-      label: const Text('Share'),
+    actions: ShareAnchor(
+      builder: (context) => ActionButton(
+        icon: const Icon(Icons.share),
+        onTap: () async =>
+            Share.text(context, context.read<Client>().withHost(topic.link)),
+        label: const Text('Share'),
+      ),
     ),
   ),
   body: Column(

@@ -36,6 +36,7 @@ export 'refreshing.dart';
 export 'scaffold.dart';
 export 'scroll.dart';
 export 'selection.dart';
+export 'share.dart';
 export 'skeletons.dart';
 export 'snackbar.dart';
 export 'style.dart';

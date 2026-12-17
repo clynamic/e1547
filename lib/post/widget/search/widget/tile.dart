@@ -361,11 +361,13 @@ class PostFeedTile extends StatelessWidget {
                 Text(post.favCount.toString()),
               ],
             ),
-            IconButton(
-              icon: const Icon(Icons.share),
-              onPressed: () => Share.text(
-                context,
-                context.read<Client>().withHost(post.link),
+            ShareAnchor(
+              builder: (context) => IconButton(
+                icon: const Icon(Icons.share),
+                onPressed: () => Share.text(
+                  context,
+                  context.read<Client>().withHost(post.link),
+                ),
               ),
             ),
           ],

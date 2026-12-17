@@ -8,9 +8,17 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 abstract final class Share {
+  static Rect? _origin(BuildContext context) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
   static Future<void> text(BuildContext context, String text) async {
     if (Platform.isAndroid || Platform.isIOS) {
-      await SharePlus.instance.share(ShareParams(text: text));
+      await SharePlus.instance.share(
+        ShareParams(text: text, sharePositionOrigin: _origin(context)),
+      );
     } else {
       await clipboard(context, text);
     }
@@ -22,11 +30,14 @@ abstract final class Share {
     String name,
   ) async {
     if (Platform.isAndroid || Platform.isIOS) {
+      final origin = _origin(context);
       File file = File(
         join(await getTemporaryDirectory().then((e) => e.path), name),
       );
       await file.writeAsString(text);
-      await SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)], sharePositionOrigin: origin),
+      );
     } else {
       final messenger = ScaffoldMessenger.of(context);
       String? outputFile = await FilePicker.platform.saveFile(
@@ -48,7 +59,9 @@ abstract final class Share {
   static Future<void> file(BuildContext context, String path) async {
     XFile file = XFile(path);
     if (Platform.isAndroid || Platform.isIOS) {
-      await SharePlus.instance.share(ShareParams(files: [file]));
+      await SharePlus.instance.share(
+        ShareParams(files: [file], sharePositionOrigin: _origin(context)),
+      );
     } else {
       final messenger = ScaffoldMessenger.of(context);
       String content = await file.readAsString();
