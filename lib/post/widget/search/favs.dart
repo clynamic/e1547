@@ -17,6 +17,7 @@ class FavPage extends StatelessWidget {
       child: client.identity.username == null
           ? const AdaptiveScaffold(
               appBar: DefaultAppBar(title: Text('Favorites')),
+              drawer: RouterDrawer(),
               body: IconMessage(
                 icon: Icon(Icons.person_search),
                 title: Text('Favorites are unavailable for anonymous users'),
