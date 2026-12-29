@@ -86,7 +86,9 @@ class _PostFullscreenImageState extends State<_PostFullscreenImage> {
   @override
   Widget build(BuildContext context) {
     final Post post = widget.post;
-    final Size content = Size(post.aspectRatio, 1);
+    final Size content = post.width > 0 && post.height > 0
+        ? Size(post.width.toDouble(), post.height.toDouble())
+        : const Size(1, 1);
     return Stack(
       fit: StackFit.expand,
       children: [

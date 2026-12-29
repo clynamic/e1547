@@ -7,6 +7,10 @@ import 'package:flutter/physics.dart';
 
 const double _zoomMin = 1;
 const double _zoomReach = 6;
+const double _zoomSnap = 0.08;
+const double _zoomStep = 2.5;
+const double _zoomResistance = 0.3;
+const double _pinchFloor = 0.01;
 const double _zoomFriction = 0.0000135;
 const double _edgeSlack = 0.5;
 
@@ -17,7 +21,7 @@ class ZoomController extends ChangeNotifier {
 
   double get scale => _scale;
 
-  bool get isZoomed => _scale > _zoomMin + 0.08;
+  bool get isZoomed => _scale > _zoomMin + _zoomSnap;
 
   void _read() {
     final double next = transformation.value.getMaxScaleOnAxis();
@@ -59,6 +63,10 @@ class Zoomable extends StatefulWidget {
 
 enum _ZoomGesture { pan, scale }
 
+enum _ZoomStage { fill, original, step }
+
+typedef _ResizeAnchor = ({double scale, Offset middle});
+
 class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
   late final AnimationController animation = AnimationController(
     vsync: this,
@@ -66,6 +74,12 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
   );
   late final AnimationController coast = AnimationController(vsync: this);
   Animation<Matrix4>? _flight;
+  Matrix4? _destination;
+  bool _settling = false;
+  _ZoomStage? _stage;
+  _ResizeAnchor? _resizeAnchor;
+  Matrix4? _refitted;
+  Size? _layoutSize;
   VoidCallback? _coasting;
   TapDownDetails? _lastTap;
 
@@ -77,7 +91,9 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
     super.initState();
     transformation.addListener(_clamp);
     transformation.addListener(widget.controller._read);
-    animation.addListener(_onFlight);
+    animation
+      ..addListener(_onFlight)
+      ..addStatusListener(_onFlightStatus);
     coast.addListener(_onCoast);
   }
 
@@ -87,6 +103,7 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
     transformation.removeListener(widget.controller._read);
     animation
       ..removeListener(_onFlight)
+      ..removeStatusListener(_onFlightStatus)
       ..dispose();
     coast
       ..removeListener(_onCoast)
@@ -97,20 +114,51 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
   void _onFlight() {
     if (_flight case final Animation<Matrix4> value) {
       transformation.value = value.value;
+      _reanchorGesture();
     }
+  }
+
+  void _onFlightStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _settling = false;
+    _destination = null;
   }
 
   void _onCoast() {
     if (coast.isAnimating) _coasting?.call();
   }
 
-  void _settle() {
-    if (widget.controller.isZoomed) return;
-    if (transformation.value == Matrix4.identity()) return;
-    _fly(Matrix4.identity());
+  void _stopMotion() {
+    animation.stop();
+    coast.stop();
+    _coasting = null;
+    _settling = false;
+    _destination = null;
   }
 
-  void _fly(Matrix4 target) {
+  void _leaveStage() {
+    _stopMotion();
+    _stage = null;
+    _resizeAnchor = null;
+  }
+
+  void _springBack() {
+    if (_settling) return;
+    if (widget.controller.isZoomed) {
+      final double limit = _limitIn(_viewport);
+      if (transformation.value.getMaxScaleOnAxis() > limit + 0.001) {
+        _fly(_scaledTo(limit, _focus), settle: true);
+      }
+      return;
+    }
+    if (transformation.value == Matrix4.identity()) return;
+    _fly(Matrix4.identity(), settle: true);
+  }
+
+  void _fly(Matrix4 target, {bool settle = false}) {
+    _stopMotion();
+    _settling = settle;
+    _destination = target;
     _flight = Matrix4Tween(
       begin: transformation.value,
       end: target,
@@ -132,6 +180,92 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
     return max(
       viewport.width / content.width,
       viewport.height / content.height,
+    );
+  }
+
+  double _limitIn(Size viewport) => _coverIn(viewport) * _zoomReach;
+
+  bool _distinct(double a, double b) => max(a, b) / min(a, b) > 1 + _zoomSnap;
+
+  double _scaleOf(_ZoomStage stage, Size viewport) {
+    final double shown = _contentIn(viewport).width;
+    final double scale = switch (stage) {
+      _ZoomStage.fill => _coverIn(viewport),
+      _ZoomStage.original when shown > 0 => widget.content.width / shown,
+      _ZoomStage.original => _zoomMin,
+      _ZoomStage.step => _zoomStep,
+    };
+    return scale.clamp(_zoomMin, _limitIn(viewport));
+  }
+
+  List<_ZoomStage> _stagesIn(Size viewport) {
+    final double fill = _scaleOf(_ZoomStage.fill, viewport);
+    final double original = _scaleOf(_ZoomStage.original, viewport);
+    return [
+      _ZoomStage.fill,
+      if (max(fill, original) >= _zoomStep)
+        _ZoomStage.original
+      else
+        _ZoomStage.step,
+    ];
+  }
+
+  Matrix4 _placed(double scale, Offset scene, Offset at) {
+    final Offset shift = at - scene * scale;
+    return Matrix4.identity()
+      ..translateByDouble(shift.dx, shift.dy, 0, 1)
+      ..scaleByDouble(scale, scale, scale, 1);
+  }
+
+  Matrix4 _scaledTo(double scale, Offset focus) =>
+      _placed(scale, transformation.toScene(focus), focus);
+
+  void _onLayout(Size after) {
+    if (after.isEmpty || !after.isFinite || after == _layoutSize) return;
+    final Size? before = _layoutSize;
+    _layoutSize = after;
+    if (before == null) return;
+    final Matrix4 refitted = _refit(before, after);
+    _refitted = refitted;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _refitted = null;
+      if (!mounted) return;
+      transformation.value = refitted;
+      _reanchorGesture();
+    });
+  }
+
+  Matrix4 _refit(Size before, Size after) {
+    final Rect old = _contentIn(before);
+    final Rect content = _contentIn(after);
+    final Matrix4 current = _clamped(
+      _destination ?? transformation.value,
+      before,
+    );
+    _stopMotion();
+    if (_resizeAnchor == null && current == Matrix4.identity()) return current;
+    final _ResizeAnchor anchor = _resizeAnchor ??= (
+      scale: current.getMaxScaleOnAxis(),
+      middle:
+          (MatrixUtils.transformPoint(
+                    Matrix4.inverted(current),
+                    before.center(Offset.zero),
+                  ) -
+                  old.topLeft)
+              .scale(1 / old.width, 1 / old.height),
+    );
+    final double scale = switch (_stage) {
+      final _ZoomStage stage => _scaleOf(stage, after),
+      null when _reference != null => anchor.scale,
+      null => anchor.scale.clamp(_zoomMin, _limitIn(after)),
+    };
+    return _clamped(
+      _placed(
+        scale,
+        content.topLeft + anchor.middle.scale(content.width, content.height),
+        after.center(Offset.zero),
+      ),
+      after,
     );
   }
 
@@ -163,19 +297,25 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
   }
 
   void _cycle() {
-    if (widget.controller.isZoomed) return _fly(Matrix4.identity());
     final Size viewport = _viewport;
+    final double current = widget.controller.scale;
+    final int passed = widget.controller.isZoomed
+        ? _stage?.index ?? _ZoomStage.values.length
+        : -1;
+    final _ZoomStage? next = _stagesIn(viewport)
+        .where((e) => e.index > passed)
+        .where((e) => _distinct(_scaleOf(e, viewport), current))
+        .firstOrNull;
+    _resizeAnchor = null;
+    _stage = next;
+    if (next == null) return _fly(Matrix4.identity());
     final Rect content = _contentIn(viewport);
-    final double cover = _coverIn(viewport);
-    final double next = max(cover, 2.5).clamp(_zoomMin, cover * _zoomReach);
-    Offset focus = _lastTap?.localPosition ?? viewport.center(Offset.zero);
-    if (!content.contains(focus)) focus = content.center;
-    final Offset shift = focus * (1 - next);
-    _fly(
-      Matrix4.identity()
-        ..translateByDouble(shift.dx, shift.dy, 0, 1)
-        ..scaleByDouble(next, next, 1, 1),
+    Offset scene = transformation.toScene(
+      _lastTap?.localPosition ?? viewport.center(Offset.zero),
     );
+    if (!content.contains(scene)) scene = content.center;
+    final Offset at = MatrixUtils.transformPoint(transformation.value, scene);
+    _fly(_placed(_scaleOf(next, viewport), scene, at));
   }
 
   Offset get _shift =>
@@ -189,11 +329,23 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
   void _scaleBy(double change) {
     if (change == 1) return;
     final double current = transformation.value.getMaxScaleOnAxis();
-    final double limit = _coverIn(_viewport) * _zoomReach;
-    final double by = (current * change).clamp(_zoomMin, limit) / current;
+    _scaleTo((current * change).clamp(_zoomMin, _limitIn(_viewport)));
+  }
+
+  void _scaleTo(double scale) {
+    final double by = scale / transformation.value.getMaxScaleOnAxis();
     transformation.value = transformation.value.clone()
       ..scaleByDouble(by, by, by, 1);
   }
+
+  double _resisted(double scale, double power) {
+    final double bound = scale.clamp(_zoomMin, _limitIn(_viewport));
+    return bound * pow(scale / bound, power);
+  }
+
+  double _shownScale(double pinched) => _resisted(pinched, _zoomResistance);
+
+  double _pinchedScale(double shown) => _resisted(shown, 1 / _zoomResistance);
 
   void _scaleAround(double change, Offset focal) {
     final Offset before = transformation.toScene(focal);
@@ -256,15 +408,16 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
       final bool allowed = spare.dy > 0
           ? _fromTop
           : spare.dy < 0 && _fromBottom;
-      if (allowed) widget.onSpare?.call(spare);
+      if (allowed && !_spareBlocked) widget.onSpare?.call(spare);
     }
     _panned = moved;
   }
 
   void _onEnd(ScaleEndDetails details) {
     _panned = null;
-    _settle();
+    _springBack();
     if (details.pointerCount > 0) {
+      _spareBlocked = true;
       widget.onSpareCancel?.call();
     } else {
       widget.onSpareEnd?.call(details.velocity);
@@ -273,18 +426,39 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
 
   _ZoomGesture? _gesture;
   double? _scaleStart;
+  double _pinchFactor = 1;
   Offset? _reference;
+  bool _spareBlocked = false;
+
+  void _reanchorGesture() {
+    if (_reference == null) return;
+    final double scale = transformation.value.getMaxScaleOnAxis();
+    _scaleStart = _pinchedScale(scale) / _pinchFactor;
+    _reference = transformation.toScene(_focus);
+    if (_panned != null) _panned = _shift;
+  }
 
   void _start(ScaleStartDetails details) {
     _onStart(details);
-    coast.stop();
-    _coasting = null;
+    if (!_settling || details.pointerCount > 1) {
+      _leaveStage();
+    } else {
+      _spareBlocked = true;
+    }
     _gesture = null;
-    _scaleStart = transformation.value.getMaxScaleOnAxis();
+    _pinchFactor = 1;
+    _scaleStart = _pinchedScale(transformation.value.getMaxScaleOnAxis());
+    _focus = details.localFocalPoint;
     _reference = transformation.toScene(details.localFocalPoint);
   }
 
   void _update(ScaleUpdateDetails details) {
+    _pinchFactor = max(details.scale, _pinchFloor);
+    if (_settling) {
+      _focus = details.localFocalPoint;
+      return _reanchorGesture();
+    }
+    _resizeAnchor = null;
     final _ZoomGesture kind = details.scale != 1
         ? _ZoomGesture.scale
         : _ZoomGesture.pan;
@@ -292,8 +466,7 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
     final Offset reference = _reference!;
     switch (_gesture!) {
       case _ZoomGesture.scale:
-        final double scale = transformation.value.getMaxScaleOnAxis();
-        _scaleBy(_scaleStart! * details.scale / scale);
+        _scaleTo(_shownScale(_scaleStart! * _pinchFactor));
         _translate(transformation.toScene(details.localFocalPoint) - reference);
         final Offset check = transformation.toScene(details.localFocalPoint);
         if ((check - reference).distance > 1e-9) _reference = check;
@@ -301,17 +474,17 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
         _translate(transformation.toScene(details.localFocalPoint) - reference);
         _reference = transformation.toScene(details.localFocalPoint);
     }
-    _coastFocus = details.localFocalPoint;
+    _focus = details.localFocalPoint;
     _onUpdate(details);
   }
 
-  Offset _coastFocus = Offset.zero;
+  Offset _focus = Offset.zero;
 
   void _end(ScaleEndDetails details) {
     _onEnd(details);
     _scaleStart = null;
     _reference = null;
-    if (!widget.controller.isZoomed) return;
+    if (!widget.controller.isZoomed || animation.isAnimating) return;
     switch (_gesture) {
       case _ZoomGesture.pan:
         final Offset velocity = details.velocity.pixelsPerSecond;
@@ -344,7 +517,7 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
             details.scaleVelocity / 10,
           ).x(time),
         ).chain(CurveTween(curve: Curves.decelerate)).animate(coast);
-        final Offset focus = _coastFocus;
+        final Offset focus = _focus;
         _coasting = () => _scaleAround(
           swell.value / transformation.value.getMaxScaleOnAxis(),
           focus,
@@ -377,6 +550,7 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
           untransformedDelta: event.scrollDelta,
           transform: event.transform,
         );
+        _leaveStage();
         _onStart(start);
         _translate(
           transformation.toScene(local - delta) - transformation.toScene(local),
@@ -398,6 +572,7 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
       default:
         return;
     }
+    _leaveStage();
     _onStart(start);
     _scaleAround(change, local);
     _onUpdate(
@@ -425,6 +600,7 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
                 GestureRecognizerFactoryWithHandlers<ZoomGestureRecognizer>(
                   () => ZoomGestureRecognizer(
                     canMove: _canMove,
+                    onFirstDown: () => _spareBlocked = false,
                     debugOwner: this,
                   ),
                   (recognizer) => recognizer
@@ -437,11 +613,18 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
                     ..onEnd = _end,
                 ),
           },
-          child: ListenableBuilder(
-            listenable: transformation,
-            builder: (context, child) =>
-                Transform(transform: transformation.value, child: child),
-            child: widget.child,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              _onLayout(constraints.biggest);
+              return ListenableBuilder(
+                listenable: transformation,
+                builder: (context, child) => Transform(
+                  transform: _refitted ?? transformation.value,
+                  child: child,
+                ),
+                child: widget.child,
+              );
+            },
           ),
         ),
       ),
@@ -450,9 +633,14 @@ class _ZoomableState extends State<Zoomable> with TickerProviderStateMixin {
 }
 
 class ZoomGestureRecognizer extends ScaleGestureRecognizer {
-  ZoomGestureRecognizer({required this.canMove, super.debugOwner});
+  ZoomGestureRecognizer({
+    required this.canMove,
+    required this.onFirstDown,
+    super.debugOwner,
+  });
 
   final bool Function(Offset moved) canMove;
+  final VoidCallback onFirstDown;
 
   final Map<int, Offset> _positions = {};
   Offset? _focal;
@@ -462,7 +650,10 @@ class ZoomGestureRecognizer extends ScaleGestureRecognizer {
   void handleEvent(PointerEvent event) {
     switch (event) {
       case PointerDownEvent():
-        if (_positions.isEmpty) _travel = Offset.zero;
+        if (_positions.isEmpty) {
+          _travel = Offset.zero;
+          onFirstDown();
+        }
         _positions[event.pointer] = event.position;
       case PointerMoveEvent(synthesized: false):
         _positions[event.pointer] = event.position;
